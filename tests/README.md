@@ -38,6 +38,9 @@ A file whose size is beyond a reader's limits and that is wrong as well can get 
 `valid` is `null` when another version of the format decides that. `"advice": true` means that the file is right and does
 something that it shouldn't. `"large": true` marks files that aren't in the repository, because they are large.
 
+The names of licenses and the words of schema.org and the IPTC are in lists that grow without the format. About one that isn't in
+its copy of the list, a program that checks files can also only warn.
+
 - In `names.json`, each test has `names` that are in one file together. A right one is opened, a wrong one refused.
 - In `lists.json`, the contents list is `base` with the members in `with` instead of its own and without those in `without`.
 

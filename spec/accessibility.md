@@ -19,6 +19,9 @@ Vocabulary](https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-voca
 | `controls` | What is enough to use all of it (`accessibilityControl`) | `fullKeyboardControl`, `fullTouchControl`, `fullMouseControl`, `fullSwitchControl` |
 | `summary` | The same in plain words, and what is missing | "All dialogue has captions. The last level needs quick reactions." |
 
+One word of `features` isn't in that vocabulary and is defined here: `reducedMotion` says that the work holds still, or
+offers to, for a person who wants less motion.
+
 **ACC-1** (file) Each of the three lists MUST say what is known. `none` means that there is nothing, `unknown` that
 nobody has looked. Each of these two words MUST be alone in its list.
 

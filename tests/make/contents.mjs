@@ -209,6 +209,12 @@ export const contents = [
     { answer: ['open'] }
   ),
   right(
+    'right-addition-proto',
+    ['VER-7', 'VER-6'],
+    'An addition has a member in it that is called __proto__.',
+    member('"example.com:editor": {"__proto__": {"layers": 3}, "revision": 12}')
+  ),
+  right(
     'right-list-large-number',
     ['LIST-1'],
     'A member that a reader doesn’t know has the number 1e400, which is larger than most programs can hold.',

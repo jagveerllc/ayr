@@ -150,6 +150,7 @@
     {"id":"right-list-deep","rules":["LIST-1"],"about":"Objects and lists are nested 32 deep, counted from the outermost object.","file":"files/right-list-deep.ayr","valid":true,"answer":["open"]},
     {"id":"right-list-almost-twice","rules":["LIST-1"],"about":"Two members have names that differ only in how an é is made of characters. These are two names.","file":"files/right-list-almost-twice.ayr","valid":true,"answer":["open"]},
     {"id":"ver-7-proto","rules":["VER-7","VER-4"],"about":"A member that a reader doesn’t know is called __proto__, and it has a title in it. It should have a prefix, and a reader ignores it.","file":"files/ver-7-proto.ayr","valid":false,"answer":["open"]},
+    {"id":"right-addition-proto","rules":["VER-7","VER-6"],"about":"An addition has a member in it that is called __proto__.","file":"files/right-addition-proto.ayr","valid":true,"answer":["open"]},
     {"id":"right-list-large-number","rules":["LIST-1"],"about":"A member that a reader doesn’t know has the number 1e400, which is larger than most programs can hold.","file":"files/right-list-large-number.ayr","valid":true,"answer":["open"]},
     {"id":"right-list-long","rules":["LIST-1"],"about":"ayr.json has exactly 1 MiB.","file":"files/right-list-long.ayr","valid":true,"answer":["open"],"large":true},
     {"id":"list-1-too-long","rules":["LIST-1"],"about":"ayr.json has 1 MiB and one byte.","file":"files/list-1-too-long.ayr","valid":false,"answer":["refuse"],"large":true},

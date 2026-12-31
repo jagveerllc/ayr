@@ -171,9 +171,6 @@ for (const { id, open: from, do: what, change, kept = [], keptInSource = [], ...
         }
       };
       same(file.contents, packed.contents, ['id', ...kept]);
-      // A member that breaks a rule is kept as well, but no file is made with it.
-      if (!(await check(await readFile(new URL(from, collection)))).ok)
-        return assert.deepEqual(errors(packed), ['VER-7 ayr.json']);
       const after = await open(bytesOf(packed));
       same(file.contents, after.contents, ['id', ...kept]);
       same(file.source ?? {}, after.source ?? {}, keptInSource);

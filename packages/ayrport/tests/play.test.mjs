@@ -530,6 +530,27 @@ describe('plays', { concurrency: 4, skip }, () => {
     await session.end('alone', false);
   });
 
+  test('asks a browser that is busy again for a picture, and goes on without one', async () => {
+    const work = await openWork(await folder({ 'index.html': page('<p>Here I am.</p>') }));
+    for (const [refusals, pictures, problems] of [
+      [2, 1, []],
+      [Infinity, 0, ['No picture could be made of screen 1.']],
+    ]) {
+      const session = await tester.play(work, { screen: SCREENS.wide });
+      const shoot = session.page.screenshot.bind(session.page);
+      let asked = 0;
+      session.page.screenshot = async (options) => {
+        if (asked++ < refusals) throw new Error('Unable to capture screenshot');
+        return shoot(options);
+      };
+      await session.visit();
+      assert.equal(session.pictures.length, pictures);
+      assert.deepEqual([...new Set(session.problems.map(({ text }) => text))], problems);
+      await session.close();
+      await session.end('alone', false);
+    }
+  });
+
   const previews = [
     {
       id: 'first',

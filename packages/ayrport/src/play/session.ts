@@ -440,8 +440,8 @@ export class Session {
       // An error is worth one picture more.
       const errors = this.problems.slice(known).filter(({ severity }) => severity === 'error');
       if (errors.some(({ picture }) => !picture) && this.pictures.length < most * 2) {
-        await this.picture(name, screen);
-        for (const error of errors) error.picture ??= this.pictures.at(-1)!.file;
+        const taken = await this.picture(name, screen);
+        if (taken) for (const error of errors) error.picture ??= this.pictures.at(-1)!.file;
       }
     }
     return screen;
@@ -449,8 +449,16 @@ export class Session {
 
   async picture(name: string, given?: Survey): Promise<Seen | null> {
     let screen = given ?? (await this.look());
-    const shoot = () =>
-      this.#answer(this.page.screenshot({ scale: 'css', timeout: this.#most * 2 }));
+    const shoot = async (tries = 3): Promise<Buffer> => {
+      try {
+        return await this.#answer(this.page.screenshot({ scale: 'css', timeout: this.#most * 2 }));
+      } catch (error) {
+        // A browser that opens many pages at once sometimes says that it can't. A moment later it can.
+        if (tries === 1 || error instanceof Stuck) throw error;
+        await wait(SETTLE);
+        return shoot(tries - 1);
+      }
+    };
     let png: Buffer;
     try {
       png = await shoot();
