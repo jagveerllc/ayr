@@ -340,6 +340,9 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       let frame;
       /** What the parts that make sound wait for. */
       let sound;
+      /** The same for the first script, and who hears which files a page asks for. */
+      let start;
+      let asked;
 
       before(async () => {
         const [player, opened] = await Promise.all([
@@ -355,7 +358,9 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         server = createServer(async ({ url, headers }, response) => {
           const name = url.slice(1).replace(/\?.*/, '');
           const answer = (type, body) => response.setHeader('Content-Type', type).end(body);
+          asked?.(name);
           if (name.endsWith('.worklet.js')) await sound;
+          if (name === 'play.js') await start;
           if (headers.host.startsWith('work.'))
             return work.types.has(name)
               ? answer(work.types.get(name), await work.read(name))
@@ -541,6 +546,21 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       test('is ready when its second picture is there', async () => {
         await open({ before: countPictures });
         assert.equal(await frame.evaluate(() => window.drawnWhenReady), 2);
+      });
+
+      test('asks for its scripts at once, and for each only once', async () => {
+        const { promise, resolve } = Promise.withResolvers();
+        const names = [];
+        start = promise;
+        asked = (name) => {
+          names.push(name);
+          if (['ayrport.js', 'index.js'].every((one) => names.includes(one))) resolve();
+        };
+        // Without that it would wait for ever, because the first script names the others.
+        await open();
+        asked = null;
+        const scripts = names.filter((name) => /^(play|ayrport|index)\.js$/.test(name)).sort();
+        assert.deepEqual(scripts, ['ayrport.js', 'index.js', 'play.js']);
       });
 
       test('hears the very first key', async () => {
