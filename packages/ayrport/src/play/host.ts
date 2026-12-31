@@ -80,7 +80,7 @@ function start(given: Start) {
   const frame = document.createElement('iframe');
   // SEC-6: no windows, dialogs, forms or downloads, and nothing of the page around the work.
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock');
-  frame.allow = 'autoplay; fullscreen; gamepad';
+  frame.allow = "autoplay; fullscreen; gamepad; picture-in-picture 'none'";
   frame.title = given.contents.title ?? '';
 
   addEventListener('message', ({ source, origin, data }) => {

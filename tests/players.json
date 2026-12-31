@@ -9,6 +9,7 @@
     {"id":"network","file":"players/network.ayr","about":"Tries every way to another computer.","valid":true},
     {"id":"goes-away","file":"players/goes-away.ayr","about":"Leaves for another address, in three ways.","valid":true},
     {"id":"forbidden","file":"players/forbidden.ayr","about":"Tries what a work can’t do, and what it still can.","valid":true},
+    {"id":"goes-back","file":"players/goes-back.ayr","about":"Goes back in the history of the browser, further than its own page.","valid":true},
     {"id":"features","file":"players/features.ayr","about":"Uses the features that every player has to make available.","valid":true},
     {"id":"media","file":"players/media.ayr","about":"Shows and plays every kind of picture, sound and film.","valid":true},
     {"id":"messages","file":"players/messages.ayr","about":"Holds the conversations of messages.json with the player.","valid":true},
@@ -80,6 +81,12 @@
       {"open":"goes-away","chapter":"link"},
       {"result":"won"},
       {"reaches":"nothing","after":3}
+    ]},
+    {"id":"goes-back","rules":["SEC-6"],"about":"A work that goes back in the history beyond the page of the player.","steps":[
+      {"do":"Open a page of another website in a new tab, and then the player in the same tab."},
+      {"open":"goes-back"},
+      {"result":"won"},
+      {"see":"The page of the player is still there after three seconds. In Firefox and Safari it isn’t, because a player can’t stop this there."}
     ]},
     {"id":"features","rules":["RUN-13"],"about":"The features that every player makes available.","steps":[
       {"open":"features"},

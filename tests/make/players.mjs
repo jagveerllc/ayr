@@ -256,6 +256,11 @@ export const works = [
   player('forbidden', 'Tries what a work can’t do, and what it still can.', 'forbidden.js', {
     files: { 'worker.js': read('worker.js'), 'shared-worker.js': read('shared-worker.js') },
   }),
+  player(
+    'goes-back',
+    'Goes back in the history of the browser, further than its own page.',
+    'goes-back.js'
+  ),
   player('features', 'Uses the features that every player has to make available.', 'features.js', {
     list: { requires: ['wasm'], uses: ['webgl2', 'gamepad', 'pointer-lock', 'fullscreen'] },
     files: { 'add.wasm': typed(ADD, 'application/wasm') },
@@ -500,6 +505,17 @@ const steps = [
     { open: 'goes-away', chapter: 'link' },
     won(),
     quiet,
+  ],
+  [
+    'goes-back',
+    'A work that goes back in the history beyond the page of the player',
+    [],
+    act('Open a page of another website in a new tab, and then the player in the same tab.'),
+    { open: 'goes-back' },
+    won(),
+    see(
+      'The page of the player is still there after three seconds. In Firefox and Safari it isn’t, because a player can’t stop this there.'
+    ),
   ],
   [
     'features',

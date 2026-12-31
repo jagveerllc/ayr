@@ -27,6 +27,7 @@ const UNNOTICED = {
   flashes: 'needs an eye',
   font: 'needs an eye',
   download: 'the browser stops it without a word',
+  'goes-back': 'the browser stops it without a word',
 };
 /** These don't get anywhere, and the report says so without the rule that is the reason. */
 const NO_END = ['sound-first', 'origin-name', 'frame-never', 'webgpu', 'addition-in-uses'];

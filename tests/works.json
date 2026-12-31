@@ -27,6 +27,7 @@
     {"id":"id-twice","rules":["MSG-7"],"about":"Uses the same `id` for two requests.","file":"works/id-twice.ayr","right":false,"steps":[{"open":true},{"click":"Go on"}]},
     {"id":"id-text","rules":["MSG-7"],"about":"Sends an `id` that is a text.","file":"works/id-text.ayr","right":false,"steps":[{"open":true}]},
     {"id":"error-with-text","rules":["MSG-24"],"about":"Tells the player the text of an error, with what a person typed.","file":"works/error-with-text.ayr","right":false,"steps":[{"open":true}]},
+    {"id":"goes-back","rules":["SEC-24"],"about":"Goes back in the history on its first page.","file":"works/goes-back.ayr","right":false,"steps":[{"open":true}]},
     {"id":"never-ready","rules":["MSG-28"],"about":"Says how much is loaded and never that it is ready, so that the player shows its sign over the first step.","file":"works/never-ready.ayr","right":false,"steps":[{"open":true}]},
     {"id":"saved-too-early","rules":["MSG-16"],"about":"Says that something is saved before the player has answered.","file":"works/saved-too-early.ayr","right":false,"advice":true,"steps":[{"open":true},{"click":"Go on"}]},
     {"id":"sound-after-pause","rules":["MSG-23"],"about":"Goes on with its tone after `pause`.","file":"works/sound-after-pause.ayr","right":false,"steps":[{"open":true},{"click":"Go on"},{"event":"pause","with":{}}]},

@@ -75,11 +75,11 @@ const headers = (player: string) => ({
     'usb',
     'serial',
     'hid',
-    'bluetooth',
     'payment',
     'publickey-credentials-get',
     'publickey-credentials-create',
     'clipboard-read',
+    'picture-in-picture',
   ]
     .map((name) => `${name}=()`)
     .join(', '),

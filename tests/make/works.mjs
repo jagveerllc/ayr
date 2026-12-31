@@ -309,6 +309,12 @@ const wrong = [
     },
   ],
   [
+    'goes-back',
+    'SEC-24',
+    'Goes back in the history on its first page.',
+    { start: 'history.back();' },
+  ],
+  [
     'never-ready',
     'MSG-28',
     'Says how much is loaded and never that it is ready, so that the player shows its sign over the first step.',

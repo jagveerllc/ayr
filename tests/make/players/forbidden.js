@@ -76,6 +76,16 @@ await check('SEC-6', 'no new window', () => {
   }
   is(opened, null, 'the window');
 });
+await check('SEC-6', 'no small window that stays on top (picture in picture)', async () => {
+  that(!document.pictureInPictureEnabled, 'the page may open one');
+  // Without a click a browser says no in any case. Here it says why.
+  const video = document.createElement('video');
+  const why = await video.requestPictureInPicture?.().then(
+    () => 'nothing',
+    (error) => error.name
+  );
+  that([undefined, 'SecurityError', 'NotSupportedError'].includes(why), `it was stopped by ${why}`);
+});
 for (const dialog of ['alert', 'confirm', 'prompt'])
   await check('SEC-6', `no ${dialog}()`, () => {
     const start = performance.now();
