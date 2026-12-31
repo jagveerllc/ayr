@@ -56,7 +56,12 @@ export async function playAlone(
           Number(ONWARD.test(other.name)) - Number(ONWARD.test(one.name)) ||
           everywhere(one.name) - everywhere(other.name)
       );
-    const choice = choices[0];
+    // A menu over a game, such as its pause, can come any number of times, and what is drawn behind it hears nothing.
+    const onward =
+      screen.drawing && turn % 10 > 0 && screen.controls.some(({ behind }) => behind)
+        ? choices.find(({ name }) => !ASIDE.test(name))
+        : undefined;
+    const choice = onward ?? choices[0];
 
     const isNew = choice && times(choice.name) === 0;
     const isAside = choice && ASIDE.test(choice.name);
@@ -65,7 +70,7 @@ export async function playAlone(
       // Reads on before it presses something a second time.
       await session.do({ scroll: 0.8 });
       quiet = 0;
-    } else if (screen.drawing && (!isNew || (isAside && turn % 10))) {
+    } else if (screen.drawing && !onward && (!isNew || (isAside && turn % 10))) {
       // Nothing has a name in a picture that a script draws, so all that is left is to try.
       const place: [number, number] = [
         Math.round(10 + random() * 80),
@@ -75,10 +80,10 @@ export async function playAlone(
         await session.do({ tap: { at: turn < 3 ? [50, 50] : place } });
       else await session.do({ press: KEYS[Math.floor(random() * KEYS.length)]!, hold: 80 });
       if (turn % 10 === 9) await session.picture(`after ${turn + 1} tries`);
-    } else if (choice && times(choice.name) < 3) {
+    } else if (choice && (onward || times(choice.name) < 3)) {
       for (const key of [choice.name, `${screen.signature} ${choice.name}`])
         pressed.set(key, (pressed.get(key) ?? 0) + 1);
-      quiet = (await press(session, choice, screen)) ? 0 : quiet + 1;
+      quiet = (await press(session, choice, screen)) || onward ? 0 : quiet + 1;
     } else {
       if (everything && session.finished) break;
       quiet++;

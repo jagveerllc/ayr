@@ -477,6 +477,35 @@ describe('plays', { concurrency: 4, skip }, () => {
     assert.ok(report.runs[0].finished, JSON.stringify(report.runs[0].did));
   });
 
+  test('goes on from a pause menu as often as it comes', async () => {
+    const html = page(
+      `<canvas></canvas><button id="pause">Pause</button>
+      <dialog><button id="resume">Resume</button><button id="restart">Restart</button></dialog>`,
+      `const find = (name) => document.querySelector(name);
+      let left = 6;
+      const pause = () => {
+        find('dialog').showModal();
+        document.activeElement.blur();
+      };
+      find('#resume').onclick = () => {
+        find('dialog').close();
+        if (--left) setTimeout(pause, 200);
+        else say('finished', { result: 'won' });
+      };
+      find('#restart').onclick = () => (left = 6);
+      pause();`,
+      {
+        style:
+          'canvas { position: fixed; inset: 0; width: 100vw; height: 100vh } #pause { position: fixed; top: 0; right: 0 } dialog { margin: auto auto 0 0 }',
+      }
+    );
+    const report = await tester.test(await folder({ 'index.html': html }), {
+      ...wide,
+      seconds: 60,
+    });
+    assert.equal(report.runs[0].finished?.result, 'won', JSON.stringify(report.runs[0].did));
+  });
+
   test('fills in, moves and chooses', async () => {
     const html = page(
       `<label>Name <input id="name"></label> <label>Speed <input id="speed" type="range" max="10" value="0"></label>

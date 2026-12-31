@@ -12,6 +12,7 @@ changes for people who have files, and for people who have programs.
   again to have it.
 - The templates `track` and `story` sound also when the first press is on the player's sound or pause button and not in the work. Safari
   still waits for a press in the work.
+- `ayrport test` goes on from the pause menu of a game as often as it comes. By chance, it could stay there until its time was over.
 - A player may refuse that a work puts its own pages into frames, so a work can't count on it.
 - A player may pack a file for the way (`Content-Encoding`). `Content-Length` is then the length of what is sent.
 - With a slow server, a work waits until the player has taken away what the last one left. That could come late and take what the new
