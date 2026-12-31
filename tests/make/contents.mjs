@@ -480,7 +480,7 @@ export const contents = [
     'list-12-json',
     ['LIST-12'],
     'data.json is in UTF-16.',
-    { files: { 'data.json': Buffer.from('{"a": 1}', 'utf16le') } },
+    { files: { 'data.json': Buffer.from('{"a": "é"}', 'utf16le') } },
     CHECKED
   ),
 

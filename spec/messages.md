@@ -91,8 +91,8 @@ no other ports.
 request without anything to say can leave out `with`.
 
 **MSG-8** (player) A player MUST answer every request exactly once, with `result` or with `error`. It MUST answer a
-request that it doesn't know at once with the error `unsupported`. A request with an `id` that breaks MSG-7 gets no
-answer.
+request that it doesn't know at once with the error `unsupported`. A request whose `id` isn't such a number, or is that
+of a request which is still open, gets no answer.
 
 **MSG-26** (player) A player MUST handle the requests of a channel as if it did one after the other, in the order in
 which they came.
@@ -243,6 +243,9 @@ A name is enough to recognize somebody. So a yes for one work is none for the ne
 | `sound` | `{ "on": false }` | The person turned the sound off or on in the player |
 | `closing` | `{}` | Save now. The work goes away |
 
+**MSG-27** (player) A player MUST send `pause` when it covers the work or when the person can't see it any more,
+`resume` after that, and `sound` when the person turns the sound off or on.
+
 **MSG-22** (player) Before a player closes a work that greeted it, it SHOULD send `closing` and wait until the work says
 [`closed`](#the-end), at most 2 seconds.
 
@@ -261,6 +264,9 @@ saved. It MUST NOT make sound after `pause`, or while `sound` is off.
 
 **MSG-24** (work) An `error` MUST NOT have the text of the error, because it can contain what a person typed.
 
+**MSG-28** (work) A work that says `loading` MUST say `ready` when the person can begin. Until then the player shows
+that it loads.
+
 ### The end
 
 | Event | `with` | Meaning |
@@ -273,3 +279,5 @@ and editors can read.
 
 **MSG-25** (work) A work SHOULD say `finished` whenever a round, a story or a piece comes to its end. In a
 [preview](previews.md) it MUST.
+
+A player ignores a `finished` with another result than these three, like any event with a wrong form.
