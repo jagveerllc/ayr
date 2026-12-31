@@ -12,20 +12,21 @@ interface Detail {
   value: string;
 }
 
-const PLACE =
+// The add-on for Godot looks for the same with the same expressions. It takes only the flags g and i.
+export const PLACE =
   /^(GPS(Latitude|Longitude)|City|State|Country(Name)?|Sub-?location|((Recording|Composition|Geo)_?)?Location(Created|Shown)?|com\.apple\.quicktime\.location\..*|\xa9xyz|loci)$/i;
 /** The last one is how a recorder names a recording, with its own number in it. */
-const SERIAL = /^((Body|Lens|Camera)?Serial(Number)?|OriginatorReference)$/i;
+export const SERIAL = /^((Body|Lens|Camera)?Serial(Number)?|OriginatorReference)$/i;
 /** Who made something. Behind them are the short names of ID3, of a WAV and of an MP4. */
-const NAME =
+export const NAME =
   /^(XP)?(By-?line|(Album_?)?Artist|Author|Originator|Creator|Contributor|Copyright|Rights|Credit|Contact|(Camera)?Owner(Name)?|Caption-?Writer|PersonDisplayName|PersonInImage|Performer|Composer|Lyricist|Conductor|Director|Engineer|com\.apple\.quicktime\.(author|artist|copyright)|T(PE[1-4]|P[1-4]|COM|CM|EXT|XT|OPE|OA|OWN|COP|CR)|IART|IENG|ICOP|ICMS|\xa9(ART|aut|wrt|cpy|dir|prf)|aART|auth|perf|cprt)$/i;
 
 /** The home folder of a person on a computer. Those that nobody is behind have the same name everywhere. */
-const HOME =
+export const HOME =
   /(?<![\w.~%-])(?:\/(?:Users|home)\/|[a-z]:[\\/]{1,2}(?:Users|Documents and Settings)[\\/]{1,2})(?!(?:shared|public|default|all users|user|username|admin|runner|runneradmin|web_user|www|www-data|ubuntu|node|app|build|vscode)[\\/])(?! )[^\\/"'<>|:*?&;\0-\x1f]{1,60}(?=[\\/])/i;
 
 /** What stands in the place of a name without being one: a license, or nothing in particular. */
-const NOBODY =
+export const NOBODY =
   /copyright|\(c\)|all rights reserved|public domain|\bcc[ -]?(?:by|0)\b[\w. -]*|creative commons.*|licensed .*|\b(?:unknown|none|n\/a|artist|author|various|artists)\b/gi;
 const isName = (value: string) => /\p{L}/u.test(value.replace(NOBODY, ''));
 

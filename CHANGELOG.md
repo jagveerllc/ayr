@@ -10,6 +10,8 @@ changes for people who have files, and for people who have programs.
 - A Godot game that quits before its sound is loaded says that it ended. Its page stood still.
 - A Godot game is ready when its first scene is really there to see. In 3D games people saw a gray page for some seconds before. Export a game
   again to have it.
+- The export of the Godot add-on warns when a cover or a sound says more than it shows or plays, such as the place of a photo, a name or
+  a folder on somebody's computer. It takes nothing out.
 - The templates `track` and `story` sound also when the first press is on the player's sound or pause button and not in the work. Safari
   still waits for a press in the work.
 - `ayrport test` goes on from the pause menu of a game as often as it comes. By chance, it could stay there until its time was over.

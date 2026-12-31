@@ -66,6 +66,22 @@ Then look at it as others will, with [`ayrport`](../ayrport/README.md): `ayrport
 
 Leave out scripts and files that the game doesn't need, such as its tests, in the tab Resources of the preset.
 
+### What is hidden in pictures and sounds
+
+Programs and phones write more into a file than it shows or plays: the place of a photo, who made it, the serial number of a camera, a
+folder on somebody's computer. The export warns when it finds something like that, and takes nothing out:
+
+```text
+res://about/cover.png: Hidden in it: a place and a name ("Jane Example"). Everybody who gets the file can read that.
+```
+
+It looks into the cover and the other files that `ayr.json` names, into files that Godot packs without an import, and into all sounds,
+because Godot keeps what is written in them. The pictures of a game are safe: Godot makes them anew at the import. The add-on reads PNG,
+JPEG, WebP, SVG, MP3, WAV and Ogg, and says nothing about other formats.
+
+To take it out, save the file again without metadata. Most programs for pictures and sounds have a setting for that. A name that may be
+known belongs into `creators` in `ayr.json`, and then the export doesn't warn about it.
+
 ## Say what the game is
 
 The first export writes `ayr.json` into the project, with an ID, and a cover with the icon of the project. Keep both with the project: the ID stays the

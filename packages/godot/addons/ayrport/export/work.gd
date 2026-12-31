@@ -104,6 +104,16 @@ func complete() -> void:
 	contents.files = files
 
 
+## Everybody that the list names, for the work, its files and what it is based on.
+func people() -> PackedStringArray:
+	var names: PackedStringArray = []
+	for of: Dictionary in [contents] + _objects(contents.get("files")) + _objects(contents.get("basedOn")):
+		for name: Variant in [of.get("copyright")] + _objects(of.get("creators")).map(func(who: Dictionary) -> Variant: return who.get("name")):
+			if name is String:
+				names.append(name)
+	return names
+
+
 ## The files of the project that the list names, such as the cover and the text of a license.
 func named_files() -> PackedStringArray:
 	var names := {}

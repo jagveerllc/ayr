@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { crc32 } from 'node:zlib';
 import { check } from '@jagveerllc/ayrport-file';
 import { build } from 'esbuild';
 import * as playwright from 'playwright-core';
@@ -16,6 +17,8 @@ import { openWork } from '../../ayrport/dist/play/index.js';
 
 const { GODOT, CHROME, BROWSER = 'chromium' } = process.env;
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
+/** A picture or a sound that says more than it shows. */
+const telling = (name) => readFile(here(`../../../tests/make/details/${name}`));
 
 /** Runs Godot in a project, and gives what it says and whether it went well. */
 const godot = (project, ...given) =>
@@ -189,6 +192,56 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     assert.ok(ok, more);
     // This vocabulary grows without the format.
     assert.match(more, /WARNING: .*"accessibility\.controls" has "telepathy"/);
+  });
+
+  test('tells what is hidden in pictures and sounds, and takes nothing out', async () => {
+    const [photo, voice, noise, cover] = await Promise.all([
+      telling('exif.jpg'),
+      telling('tags.mp3'),
+      telling('info.wav'),
+      readFile(join(game, 'about/cover.png')),
+    ]);
+    const note = Buffer.from('tEXtAuthor\0Jane Example');
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(note.length - 4);
+    sum.writeUInt32BE(crc32(note));
+    const signed = Buffer.concat([cover.subarray(0, 33), size, note, sum, cover.subarray(33)]);
+    const files = {
+      'about/cover.png': signed,
+      // Godot makes the first one anew. The second one goes into the game as it is.
+      'photo.jpg': photo,
+      'kept.jpg': photo,
+      'kept.jpg.import': '[remap]\n\nimporter="keep"\n',
+      'voice.mp3': voice,
+      'noise.wav': noise,
+    };
+    const told = (said) =>
+      said.match(/(?<=\(\.ayr\): )res:.* Hidden in it: .*(?=\. Every)/g).sort();
+    const { ok, said } = await exportGame(await changed('hidden', files), 'hidden.ayr');
+    assert.ok(ok, said);
+    const name = 'a name ("Jane Example")';
+    const folderOf = (path) => `a folder on somebody's computer ("${path}")`;
+    assert.deepEqual(told(said), [
+      `res://about/cover.png: Hidden in it: ${name}`,
+      `res://kept.jpg: Hidden in it: a place, ${name}, and the serial number of a device`,
+      `res://noise.wav: Hidden in it: ${name} and ${folderOf('C:\\Users\\janeexample')}`,
+      `res://voice.mp3: Hidden in it: ${name} and ${folderOf('/Users/janeexample')}`,
+    ]);
+    const work = await openWork(join(folder, 'hidden/hidden.ayr'));
+    assert.deepEqual(Buffer.from(await work.read('about/cover.png')), signed);
+    // It is right about the game: each of the three is in there with the name.
+    const pack = Buffer.from(await work.read('index.pck')).toString('latin1');
+    await work.close();
+    assert.equal(pack.split('Jane Example').length - 1, 3);
+
+    // Who made it is no secret when the list says so.
+    const named = { ...files, ...list((one) => one.creators.push({ name: 'Jane Example' })) };
+    const { said: less } = await exportGame(await changed('named', named), 'named.ayr');
+    assert.deepEqual(
+      told(less).map((text) => text.split(':')[1]),
+      ['//kept.jpg', '//noise.wav', '//voice.mp3']
+    );
+    assert.doesNotMatch(less, /a name \(/);
   });
 
   test('knows a pack that has the settings of another game', async () => {

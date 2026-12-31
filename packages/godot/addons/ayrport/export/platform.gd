@@ -7,6 +7,7 @@ const Work := preload("work.gd")
 const Zip := preload("zip.gd")
 const LeaveOut := preload("leave_out.gd")
 const Pack := preload("pack.gd")
+const Hidden := preload("hidden.gd")
 
 const NAME := "Ayrport (.ayr)"
 const ADDON := "res://addons/ayrport/"
@@ -108,14 +109,16 @@ func _export_project(preset: EditorExportPreset, debug: bool, path: String, _fla
 		return ERR_INVALID_DATA
 
 	var files: Dictionary[String, PackedByteArray] = {}
-	var error := _add_game(preset, debug, files)
+	var hidden := Hidden.new()
+	hidden.people = work.people()
+	var error := _add_game(preset, debug, files, hidden)
 	work.errors.append_array(leave_out.end())
 	if error == OK:
 		error = _add_engine(debug, files)
 	if error != OK:
 		return error
 	_add_page(preset, work.contents, files)
-	_add_named_files(work, files)
+	_add_named_files(work, files, hidden)
 	var godot := { "creators": [{ "name": "Godot Engine contributors" }], "license": { "spdx": "MIT", "file": GODOT_LICENSE } }
 	var ours := { "creators": [{ "name": "Jagveer Technologies LLC" }], "license": { "spdx": "Apache-2.0", "file": OUR_LICENSE } }
 	var known := { "ayrport.js": ours, "play.js": ours }
@@ -123,7 +126,7 @@ func _export_project(preset: EditorExportPreset, debug: bool, path: String, _fla
 		if name.begins_with(ENGINE) and name not in [Work.PAGE, "index.pck"]:
 			known[name] = godot
 	work.list_files(files, known)
-	work.warnings.append_array(leave_out.warnings)
+	work.warnings.append_array(leave_out.warnings + hidden.sentences())
 	if _failed(work):
 		return ERR_INVALID_DATA
 
@@ -163,11 +166,11 @@ func _look_at_first_scene(preset: EditorExportPreset, work: Work) -> void:
 		work.errors.append("The game has no scene to begin with. Choose one in Project Settings > Application > Run > Main Scene.")
 
 
-func _add_game(preset: EditorExportPreset, debug: bool, files: Dictionary[String, PackedByteArray]) -> Error:
+func _add_game(preset: EditorExportPreset, debug: bool, files: Dictionary[String, PackedByteArray], hidden: Hidden) -> Error:
 	var folder := DirAccess.create_temp("ayrport")
 	var path := folder.get_current_dir().path_join("index.pck")
 	for i in TRIES:
-		leave_out.begin(preset.get(ALLOW))
+		leave_out.begin(preset.get(ALLOW), hidden)
 		var saved := save_pack(preset, debug, path)
 		if saved.result != OK:
 			add_message(EXPORT_MESSAGE_ERROR, NAME, "Godot can't pack the game: %s." % error_string(saved.result))
@@ -218,7 +221,7 @@ func _add_page(preset: EditorExportPreset, contents: Dictionary, files: Dictiona
 
 
 ## The cover and what else ayr.json names.
-func _add_named_files(work: Work, files: Dictionary[String, PackedByteArray]) -> void:
+func _add_named_files(work: Work, files: Dictionary[String, PackedByteArray], hidden: Hidden) -> void:
 	var plain := RegEx.create_from_string("^[A-Za-z0-9_-][A-Za-z0-9_. -]*(/[A-Za-z0-9_-][A-Za-z0-9_. -]*)*$")
 	for name in work.named_files():
 		if files.has(name):
@@ -229,6 +232,7 @@ func _add_named_files(work: Work, files: Dictionary[String, PackedByteArray]) ->
 			work.errors.append("ayr.json names the file \"%s\", and the project doesn't have it." % name)
 		else:
 			files[name] = FileAccess.get_file_as_bytes("res://" + name)
+			hidden.search("res://" + name)
 			if name == work.contents.cover.file:
 				work.check_cover(files[name])
 

@@ -4,6 +4,7 @@ extends EditorExportPlugin
 ## every export, and tells the export of an .ayr file what it found.
 
 const Secrets := preload("secrets.gd")
+const Hidden := preload("hidden.gd")
 
 const ADDON := "res://addons/ayrport/"
 const AUTOLOAD := ADDON + "ayrport.gd"
@@ -14,29 +15,35 @@ const COMPRESSION := "compress/mode"
 const FOR_CARDS := 2
 ## What Godot turns into pictures and models. No text in it goes into the game.
 const DRAWN := ["svg", "gltf", "obj", "dae", "fbx"]
+## The importers that take what the makers of a file wrote into it. Pictures are made anew, so nothing hidden is left in them.
+const AS_IT_IS := ["", "keep", "mp3", "oggvorbisstr", "wav"]
 
 ## What is worth a look, each a sentence.
 var warnings: PackedStringArray = []
 
 var _secrets: Secrets
+var _hidden: Hidden
 var _broken: PackedStringArray = []
 ## A script inside of a scene or another resource.
 var _built_in := RegEx.create_from_string('(?m)^\\[sub_resource type="GDScript" id="([^"]+)"')
 
 
-## Begins with an export of an .ayr file. [param allowed] are the keys that may be in it.
-func begin(allowed: PackedStringArray) -> void:
+## Begins with an export of an .ayr file. [param allowed] are the keys that may be in it, and [param hidden] gets what
+## pictures and sounds say without showing it.
+func begin(allowed: PackedStringArray, hidden: Hidden) -> void:
 	warnings.clear()
 	_broken.clear()
 	_secrets = Secrets.new()
 	_secrets.allowed = allowed
 	_secrets.search("res://project.godot")
+	_hidden = hidden
 
 
 ## Ends with it, and gives what keeps the game from being exported.
 func end() -> PackedStringArray:
 	var errors := _broken + _secrets.found
 	_secrets = null
+	_hidden = null
 	return errors
 
 
@@ -49,8 +56,9 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 		skip()
 		return
 	var is_imported := FileAccess.file_exists(path + ".import")
-	if is_imported:
-		_look_at_picture(path)
+	var import := ConfigFile.new()
+	if is_imported and import.load(path + ".import") == OK:
+		_look_at_picture(path, import)
 	if not _secrets or path == AUTOLOAD:
 		return
 	if not is_imported or path.get_extension().to_lower() not in DRAWN:
@@ -58,6 +66,8 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 	if path == LIST:
 		skip()
 		return
+	if import.get_value("remap", "importer", "") in AS_IT_IS:
+		_hidden.search(path)
 	if type == "GDScript":
 		_look_at_script(load(path), path)
 	if path.get_extension() in ["tscn", "scn", "tres", "res"]:
@@ -89,11 +99,10 @@ func _look_at_needs(path: String) -> void:
 
 
 ## A picture for computers' graphics cards alone is missing on phones, and nothing else says so.
-func _look_at_picture(path: String) -> void:
+func _look_at_picture(path: String, import: ConfigFile) -> void:
 	if warnings or ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc"):
 		return
-	var import := ConfigFile.new()
-	if import.load(path + ".import") != OK or not str(import.get_value("remap", "importer", "")).ends_with("texture"):
+	if not str(import.get_value("remap", "importer", "")).ends_with("texture"):
 		return
 	if import.get_value("params", COMPRESSION, 0) == FOR_CARDS:
 		warnings.append(("Phones can't show some pictures of the game, such as %s. Turn on Project Settings > Rendering > " +

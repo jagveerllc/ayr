@@ -87,7 +87,8 @@ const readerOf = (bytes: Uint8Array, type: string) =>
 
 // Pictures
 
-const EXIF: Record<number, string> = {
+/** What Exif has in numbers. This and what follows in capitals is also for the add-on for Godot, which reads the same. */
+export const EXIF: Record<number, string> = {
   0x0002: 'GPSLatitude',
   0x0004: 'GPSLongitude',
   0x010d: 'DocumentName',
@@ -101,6 +102,18 @@ const EXIF: Record<number, string> = {
   0xa430: 'CameraOwnerName',
   0xa431: 'BodySerialNumber',
   0xa435: 'LensSerialNumber',
+};
+/** The same in the notes of the press. */
+export const PRESS: Record<number, string> = {
+  80: 'By-line',
+  90: 'City',
+  92: 'Sublocation',
+  95: 'State',
+  101: 'Country',
+  110: 'Credit',
+  116: 'Copyright',
+  118: 'Contact',
+  122: 'CaptionWriter',
 };
 /** How many bytes a value has, by its type. */
 const SIZES = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
@@ -159,7 +172,7 @@ function exif(bytes: Uint8Array, from: number, to?: number): Block {
   return to === undefined ? { tags, clear } : { tags, whole: true, clear };
 }
 
-const PROPERTY =
+export const PROPERTY =
   /<?(?<![\w-])([\w-]{1,20}:(?:creator|contributor|rights|Artist|Author|Copyright|Credit|CaptionWriter|(?:Camera)?OwnerName|Owner|PersonDisplayName|PersonInImage|City|State|Country|CountryName|Sublocation|Location|LocationCreated|LocationShown|GPSLatitude|GPSLongitude|(?:Body|Lens)?SerialNumber))(?:\s{0,9}=\s{0,9}(?:"([^"]{0,2000})"|'([^']{0,2000})')|(?:\s[^<>]{0,200})?>([^]{0,2000}?)<\/\1>)/g;
 
 /** What an XMP packet or the notes in a drawing say. */
@@ -235,17 +248,6 @@ function xmp(bytes: Uint8Array, from: number, to: number): Block {
 
 /** The old notes of news agencies, which Photoshop puts beside its own. */
 function photoshop(bytes: Uint8Array, view: DataView, from: number, to: number): Block {
-  const NAMES: Record<number, string> = {
-    80: 'By-line',
-    90: 'City',
-    92: 'Sublocation',
-    95: 'State',
-    101: 'Country',
-    110: 'Credit',
-    116: 'Copyright',
-    118: 'Contact',
-    122: 'CaptionWriter',
-  };
   const tags: Tag[] = [];
   for (let at = from; at + 12 <= to && text(bytes, at, at + 4) === '8BIM';) {
     const id = view.getUint16(at + 4);
@@ -256,7 +258,7 @@ function photoshop(bytes: Uint8Array, view: DataView, from: number, to: number):
       for (let note = at; note + 5 <= end && bytes[note] === 0x1c;) {
         const next = note + 5 + view.getUint16(note + 3);
         if (next > end) break;
-        const name = bytes[note + 1] === 2 ? NAMES[bytes[note + 2]!] : undefined;
+        const name = bytes[note + 1] === 2 ? PRESS[bytes[note + 2]!] : undefined;
         if (name) tags.push({ name, text: utf8.decode(bytes.subarray(note + 5, next)) });
         note = next;
       }
@@ -265,6 +267,9 @@ function photoshop(bytes: Uint8Array, view: DataView, from: number, to: number):
   return { tags, whole: true, clear: (out) => void out.fill(0, from, to) };
 }
 
+export const PERSON =
+  /"@type"\s{0,9}:\s{0,9}"Person"[^{}]{0,300}?"name"\s{0,9}:\s{0,9}"([^"]{1,200})"|"name"\s{0,9}:\s{0,9}"([^"]{1,200})"[^{}]{0,300}?"@type"\s{0,9}:\s{0,9}"Person"/g;
+
 /** Content Credentials (C2PA). They are signed for the bytes of the file, so they are wrong as soon as anything goes. */
 function credentials(
   bytes: Uint8Array,
@@ -272,10 +277,8 @@ function credentials(
   to: number,
   clear: (out: Uint8Array, mark: string) => void
 ): Block {
-  const people =
-    /"@type"\s{0,9}:\s{0,9}"Person"[^{}]{0,300}?"name"\s{0,9}:\s{0,9}"([^"]{1,200})"|"name"\s{0,9}:\s{0,9}"([^"]{1,200})"[^{}]{0,300}?"@type"\s{0,9}:\s{0,9}"Person"/g;
   const words = text(bytes, from, to);
-  const found = [...words.matchAll(people)];
+  const found = [...words.matchAll(PERSON)];
   return {
     tags: found.map(([, one, other]) => ({ name: 'Author', text: plain(one ?? other!) })),
     whole: true,
@@ -521,6 +524,9 @@ function* avif(bytes: Uint8Array, view: DataView): Generator<Block> {
   for (const block of mp4(bytes, view)) if (block.tags[0]?.name !== 'XMP') yield block;
 }
 
+export const NOTE =
+  /<!--([^]*?)(?:-->|$)|(?<![\w:-])(?:[\w-]{1,40}:[\w-]{1,40}|href)\s{0,9}=\s{0,9}(?:"([^"]*)"|'([^']*)')|<([\w-]{1,40}:[\w-]{1,40})(?:\s[^<>]{0,2000})?>([^<>]{1,4000})<\/\4>/g;
+
 /** Notes of a drawing program. What is written in the drawing itself shows, so it is nothing hidden. */
 function* svg(bytes: Uint8Array): Generator<Block> {
   const words = text(bytes, 0, bytes.length);
@@ -540,8 +546,6 @@ function* svg(bytes: Uint8Array): Generator<Block> {
       (out) => void out.fill(0x20, index, index + all.length)
     );
   }
-  const NOTE =
-    /<!--([^]*?)(?:-->|$)|(?<![\w:-])(?:[\w-]{1,40}:[\w-]{1,40}|href)\s{0,9}=\s{0,9}(?:"([^"]*)"|'([^']*)')|<([\w-]{1,40}:[\w-]{1,40})(?:\s[^<>]{0,2000})?>([^<>]{1,4000})<\/\4>/g;
   for (const { 0: all, 1: comment, 2: double, 3: single, 5: inner, index } of words.matchAll(NOTE))
     // A picture in it is long, and has no folder in its letters.
     if (!/^data:/.test(double ?? single ?? ''))
