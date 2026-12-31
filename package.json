@@ -5,7 +5,9 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/sdk",
+    "packages/player",
+    "packages/ayrport"
   ],
   "engines": {
     "node": "^22.22.3 || ^24.15.0"
@@ -20,7 +22,9 @@
   },
   "devDependencies": {
     "ajv": "8.18.0",
-    "prettier": "3.10.3"
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
   },
   "prettier": {
     "printWidth": 100,

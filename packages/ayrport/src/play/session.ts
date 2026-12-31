@@ -3,10 +3,9 @@
 import type { Browser, BrowserContext, CDPSession, Frame, Locator, Page } from 'playwright-core';
 import { type Preview, type Work, pageOf } from '../work.js';
 import { type Eye, type Seen, alike } from './eye.js';
-import type { Heard } from './host.js';
+import type { Heard, Progress } from './host.js';
 import type { Finished, Kind, Picture, Problem, Run } from './report.js';
 import type { Noticed, Server } from './server.js';
-import { type Progress, SERVICES, noProgress } from './services.js';
 import { type Condition, type Step, type Target, say } from './steps.js';
 import { type Survey, chooseNext, find, placeOf, skipMedia, survey, traces } from './survey.js';
 
@@ -57,6 +56,9 @@ export interface SessionOptions {
   /** Gets each picture. Its name is in the report. */
   keep?(name: string, png: Buffer): Promise<void>;
 }
+
+/** The services of the format, which a work names in `uses` or `requires` (LIST-11). */
+const SERVICES = ['saves', 'settings', 'scores', 'achievements', 'person'];
 
 /** The work or the browser doesn't answer, so there is no point in going on. */
 class Stuck extends Error {}
@@ -155,7 +157,7 @@ export class Session {
       start: {
         entry: preview?.entry ?? chapter?.entry ?? work.contents.entry,
         contents: work.contents,
-        progress: options.progress ?? noProgress(),
+        progress: options.progress ?? {},
         preview: preview?.id ?? null,
         chapter: chapter?.id ?? null,
         language: options.language ?? 'en',
@@ -345,24 +347,16 @@ export class Session {
             ? 'error'
             : 'warning',
         });
-    } else if (heard.event === 'ready') this.#ready = true;
-    else if (heard.event === 'loading') this.#loading = true;
-    else if (heard.event === 'closed') this.#closed = true;
-    else if (heard.event === 'finished') {
-      const { result, details } = heard.with as { result: unknown; details?: unknown };
-      const said = String(result).slice(0, 40);
-      this.#ends.push(said);
-      this.finished = {
-        result: said,
-        ...(details !== undefined && { details }),
-        at: this.at,
-        actions: this.#actions,
-      };
-    } else if (heard.event === 'error') {
-      const { kind, file, line } = heard.with as Record<string, unknown>;
-      this.problem('script', `The work reported an error: ${String(kind)}.`, {
-        ...(typeof file === 'string' && { file: file.slice(0, 200) }),
-        ...(typeof line === 'number' && { line }),
+    } else if (heard.type === 'ready') this.#ready = true;
+    else if (heard.type === 'loading') this.#loading = true;
+    else if (heard.type === 'closed') this.#closed = true;
+    else if (heard.type === 'finished') {
+      this.#ends.push(heard.end.result);
+      this.finished = { ...heard.end, at: this.at, actions: this.#actions };
+    } else if (heard.type === 'error') {
+      const { kind, file, line } = heard.error;
+      this.problem('script', `The work reported an error: ${kind}.`, {
+        ...(file && { file: file.slice(0, 200), line }),
       });
     }
   }
@@ -616,7 +610,7 @@ export class Session {
   /** Sends an event of the player to the work. */
   async send(event: string, given: object): Promise<void> {
     await this.#answer(
-      this.page.evaluate(([name, values]) => window.host.send(name, values), [
+      this.page.evaluate(([name, values]) => window.play.send(name, values), [
         event,
         given,
       ] as const)
@@ -850,7 +844,7 @@ export class Session {
           rule: 'MSG-23',
         });
     }
-    return this.#answer(this.page.evaluate(() => window.host.progress()));
+    return this.#answer(this.page.evaluate(() => window.play.progress()));
   }
 
   /** Whether everything that the work uses is in its contents list (LIST-11), and what it leaves in the browser. */

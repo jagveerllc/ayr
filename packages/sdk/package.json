@@ -1,0 +1,32 @@
+{
+  "name": "@jagveerllc/ayrport-sdk",
+  "version": "0.9.0",
+  "description": "What a work in an .ayr file calls to talk to its player: progress, settings, scores, achievements, pause and sound.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagveerllc/ayr.git",
+    "directory": "packages/sdk"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/ayrport.js"
+    },
+    "./ayrport.js": "./dist/ayrport.js",
+    "./messages": "./dist/messages.js"
+  },
+  "files": [
+    "dist",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && esbuild dist/index.js --bundle --format=esm --target=es2023 --outfile=dist/ayrport.js --log-level=warning"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

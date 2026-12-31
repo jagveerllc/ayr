@@ -11,9 +11,9 @@ import type { Browser } from 'playwright-core';
 import { type Preview, type Work, openWork } from '../work.js';
 import { playAlone } from './alone.js';
 import { Eye } from './eye.js';
+import type { Progress } from './host.js';
 import type { Report, Run } from './report.js';
 import { type Server, serve } from './server.js';
-import type { Progress } from './services.js';
 import {
   SCREENS,
   type Screen,
@@ -32,7 +32,7 @@ export type { Seen } from './eye.js';
 export type { Finished, Kind, Picture, Problem, Report, Run } from './report.js';
 export { SCREENS, Session, screenOf } from './session.js';
 export type { Screen } from './session.js';
-export type { Progress } from './services.js';
+export type { Progress } from './host.js';
 export { readRoute } from './steps.js';
 export type { Condition, Step, Target } from './steps.js';
 
@@ -140,7 +140,7 @@ export class Tester {
         runs.push(run);
         // What was saved has to be of use at the next start.
         const first = screen === screens[0] && !preview && run.started;
-        if (first && progress && Object.keys(progress.saves).length)
+        if (first && Object.keys(progress ?? {}).some((name) => name.startsWith('save/')))
           runs.push((await this.#run(work, screen, null, options, progress)).run);
       }
     const report: Report = {

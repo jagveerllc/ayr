@@ -5,7 +5,7 @@ screen and on a phone's, and says what goes wrong, what it looked like and wheth
 next.
 
 ```sh
-npm run build -w @jagveerllc/ayrport
+npm run build
 npx ayrport test four-moons.ayr --out report
 ```
 

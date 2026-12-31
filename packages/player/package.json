@@ -1,0 +1,30 @@
+{
+  "name": "@jagveerllc/ayrport-player",
+  "version": "0.9.0",
+  "description": "The part of a player for .ayr files that answers a work's messages. The player itself comes next.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagveerllc/ayr.git",
+    "directory": "packages/player"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./messages": "./dist/messages/index.js"
+  },
+  "files": [
+    "dist",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@jagveerllc/ayrport-sdk": "0.9.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -522,7 +522,7 @@ describe('plays', { concurrency: 4, skip }, () => {
     await session.close();
     assert.equal(await session.do({ expect: { text: 'pause sound closing' } }), null);
     const { text } = await session.look();
-    assert.match(text, /"language":"de".*"sound":false,"reducedMotion":true/);
+    assert.match(text, /"language":"de".*"sound":false,"paused":false,"reducedMotion":true/);
     assert.equal(
       await session.frame.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
       true

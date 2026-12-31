@@ -116,9 +116,7 @@ export function rangeOf(
 
 export async function serve(): Promise<Server> {
   const sites = new Map<string, Site>();
-  const scripts = new Map<string, Buffer>();
-  for (const name of ['host.js', 'services.js'])
-    scripts.set(`/${name}`, await readFile(new URL(name, import.meta.url)));
+  const script = await readFile(new URL('host.js', import.meta.url));
 
   const server = createServer((request, response) => {
     const site = sites.get(request.headers.host ?? '');
@@ -146,9 +144,10 @@ export async function serve(): Promise<Server> {
 
   async function player(request: IncomingMessage, response: ServerResponse) {
     const { pathname, search } = new URL(request.url ?? '/', page);
-    const script = scripts.get(pathname);
     const site = sites.get(`${search.slice(1)}.${host}`);
-    if (request.headers.host !== host || (!script && !site)) return response.writeHead(404).end();
+    const forScript = pathname === '/host.js';
+    if (request.headers.host !== host || (!forScript && !site))
+      return response.writeHead(404).end();
     if (site && pathname === '/heard') {
       site.heard(JSON.parse(await body(request, 10_000_000)));
       return response.writeHead(204).end();
@@ -160,10 +159,10 @@ export async function serve(): Promise<Server> {
         .end(JSON.stringify({ ...site.start, origin } satisfies Start));
     }
     response
-      .setHeader('Content-Type', script ? 'text/javascript' : 'text/html')
+      .setHeader('Content-Type', forScript ? 'text/javascript' : 'text/html')
       .setHeader('Content-Security-Policy', policy)
       .setHeader('Cross-Origin-Opener-Policy', 'same-origin')
-      .end(script ?? PAGE);
+      .end(forScript ? script : PAGE);
   }
 
   async function work(site: Site, request: IncomingMessage, response: ServerResponse) {
