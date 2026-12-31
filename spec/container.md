@@ -17,7 +17,7 @@ made for the format.
 characters `application/vnd.ayrport.ayr+zip`, without a line break.
 
 A program can therefore recognize the format from the first 69 bytes: `PK`, 3, 4 at the start, `mimetype` at byte 30 and
-the media type at byte 38.
+the media type at byte 38. Its name says less, and the type that a system gives it can be empty, as on Android.
 
 **ZIP-2** (file) The second entry MUST be named `ayr.json` and be stored without compression. It is the [contents
 list](contents.md).
@@ -107,8 +107,8 @@ them after the case folding of ZIP-14, with or without a `/` behind it:
 **ZIP-16** (reader) A reader MUST open files of up to 256 MiB, with up to 2,000 entries, each of up to 256 MiB and all
 together of up to 512 MiB after unpacking.
 
-These numbers are provisional until they have been measured on phones. There it matters most how much a work loads at
-once.
+These numbers are provisional until they have been measured on an iPhone. An Android phone with Chrome opened files of
+512 MiB. On phones it matters most how much a work loads at once.
 
 **ZIP-17** (reader) A reader MAY decline a larger file. It MUST then say that the size is the reason, and MUST NOT call
 the file damaged.
