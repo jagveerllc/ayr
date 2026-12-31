@@ -843,6 +843,9 @@ function rulesOf(id) {
 }
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;
 
+/** Tests of what a player only should do. */
+const ADVICE = ['closing', 'sound'];
+
 export const tests = steps.map(([id, about, rules, ...all]) => ({
   id,
   rules: [
@@ -854,5 +857,6 @@ export const tests = steps.map(([id, about, rules, ...all]) => ({
     ]),
   ].sort(byNumber),
   about: `${about}.`,
+  ...(ADVICE.includes(id) && { advice: true }),
   steps: all,
 }));

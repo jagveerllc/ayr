@@ -74,13 +74,15 @@ without a byte order mark, of at most 1 MiB, in which objects and lists are nest
 object as the first. No object has the same member twice, and no text has half of a surrogate pair.
 
 Most JSON libraries keep the last of two equal members and say nothing, so a reader has to look for them itself. A
-number is its value: `3.0` is `3`.
+number is the value that JavaScript reads, a double: `3.0` is `3`, and so is `3.00000000000000000001`.
 
 **LIST-2** (file) The contents list MUST be valid against the [`ayr.schema.json`](ayr.schema.json) of the version in its
 `format`.
 
 The schema has the form of every member: which must be there, how long texts can be, which characters they can't have.
-The rules below are what a schema can't say.
+The rules below are what a schema can't say. Two things differ between programs that check a schema: a length counts
+Unicode characters, not bytes or UTF-16 units, and a pattern is a regular expression of JavaScript with the flag `u`, in
+which `$` is the end of the text and never the place before a last line break.
 
 **LIST-3** (file) Every entry of the ZIP MUST be in `files` exactly once under its exact name, with its size and the
 SHA-256 of its unpacked content, and every name in `files` MUST be an entry. `mimetype`, `ayr.json` and what is in
@@ -97,8 +99,8 @@ The name isn't encoded there: `page one.html?level=2` opens the address `/page%2
 **LIST-6** (file) IDs MUST be unique in their list: in `chapters`, in `previews`, in `boards` and in `achievements`.
 `win` and `Win` are two IDs.
 
-**LIST-14** (file) `date` MUST be a day of the calendar. In `translations`, a language MUST NOT be there twice in
-another case, and the main language MUST NOT be there in any case.
+**LIST-14** (file) `date` MUST be a day of the calendar, from the year 0001 on. In `translations`, a language MUST NOT
+be there twice in another case, and the main language MUST NOT be there in any case.
 
 ## What the work is
 

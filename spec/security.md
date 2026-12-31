@@ -38,8 +38,9 @@ player can see. The next work MUST get a new frame, because the name of a window
 
 A shared worker can go on for minutes after its page is gone, and write into what was just emptied. So
 [SEC-6](#what-a-work-cant-do) doesn't allow any. A player with an address for each file, such as one made from its
-fingerprint, needs none of this. One that has to start without a network has a fixed number of addresses and uses them
-again.
+fingerprint, needs none of this. What works can still leave for each other then is a cookie on a domain that they share,
+which is what [SEC-22](#the-player-protects-itself) is about. A player that has to start without a network has a fixed
+number of addresses and uses them again.
 
 ## No network
 
@@ -79,12 +80,17 @@ asks the person or not:
 Inline scripts and styles are allowed, and so are workers from the work's own files, `blob:` and `data:` addresses for
 pictures, sound and fonts, and frames with its own pages. Some things stay possible, each only after a click or a key:
 the person can choose a file for the work in the browser's own dialog, and in some browsers a colour from the screen.
-The work can put something on the clipboard, and let a phone vibrate.
+The work can put something on the clipboard, and let a phone vibrate. The policy below also lets scripts and styles come
+from `blob:` addresses. A work can't count on that.
 
 In December 2026, Firefox and Safari let a frame go back in the history of the whole tab, so a work can leave the
 player's page there. No header stops that. When the player's page is the first one in its tab, or only pages of the
 player come before it, a work can't get to a stranger's page in this way. One entry of the player's own isn't enough,
 because a work can skip it.
+
+**SEC-25** (work) A work MUST NOT need anything that SEC-6 closes, and SHOULD NOT try it.
+
+A library that looks whether the browser has something, and goes on without it, does no harm.
 
 **SEC-24** (work) A work MUST NOT go back in the browser's history beyond its own first page.
 
@@ -126,7 +132,8 @@ Cross-Origin-Resource-Policy: same-origin
 ```
 
 `worker-src` stops shared workers from `blob:` addresses. It doesn't stop those from a file of the work, or service
-workers. For these the player refuses the request (`Sec-Fetch-Dest: sharedworker` and `serviceworker`).
+workers. For these the player refuses the request (`Sec-Fetch-Dest: sharedworker` and `serviceworker`, or
+`Service-Worker: script`).
 
 **SEC-21** (player) A player in a browser MUST send `Origin-Agent-Cluster: ?1` with every answer at a work's origin, so
 that the browser can run the work apart from the player's own page.
@@ -144,12 +151,15 @@ A cache at that origin is such a place: a work can change the page that starts t
 **SEC-8** (player) The player's own pages MUST NOT have secrets, sign-ins or progress at an origin where works run, or
 in cookies that such an origin gets. A server MUST NOT trust a cookie that a work can set.
 
-**SEC-22** (player) Works SHOULD have a registrable domain of their own, on which nobody signs in.
+**SEC-22** (player) Works SHOULD have a registrable domain of their own, on which nobody signs in, and SHOULD NOT find
+cookies there that another work left.
 
 A work can set cookies for the whole domain, so many that a server refuses the next request, and hide them from the page
 that clears up. Programs that fill in passwords often go by the domain, and would offer one to a work that looks like
-the sign-in page. Works on subdomains of one domain can also leave cookies there for each other. That tells one work
-that another was here, and no more, as long as nobody trusts them.
+the sign-in page. Works on subdomains of one domain can also leave cookies there for each other. Two works that belong
+together could recognize the same browser in this way. A player prevents it when it removes these cookies before each
+start, or when the domain is on the [Public Suffix List](https://publicsuffix.org), because browsers then take no
+cookies for it.
 
 **SEC-9** (player) A work MUST NOT get `mimetype`, `ayr.json`, or anything in `source/` or `META-INF/`. The player
 passes on what a work needs to know. Addresses that begin with `/__ayr/` are the player's own.
@@ -158,8 +168,10 @@ passes on what a work needs to know. Addresses that begin with `/__ayr/` are the
 
 **SEC-11** (player) The type of an answer MUST be the `type` in the contents list, and the browser MUST be told not to
 guess another one. A file with the type `application/pdf` or `text/pdf` MUST be answered as `application/octet-stream`.
+A player MAY refuse to open a file in a frame when it isn't a page.
 
-The PDF viewer of some browsers doesn't follow the policy of the page around it.
+The PDF viewer of some browsers doesn't follow the policy of the page around it. And Chromium 153 crashed when a frame
+got a file that it would only save, together with `Connection-Allowlist`. Chromium 159 doesn't.
 
 ## What a file says
 

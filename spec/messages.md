@@ -52,6 +52,9 @@ work's origin as target, and with one end of a new `MessageChannel`:
 | `reducedMotion` | `true` when the person wants less motion |
 | `services` | The [services](#services) that answer now |
 
+A greeting is an object with `"ayr": "hello"` and a list in `versions`. Other members of it, and what in the list isn't
+a version that the player knows, change nothing. So a list without any gets the answer of MSG-5.
+
 **MSG-3** (work) A page MUST accept a welcome only from `window.parent`, and only the first. Everything after it goes
 through the port that comes with it.
 
@@ -168,6 +171,8 @@ If revisions began again after a delete, a window that still has the first save 
 **MSG-14** (player) A player MUST keep at least 10 slots for each work with up to 1 MiB of JSON each, nested up to 60
 deep, and give back the same value. It MUST answer only after the data is stored. A text with half of a surrogate pair
 is `invalid`. Every other text is not, also one with U+0000.
+
+The same value is what `JSON.parse` makes of what `JSON.stringify` wrote. So `-0` can come back as `0`.
 
 **MSG-15** (player) When the data of a `saves.save` is the same JSON value as what is stored, and `revision` is the one
 that was sent when the stored save was made, the player MUST answer as if it had just stored it.

@@ -36,6 +36,13 @@ await check('RUN-5', 'HEAD has the same headers and no content', async () => {
   is((await answer.arrayBuffer()).byteLength, 0, 'the content');
 });
 
+await check('RUN-5', 'POST gets nothing of a file', async () => {
+  const answer = await fetch('/files/hundred.txt', { method: 'POST', body: '1' }).catch(() => null);
+  if (!answer) return;
+  that(answer.status >= 400, `the status is ${answer.status}`);
+  that(!(await answer.text()).includes(truth.hundred), 'the file came');
+});
+
 for (const path of truth.missing)
   await check('RUN-6', `${path} isn’t there`, async () =>
     is((await fetch(path)).status, 404, 'the status')

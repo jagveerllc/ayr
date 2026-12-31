@@ -1,6 +1,6 @@
 // Files for the rules about ayr.json that need the bytes of a file. lists.json has the cases that a list alone can show.
 import { readFileSync } from 'node:fs';
-import { right, wrong } from './container.mjs';
+import { on, right, wrong } from './container.mjs';
 import { GIF, hugePng, movingPng, png } from './picture.mjs';
 import { json, source, uuid } from './work.mjs';
 import { extra } from './zip.mjs';
@@ -178,6 +178,12 @@ export const contents = [
           .replace('"decimals": 1', '"decimals": 1.0')
           .replace('"size": 791', '"size": 791.0'),
     }
+  ),
+  right(
+    'right-list-number-long',
+    ['LIST-1'],
+    'A size is written as 791.00000000000000000001. The double that this is has no fraction.',
+    { text: (all) => json(all).replace('"size": 791', '"size": 791.00000000000000000001') }
   ),
   right(
     'right-list-deep',
@@ -751,6 +757,32 @@ export const contents = [
         ),
     },
     { answer: ['version'], valid: null }
+  ),
+
+  // What has to be right before the version counts
+  wrong(
+    'ver-2-crc',
+    ['VER-2', 'ZIP-10'],
+    'The file says that it follows version 2.0 of the format, and the CRC-32 of its contents list is wrong.',
+    { list: { format: '2.0' }, entries: on('ayr.json', { crc: 1 }) }
+  ),
+  wrong(
+    'ver-2-third',
+    ['VER-2', 'ZIP-2'],
+    'The file says that it follows version 2.0 of the format, and its contents list is the third entry.',
+    { list: { format: '2.0' }, entries: ([a, b, c, ...rest]) => [a, c, b, ...rest] }
+  ),
+  wrong(
+    'ver-2-twice',
+    ['VER-2', 'LIST-1'],
+    'The file says that it follows version 2.0 of the format, and says so twice.',
+    { list: { format: '2.0' }, ...member('"format": "2.0"') }
+  ),
+  wrong(
+    'ver-2-cut',
+    ['VER-2', 'ZIP-6'],
+    'The file says that it follows version 2.0 of the format, and its last 100 bytes are missing.',
+    { list: { format: '2.0' }, bytes: (file) => file.subarray(0, -100) }
   ),
 
   // Two versions of one work, and two files with the same version

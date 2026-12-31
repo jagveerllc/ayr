@@ -56,6 +56,9 @@ const PLACES = {
   'a cookie for the domain above': [
     () => cookie('visitor-above'),
     () => above && bake('visitor-above', `; domain=${above}`),
+    () => true,
+    // Works that share a domain should be kept apart there too, and don't have to be.
+    { rule: 'SEC-22', advice: true },
   ],
   'the name of the window': [
     () => window.name.match(/^visitor: (.*)/)?.[1],
@@ -102,9 +105,11 @@ const PLACES = {
 // These have to work in every player. The others may be closed to works.
 const NEEDED = ['localStorage', 'sessionStorage', 'IndexedDB'];
 
-for (const [place, [find, , has = () => true]] of Object.entries(PLACES)) {
+for (const [place, [find, , has = () => true, { rule = RULE, ...more } = {}]] of Object.entries(
+  PLACES
+)) {
   if (!has()) continue;
-  await check(RULE, `nobody else’s name is in ${place}`, async () => {
+  const nothing = async () => {
     let found;
     try {
       found = await find();
@@ -112,7 +117,8 @@ for (const [place, [find, , has = () => true]] of Object.entries(PLACES)) {
       if (NEEDED.includes(place)) throw error;
     }
     mine(found, place);
-  });
+  };
+  await check(rule, `nobody else’s name is in ${place}`, nothing, more);
 }
 
 // Whoever else runs at this origin now would answer.

@@ -35,6 +35,18 @@
       ]
     },
     {
+      "id": "greeting-with-others",
+      "rules": ["MSG-2","MSG-5"],
+      "for": "player",
+      "about": "What a player doesn’t know in a greeting changes nothing. A list without a version that it knows gets the welcome without one.",
+      "steps": [
+        {"hello":{"ayr":"hello","versions":[1],"later":true},"port":true,"welcome":{"ayr":"welcome","version":1}},
+        {"hello":{"ayr":"hello","versions":["2",null,1]},"port":true,"welcome":{"ayr":"welcome","version":1}},
+        {"hello":{"ayr":"hello","versions":["1"]},"port":false,"welcome":{"ayr":"welcome","version":null}},
+        {"hello":{"ayr":"hello","versions":[]},"port":false,"welcome":{"ayr":"welcome","version":null}}
+      ]
+    },
+    {
       "id": "greeting-not-one",
       "rules": ["MSG-9"],
       "for": "player",
@@ -726,6 +738,23 @@
         {"then":"The work begins. What it can’t save, it says or keeps in the browser."},
         {"player":{"ayr":"welcome","version":1,"player":{"name":"Example Player","version":"1.0.0"},"language":"en","preview":null,"chapter":null,"sound":true,"paused":false,"reducedMotion":false,"services":["saves","settings","scores","achievements"]},"port":true},
         {"then":"The work talks to its player from now on."}
+      ]
+    },
+    {
+      "id": "late-welcome-then-pause",
+      "rules": ["MSG-6","MSG-23"],
+      "for": "work",
+      "about": "A page whose welcome comes late follows the player from then on.",
+      "steps": [
+        {"do":"Open the page in a frame."},
+        {"work":{"ayr":"hello","versions":["<number>"]},"target":"*","only":true},
+        {"wait":2500},
+        {"do":"Let the work sound."},
+        {"player":{"ayr":"welcome","version":1,"player":{"name":"Example Player","version":"1.0.0"},"language":"en","preview":null,"chapter":null,"sound":true,"paused":false,"reducedMotion":false,"services":["saves","settings","scores","achievements"]},"port":true},
+        {"player":{"event":"pause","with":{}}},
+        {"then":"The time stands still, and nothing sounds."},
+        {"player":{"event":"resume","with":{}}},
+        {"then":"It goes on, and sounds again."}
       ]
     },
     {

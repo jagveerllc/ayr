@@ -37,10 +37,13 @@ way to read an address.
 **RUN-5** (player) A request with `GET` or `HEAD` for a file in `files` MUST be answered with status 200, the bytes of
 the file, its `type` as `Content-Type` ([SEC-11](security.md#the-player-protects-itself) has an exception), with
 `charset=utf-8` for the types that [LIST-12](contents.md#the-files) names, and its `size` as `Content-Length`. A query
-changes nothing.
+changes nothing. The exceptions are a request that the player refuses ([SEC-6](security.md#what-a-work-cant-do),
+[SEC-11](security.md#the-player-protects-itself), [SEC-20](security.md#what-a-work-cant-do)) and one for a damaged entry
+([ZIP-20](container.md#checking)): these MUST fail, or be answered with a status from 400 to 599 and nothing of the
+file. The same goes for every other method, such as `POST`.
 
-**RUN-6** (player) A request for anything else at that origin MUST be answered with status 404, except for the player's
-own addresses under `/__ayr/`. There are no pages for folders, and `/` isn't `index.html`.
+**RUN-6** (player) A request with `GET` or `HEAD` for anything else at that origin MUST be answered with status 404,
+except for the player's own addresses under `/__ayr/`. There are no pages for folders, and `/` isn't `index.html`.
 
 **RUN-7** (player) A request for one range of bytes MUST be answered as [RFC
 9110](https://www.rfc-editor.org/rfc/rfc9110#name-range-requests) says: with status 206 and that range, cut at the end

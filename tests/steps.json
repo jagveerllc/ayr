@@ -15,13 +15,13 @@
       {"do": "Make a version, and export it as for others. Change one letter of the description, and export it again."},
       {"see": "The tool raises `version`, or asks for a new one, before it writes the second file. It doesn’t write another file with the same `version`."}
     ]},
-    {"id": "who-published", "rules": ["ID-10"], "for": "player", "about": "A player that knows who may publish new versions.", "steps": [
+    {"id": "who-published", "rules": ["ID-10"], "for": "player", "about": "A player that knows who may publish new versions.", "advice": true, "steps": [
       {"do": "With an account of a maker, publish `players/progress-1.ayr` and then `players/progress-2.ayr` as the next version. Open the first, and then the second."},
       {"see": "The second may start with the progress of the first without a question."},
       {"do": "Publish `players/progress-stranger.ayr` with another account, and open it."},
       {"see": "It doesn’t get that progress without a question."}
     ]},
-    {"id": "kept-progress", "rules": ["ID-12"], "for": "player", "about": "The progress that a player keeps.", "steps": [
+    {"id": "kept-progress", "rules": ["ID-12"], "for": "player", "about": "The progress that a player keeps.", "advice": true, "steps": [
       {"do": "Open `players/progress-1.ayr` and `players/closing.ayr`. Look for the player’s list of the works with progress."},
       {"see": "Both are in it. For each, the progress can be saved as a file, taken over into another version and deleted."},
       {"do": "Delete that of the first one, and open it again."},
@@ -29,7 +29,8 @@
     ]},
     {"id": "kept-for-good", "rules": ["ID-14"], "for": "player", "about": "Progress in the storage of a browser.", "steps": [
       {"do": "Open `players/progress-1.ayr` in a new profile of the browser."},
-      {"see": "The player calls `navigator.storage.persist()`. When the answer is `false`, it says where a person sees it that the progress can be lost."}
+      {"see": "The player calls `navigator.storage.persist()`.", "advice": true},
+      {"see": "When it didn’t call it, or the answer is `false`, it says where a person sees it that the progress can be lost."}
     ]},
     {"id": "nobody-checked", "rules": ["ID-3", "SEC-12"], "for": "reader", "about": "What a file says about itself.", "steps": [
       {"do": "Open `players/progress-1.ayr` and `players/progress-stranger.ayr`, and look at what the program shows about each."},
@@ -43,7 +44,7 @@
       {"do": "Look at what the program says about the rights of `files/right-small.ayr`, which has no `license`, and of `files/right-everything.ayr`, which has one."},
       {"see": "For the first, nothing says or suggests that it can be shared, sold or changed. For the second, the license is there."}
     ]},
-    {"id": "made-by-a-model", "rules": ["LIST-13"], "for": "tool", "about": "A picture that a model made.", "steps": [
+    {"id": "made-by-a-model", "rules": ["LIST-13"], "for": "tool", "about": "A picture that a model made.", "advice": true, "steps": [
       {"do": "Put a picture into a work that the tool made with an AI model, or that says so in its own data (`trainedAlgorithmicMedia` of the IPTC)."},
       {"see": "Its entry in `files` has the `digitalSourceType` `trainedAlgorithmicMedia`."}
     ]},
@@ -53,11 +54,11 @@
       {"do": "Choose only captions."},
       {"see": "`features` is `[\"captions\"]`, and the other two are still `[\"unknown\"]`."}
     ]},
-    {"id": "warnings", "rules": ["ACC-4", "RUN-18"], "for": "tool", "about": "What a program that checks files says beside the rules.", "steps": [
+    {"id": "warnings", "rules": ["ACC-4", "RUN-18"], "for": "tool", "about": "What a program that checks files says beside the rules.", "advice": true, "steps": [
       {"do": "Check `files/acc-4-picture.ayr`, `files/acc-4-speech.ayr` and `files/run-18-avif.ayr`."},
       {"see": "All three are right. The program names `media/moon.png`, `media/voice.mp3` and `media/picture.avif` as what could be better."}
     ]},
-    {"id": "same-bytes", "rules": ["ZIP-21"], "for": "tool", "about": "The same work packed twice.", "steps": [
+    {"id": "same-bytes", "rules": ["ZIP-21"], "for": "tool", "about": "The same work packed twice.", "advice": true, "steps": [
       {"do": "Pack the same files twice with the tool: on two days, and on two systems if you can."},
       {"see": "Both files are the same, byte for byte. The entries after the second are in the order of the bytes of their names, with `source/` and `META-INF/` last, and every time is 1980-01-01 00:00:00."}
     ]},
@@ -69,7 +70,7 @@
       {"do": "Put a source into a work with the tool."},
       {"see": "The tool says that everybody who gets the file can read the source."}
     ]},
-    {"id": "left-inside", "rules": ["SEC-23"], "for": "tool", "about": "What nobody wants to give away.", "steps": [
+    {"id": "left-inside", "rules": ["SEC-23"], "for": "tool", "about": "What nobody wants to give away.", "advice": true, "steps": [
       {"do": "Pack a work that has a file `.env` with a made-up password, a file `key.pem` with a private key that you made only for this, a script with a made-up key of a service in it, and `index.js.map` beside `index.js`. Then put the same files into the source of another one."},
       {"see": "Both times the tool names all four before it writes the file."}
     ]},
@@ -90,9 +91,9 @@
       {"do": "Open `players/messages.ayr`, and look at the player’s list of the achievements of this work."},
       {"see": "“Hidden” and “Never unlocked, and never shown.” are nowhere. The list may say that there is one more."},
       {"do": "Open `players/progress-1.ayr` in a player that keeps nothing yet."},
-      {"see": "The player says that “Opened” is unlocked."}
+      {"see": "The player says that “Opened” is unlocked.", "advice": true}
     ]},
-    {"id": "long-preview", "rules": ["PRE-7"], "for": "player", "about": "A preview that takes longer than it says.", "steps": [
+    {"id": "long-preview", "rules": ["PRE-7"], "for": "player", "about": "A preview that takes longer than it says.", "advice": true, "steps": [
       {"do": "Open the preview `part` of `players/previews.ayr`, which says that it takes 20 seconds, and leave it open for five minutes."},
       {"see": "The player may end it. If it does, it says so, and offers the whole work or the way back."}
     ]},
@@ -102,7 +103,7 @@
     ]},
     {"id": "passwords-elsewhere", "rules": ["SEC-8", "SEC-22"], "for": "player", "about": "The addresses at which works run.", "steps": [
       {"do": "Open `players/visitor-1.ayr`, and look at the address of its frame and at the cookies and the storage of that origin."},
-      {"see": "The registrable domain isn’t one on which somebody signs in, or the player runs only on the person’s own device."},
+      {"see": "The registrable domain isn’t one on which somebody signs in, or the player runs only on the person’s own device.", "advice": true},
       {"see": "Before the work began, there was no secret, no sign-in and no progress. No server takes a cookie from there as a proof of anything."}
     ]},
     {"id": "texts-elsewhere", "rules": ["SEC-13"], "for": "reader", "about": "Texts that want to be more than text.", "steps": [
@@ -125,7 +126,7 @@
       {"do": "Open `files/sec-16-signed.ayr`."},
       {"see": "The program treats it like a file without a signature: `text.txt` is damaged, and nothing says that the file was checked."}
     ]},
-    {"id": "leaves-by-itself", "rules": ["MSG-22"], "for": "player", "about": "Closing in every way.", "steps": [
+    {"id": "leaves-by-itself", "rules": ["MSG-22"], "for": "player", "about": "Closing in every way.", "advice": true, "steps": [
       {"do": "Open `players/closing.ayr`. Leave it with each way that the player has: its button, the way back of the browser, another work."},
       {"see": "Each time it is opened again, it finds what it saved at the last moment, or the player had no way to wait for it."}
     ]},
@@ -134,7 +135,7 @@
       {"see": "Without a yes, `person.get` answers `null` or that it is unavailable. After a yes for one work, another work asks again."}
     ]},
     {"id": "pause-and-sound", "rules": ["MSG-27"], "for": "player", "about": "When a player says `pause`, `resume` and `sound`.", "steps": [
-      {"do": "Open a work that moves and sounds and follows the events, such as `works/right.ayr`. Open the menu of the player, or whatever covers the work."},
+      {"do": "Open a work that moves and sounds and follows the events. `works/right.ayr` sounds after a click, and doesn’t move. Open the menu of the player, or whatever covers the work."},
       {"see": "The work stands still and makes no sound."},
       {"do": "Close the menu. Then show another tab or another app, and come back."},
       {"see": "The work got `resume`, then `pause` when it was hidden, and `resume` again."},
@@ -145,11 +146,11 @@
       {"do": "Open a work that says `loading`, on a slow device or with a slowed-down browser."},
       {"see": "The player shows that it loads. The sign goes away when the first picture is there, because the work says `ready`, also when loading a part failed and the work goes on without it."}
     ]},
-    {"id": "keys-at-once", "rules": ["RUN-2"], "for": "player", "about": "Keys right after the start.", "steps": [
+    {"id": "keys-at-once", "rules": ["RUN-2"], "for": "player", "about": "Keys right after the start.", "advice": true, "steps": [
       {"do": "Start a work that follows the keyboard, and press a key before you click or tap in it."},
       {"see": "The work gets the key."}
     ]},
-    {"id": "same-speed", "rules": ["RUN-23"], "for": "work", "about": "A work that moves, on a fast and on a slow screen.", "steps": [
+    {"id": "same-speed", "rules": ["RUN-23"], "for": "work", "about": "A work that moves, on a fast and on a slow screen.", "advice": true, "steps": [
       {"do": "Open a work that moves on a screen with 60 pictures a second and on one with 120, or in a browser that is slowed down. In Safari, watch it before and after the first tap."},
       {"see": "Everything moves as fast in each of them. Only how smooth it looks may differ."}
     ]}

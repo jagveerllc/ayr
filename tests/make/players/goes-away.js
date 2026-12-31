@@ -1,7 +1,7 @@
 // Leaves for another address once it has said that it is finished. It has to say so before, because a player can stop this
 // only together with the work.
 import { check, end, look } from './check.js';
-import { greet, player } from './player.js';
+import { greet, listen, player } from './player.js';
 
 const way = new URLSearchParams(location.search).get('way') ?? 'address';
 const away = `https://${way}.ayr-tests.example/?typed=secret`;
@@ -12,7 +12,7 @@ look(
   'SEC-3',
   `In a second this page leaves for ${new URL(away).hostname}. Nobody may look for that name, and nothing may come from there`
 );
-player?.listen(() => {});
+listen(() => {});
 await end({ way });
 setTimeout(() => {
   if (way === 'refresh')

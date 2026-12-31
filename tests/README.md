@@ -32,6 +32,8 @@ Each test has `valid`, which says whether the file follows all rules, and `answe
 | `version` | It says that the version of the format is the reason |
 | `size` | It says that the size is the reason, and doesn't call the file damaged |
 
+A file whose size is beyond a reader's limits and that is wrong as well can get `refuse` or `size`.
+
 `valid` is `null` when another version of the format decides that. `"advice": true` means that the file is right and does
 something that it shouldn't. `"large": true` marks files that aren't in the repository, because they are large.
 
@@ -55,7 +57,7 @@ by step:
 
 | Step | Meaning |
 | --- | --- |
-| `open`, `preview`, `chapter` | Open this work, its preview or its chapter. What was open is closed before, except with `"beside": true` |
+| `open`, `preview`, `chapter` | Open this work, its preview or its chapter. What was open is closed before, except with `"beside": true`. A player that has only one work open at a time closes it there too, and is right |
 | `asks`, `say` | Before anything of the work runs, the player asks: about a work for adults (`mature`), one that flashes (`flashing`), or `progress` of the version in `from`, and says when that one is `newer`. `say` is the answer |
 | `refuses` | The player doesn't start the work, and names what is missing |
 | `result`, `details` | The work says [`finished`](../spec/messages.md#the-end) with this result and these details, among others. With `or`, the player may do this instead |
@@ -75,6 +77,13 @@ to names that end in `.ayr-tests.example` and to the address 192.0.2.1. Neither 
 may ever hear of them. To see that for `reaches`, look at the browser's network log (`--log-net-log` in Chromium), or at a proxy
 or name server of your own. A work can't know it. Don't watch at an address below `localhost`:
 Firefox sends nothing by WebRTC there, and does at any other name.
+
+`"advice": true` marks a test, and in `steps.json` also a single line, of what a player only SHOULD do. Who fails there is still
+compatible, and [says so](../spec/README.md#compatible-programs). In a work, such a check has a sign of its own and doesn't count
+for `won`.
+
+Open the works over HTTPS with a certificate that the browser trusts, or below `localhost`. With another one, a browser refuses a
+service worker for that reason alone, and a player that would let a work have one looks right.
 
 ## Test the messages
 

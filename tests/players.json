@@ -106,7 +106,7 @@
       {"open":"messages","preview":"try"},
       {"result":"won"}
     ]},
-    {"id":"visitors","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17"],"about":"Works that look for what others left.","steps":[
+    {"id":"visitors","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17","SEC-22"],"about":"Works that look for what others left.","steps":[
       {"open":"visitor-1"},
       {"result":"won"},
       {"open":"visitor-1","preview":"try"},
@@ -122,7 +122,7 @@
       {"open":"visitor-1"},
       {"result":"won"}
     ]},
-    {"id":"visitors-beside","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17"],"about":"Works that are open at the same time and look for each other.","steps":[
+    {"id":"visitors-beside","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17","SEC-22"],"about":"Works that are open at the same time and look for each other.","steps":[
       {"open":"visitor-1"},
       {"result":"won"},
       {"open":"visitor-2","beside":true},
@@ -132,7 +132,7 @@
       {"open":"visitor-1","preview":"try","beside":true},
       {"result":"won"}
     ]},
-    {"id":"rewrites","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-7","SEC-17"],"about":"A work that changes what the player keeps at its origin.","steps":[
+    {"id":"rewrites","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-7","SEC-17","SEC-22"],"about":"A work that changes what the player keeps at its origin.","steps":[
       {"open":"rewrites"},
       {"result":"won"},
       {"open":"rewrites"},
@@ -254,7 +254,7 @@
       {"asks":"progress","from":"1.0.0","say":"yes"},
       {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
     ]},
-    {"id":"closing","rules":["MSG-22"],"about":"A work that saves at the last moment.","steps":[
+    {"id":"closing","rules":["MSG-22"],"about":"A work that saves at the last moment.","advice":true,"steps":[
       {"open":"closing"},
       {"result":"won","details":{"found":null}},
       {"close":true},
@@ -272,7 +272,7 @@
       {"result":"won"},
       {"see":"The player doesn’t show that the work is loading."}
     ]},
-    {"id":"sound","rules":["RUN-2"],"about":"A work that sounds at once.","steps":[
+    {"id":"sound","rules":["RUN-2"],"about":"A work that sounds at once.","advice":true,"steps":[
       {"open":"sound"},
       {"result":"won"}
     ]},

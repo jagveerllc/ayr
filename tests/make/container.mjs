@@ -529,7 +529,8 @@ export const container = [
     'zip-9-no-zip64',
     ['ZIP-9', 'ZIP-6'],
     'The sizes of index.html have the value that points to an extra field of ZIP64, and there is none.',
-    { entries: on(PAGE, { packedSize: 0xffffffff, size: 0xffffffff }) }
+    { entries: on(PAGE, { packedSize: 0xffffffff, size: 0xffffffff }) },
+    { answer: ['refuse', 'size'] }
   ),
   right(
     'zip-9-many',
@@ -569,6 +570,17 @@ export const container = [
     ['ZIP-10', 'ZIP-19'],
     'Both headers have the same wrong CRC-32 for ayr.json.',
     { entries: on('ayr.json', { crc: 1 }) }
+  ),
+  wrong(
+    'zip-10-crc-meta-inf',
+    ['ZIP-10'],
+    'A file in META-INF/ that no reader knows has a wrong CRC-32. Nobody needs to unpack it.',
+    {
+      files: {
+        'META-INF/unknown.txt': { data: 'Nobody knows what this is for.', zip: { crc: 1 } },
+      },
+    },
+    { answer: ['open', 'damaged'], entry: 'META-INF/unknown.txt' }
   ),
   wrong(
     'zip-10-crc-mimetype',

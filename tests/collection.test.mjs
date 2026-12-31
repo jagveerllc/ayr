@@ -32,6 +32,14 @@ test('every rule has a test, and every test names rules', () => {
   );
 });
 
+test('what is only advice says so', () => {
+  const must = new Set(spec.filter(({ text: rule }) => /\bMUST\b/.test(rule)).map(({ id }) => id));
+  for (const name of ['players', 'works', 'steps'])
+    for (const { id, rules: named, advice = false } of all[name].tests)
+      if (named.length && !named.some((rule) => must.has(rule)))
+        assert.ok(advice, `${id} in ${name}.json asks for what is only advice`);
+});
+
 test('every test has a name of its own', () => {
   for (const name of LISTS) {
     const ids = all[name].tests.map(({ id }) => id);

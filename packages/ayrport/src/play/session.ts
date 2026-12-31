@@ -375,22 +375,22 @@ export class Session {
       const what = noticed.what.replace(`${this.site.origin}/`, '');
       const place = { ...(file && { file }), ...(line && { line }) };
       if (directive === 'worker')
-        this.problem('blocked', `The work tried to start a ${what}.`, { rule: 'SEC-6', ...place });
+        this.problem('blocked', `The work tried to start a ${what}.`, { rule: 'SEC-25', ...place });
       else if (directive === 'frame-src')
         this.problem('blocked', `The work tried to show ${what} in a frame.`, {
-          rule: 'SEC-6',
+          rule: /^https?:/.test(what) ? 'SEC-5' : 'SEC-25',
           ...place,
         });
       else if (what === 'eval')
         this.problem('blocked', 'The work tried to make code from text (eval).', {
-          rule: 'SEC-6',
+          rule: 'SEC-25',
           ...place,
         });
       else if (/^(https?|wss?):/.test(what))
         this.problem('blocked', `The work tried to reach ${what}.`, { rule: 'SEC-5', ...place });
       else
         this.problem('blocked', `The browser refused ${what} (${directive}).`, {
-          rule: 'SEC-6',
+          rule: 'SEC-25',
           ...place,
         });
     }
@@ -405,7 +405,7 @@ export class Session {
       ? { file: url.slice(this.site.origin.length + 1), line: lineNumber + 1 }
       : {};
     if (/sandbox|Permissions policy|Connection-Allowlist|service ?worker/i.test(text))
-      this.problem('blocked', text, { rule: 'SEC-6', ...place });
+      this.problem('blocked', text, { rule: 'SEC-25', ...place });
     else this.problem('script', text, place);
   }
 
