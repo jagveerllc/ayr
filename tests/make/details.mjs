@@ -82,11 +82,11 @@ export const details = [
   ),
   hides(
     'gif',
-    'A GIF has a comment with a name and a folder of Windows.',
+    'A GIF has a comment with a folder of Windows.',
     'media/picture.gif',
     'image/gif',
     read('comment.gif'),
-    ['name', 'home']
+    ['home']
   ),
   hides(
     'svg',

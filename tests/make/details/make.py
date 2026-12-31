@@ -110,7 +110,7 @@ def pictures():
     save("texts.png", "PNG", pnginfo=texts, exif=exif(name=None, serial=None))
     save("exif.webp", "WEBP", lossless=True, exif=exif())
     save("exif.avif", "AVIF", quality=60, exif=exif())
-    save("comment.gif", "GIF", PICTURE.convert("P"), comment=f"{NAME}, {WINDOWS}".encode())
+    save("comment.gif", "GIF", PICTURE.convert("P"), comment=WINDOWS.encode())
 
     # Nothing that somebody would hide: how to turn it, its colours, the kind of camera, and that a model made it.
     kind = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"

@@ -22,6 +22,8 @@ changes for people who have files, and for people who have programs.
   a web page says all of this too.
 - A tool that packs files also looks for what pictures, sounds, films and drawings say without showing it: a place, a person's name, the
   serial number of a device, the path of a home folder. It tells, and takes out nothing unasked. 17 test files are for that.
+- `ayrport check` and `ayrport pack` do so, and `ayrport pack --without-details` takes it out. The pictures and sounds stay the same, and so
+  do your own files. In the library it is `withoutDetails`, which also works in a browser.
 - A work gets the name of others in a list of scores only when each of them agreed to it for this work.
 - After a player has said that progress is deleted, the same file finds nothing again that it left in the browser.
 - `flashing` is for flashes above the thresholds of WCAG 2.2, so a cursor that blinks isn't one. A film in which somebody may speak needs more than

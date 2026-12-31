@@ -67,6 +67,8 @@ program can check. Each problem has:
 | `message` | A sentence for a person |
 | `entry` | The file inside it that this is about, if it is about one |
 | `allow` | Only for something that looks like a password, a key or a source map: what [`pack`](#pack-a-work) takes to let it in |
+| `hidden` | Only for a picture, a sound, a film or a drawing that says more than it shows: a list of `place`, `name` (of a person), `serial` (the number of a device) and `home` (the path of a home folder) |
+| `removable` | `true` when [`withoutDetails`](#what-a-picture-says-without-showing-it) can take that out |
 
 `answer` is what a reader makes of the file: `open`, `refuse`, `damaged`, `version` or `size`. `contents` is there as far as it
 could be read. When the answer isn't `open`, any member of it can be missing or something else than it should be.
@@ -93,5 +95,24 @@ give the same bytes in every browser and in Node, in whatever order they come. `
 - `allow` lets in what looks like a password, a key or a source map. It takes the `allow` of each such problem, after a person has
   looked at it: `['google-key:1a2b3c4d']`. That is its kind and a short hash of the key itself, so another key in the same file
   stops the work again.
+- `withoutDetails: true` takes out what the problems with `hidden` told of, where they are `removable`. Ask the person first. `cleaned`
+  names the files that this changed.
 - Tell the person `leftOut`, the files that didn't go in, and that everybody who gets the file can read its source when
   `sourceFiles` isn't 0.
+
+## What a picture says without showing it
+
+A phone writes into a photo where it was taken, a camera its serial number, and a drawing program the folder that a file came from.
+`check`, `checkDraft` and `pack` warn about that, and leave it where it is: a photographer can want their name in there.
+
+```js
+import { withoutDetails } from '@jagveerllc/ayrport-file';
+
+const clean = withoutDetails('photo.jpg', bytes);
+```
+
+`clean` is a copy without it, `bytes` itself when there was nothing, and `null` when it can't be taken out safely. Nothing is encoded
+anew, so the picture or the sound in it stays the same, byte for byte. How a picture lies, its colors, and that an AI model made it stay
+too. It works in a worker, and reads JPEG, PNG, WebP, AVIF, GIF, SVG, MP3, WAV, Ogg, MP4 and WebM.
+
+It finds what programs write into the fields for it. It doesn't find a name in a comment, or what people see and hear.

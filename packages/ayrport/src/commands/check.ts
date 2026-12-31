@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { type Problem, check, checkDraft } from '@jagveerllc/ayrport-file';
 import { addFolder, fileAt, filesIn } from '../disk.js';
-import { RULES, json, line, problemLines, say, some, titleOf } from '../print.js';
+import { RULES, hiddenLines, json, line, problemLines, say, some, titleOf } from '../print.js';
 
 export const HELP = `ayrport check <file or folder>...
 
@@ -82,7 +82,8 @@ function lines({ file, ok, problems, leftOut, ...work }: Said): string {
   const title = titleOf(work);
   return [
     `${ok ? 'ok  ' : 'FAIL'} ${title ? `${title} (${line(file)})` : line(file)}`,
-    ...problemLines(problems),
+    ...problemLines(problems.filter((problem) => !problem.hidden)),
+    ...hiddenLines(problems.filter((problem) => problem.hidden)),
     ...(leftOut?.length ? [`     not for the file: ${some(leftOut, 6)}`] : []),
   ].join('\n');
 }

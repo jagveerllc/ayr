@@ -55,6 +55,26 @@ test('check says what is wrong with a file, and ends with 1', async () => {
   );
 });
 
+test('says what is hidden before it writes, and takes it out only when asked', async () => {
+  const photo = await readFile(join(collection, '../make/details/exif.jpg'));
+  const { path } = await moon({ 'photo.jpg': photo });
+  const hidden =
+    /warning: photo\.jpg: Hidden in it: a place, a name \("Jane Example"\), and .*\[SEC-23\]/;
+  const checked = await ayrport(path, 'check', 'moon');
+  assert.equal(checked.code, 0);
+  assert.match(checked.said, hidden);
+  assert.match(checked.said, /ayrport pack --without-details takes that out/);
+  const { code, said } = await ayrport(path, 'pack', 'moon');
+  assert.equal(code, 0, said);
+  assert.ok(said.search(hidden) < said.search(/^ok {3}Moon/m), said);
+  assert.equal(said.split('Hidden in it').length, 2);
+  const clean = await ayrport(path, 'pack', 'moon', '--without-details', '--replace');
+  assert.doesNotMatch(clean.said, /Hidden in it/);
+  assert.match(clean.said, /without what was hidden in: photo\.jpg/);
+  assert.deepEqual(await readFile(join(path, 'moon/photo.jpg')), photo);
+  assert.doesNotMatch((await ayrport(path, 'check', 'moon.ayr')).said, /Hidden in it/);
+});
+
 test('says what could be better in works that are right (warnings)', async () => {
   const names = ['acc-4-picture.ayr', 'acc-4-speech.ayr', 'run-18-avif.ayr'];
   const { code, said } = await ayrport(collection, 'check', ...names);

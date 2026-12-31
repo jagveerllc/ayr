@@ -124,6 +124,19 @@ also in the same file. A program finds the same text as `allow` in `--json`.
 The letters and digits at its end are a short hash. The key itself is never printed. But somebody could guess a weak password and
 compare, so don't show the message of a password to others.
 
+**What doesn't show.** A photo can have the place where it was taken, a drawing the folder that it came from, with your name in it. The
+command says so before it writes, for the files that play and for the source:
+
+```text
+Moon 1.0.0 says more than it shows:
+     warning: photo.jpg: Hidden in it: a place, a name ("Jane Example"), and the serial number of a device. Everybody who gets the file can read that. [SEC-23]
+     ayrport pack --without-details takes that out, and your own files stay as they are.
+```
+
+With `--without-details` the pictures and sounds in the `.ayr` file look and sound the same as yours. A name that `ayr.json` gives as a
+creator is no secret, so the command doesn't warn about it. If the name is somebody else's, and their license asks you to say it, put it
+into `creators` before you take it out of the picture.
+
 **What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, `__MACOSX`, links and older `.ayr` files
 don't go in. The command names them. A file that `files` names goes in all the same.
 

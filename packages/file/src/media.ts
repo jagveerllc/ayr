@@ -76,6 +76,10 @@ const KINDS: [name: string, types: string[], is: (bytes: Uint8Array) => boolean]
   ['a PDF', ['application/pdf', 'text/pdf'], (b) => ascii(b, 0, 5) === '%PDF-'],
 ];
 
+/** The usual type for a file, by its first bytes. */
+export const kindOf = (bytes: Uint8Array): string | undefined =>
+  KINDS.find(([, , is]) => is(bytes))?.[1][0];
+
 /** What is wrong with the type of a file, by its first bytes (LIST-12). */
 export function typeProblem(type: string, bytes: Uint8Array): string | null {
   if (!bytes.length) return null;
@@ -128,8 +132,7 @@ export interface Picture extends Size {
  * reads the headers alone, so nothing is unpacked before somebody has looked at the size (SEC-15).
  */
 export function pictureOf(bytes: Uint8Array): Picture | null {
-  const kind = KINDS.find(([, , is]) => is(bytes));
-  const type = kind?.[1][0];
+  const type = kindOf(bytes);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   let size: Size | null = null;
   try {

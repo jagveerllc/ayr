@@ -4,7 +4,17 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { LARGE, type Packed, Refused, compareVersions, open, pack } from '@jagveerllc/ayrport-file';
 import { type Folder, addFolder, fileAt, filesIn } from '../disk.js';
-import { RULES, json, line, problemLines, say, sizeOf, some, titleOf } from '../print.js';
+import {
+  RULES,
+  hiddenLines,
+  json,
+  line,
+  problemLines,
+  say,
+  sizeOf,
+  some,
+  titleOf,
+} from '../print.js';
 
 export const HELP = `ayrport pack <folder>
 
@@ -16,6 +26,8 @@ The same files always give the same .ayr file. It also takes an .ayr file, to pa
   --without-source    leave out source/, what the work was made from. Everybody who has the file can read what is in there
   --allow <finding>   let in one thing that looks like a password, a key or a source map. The command says what to write here.
                       May be repeated
+  --without-details   take out what pictures, sounds, films and drawings say without showing it: the place, names, serial numbers
+                      and home folders. They look and sound the same
   --replace           write over a file that is another work, a newer version, or the same version with something else in it
   --json              print the result as JSON`;
 
@@ -27,6 +39,7 @@ export async function run(args: string[]): Promise<number> {
       out: { type: 'string', short: 'o' },
       'without-source': { type: 'boolean' },
       allow: { type: 'string', multiple: true },
+      'without-details': { type: 'boolean' },
       replace: { type: 'boolean' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -60,9 +73,16 @@ export async function run(args: string[]): Promise<number> {
     const packed = await pack(from.files, {
       withoutSource: values['without-source'] ?? false,
       allow: values.allow ?? [],
+      withoutDetails: values['without-details'] ?? false,
     });
     addFolder(packed, from);
     const refusal = packed.parts && !values.replace ? await isInTheWay(out, packed) : null;
+    // What is hidden has to be said before the file is there (SEC-23).
+    const hidden = packed.problems.filter((problem) => problem.hidden);
+    if (packed.parts && !refusal && !values.json && hidden.length) {
+      packed.problems = packed.problems.filter((problem) => !problem.hidden);
+      say([`${nameOf(path, packed)} says more than it shows:`, ...hiddenLines(hidden)].join('\n'));
+    }
     const written = packed.parts && !refusal ? await write(out, packed.parts) : null;
     const { contents, parts: _, ...result } = packed;
     say(
@@ -156,18 +176,23 @@ async function write(out: string, parts: readonly Uint8Array[]): Promise<number>
   }
 }
 
+const nameOf = (path: string, { contents }: Pick<Packed, 'contents'>) =>
+  titleOf(contents) || line(basename(resolve(path)));
+
 function lines(
   path: string,
   out: string,
-  { contents, problems, leftOut, sourceFiles, fingerprint }: Packed,
+  { contents, problems, leftOut, cleaned, sourceFiles, fingerprint }: Packed,
   size: number | null,
   refusal: string | null
 ): string {
-  const title = titleOf(contents) || line(basename(resolve(path)));
+  const title = nameOf(path, { contents });
   return [
     size === null ? `FAIL ${title}` : `ok   ${title}: ${line(out)}, ${sizeOf(size)}`,
-    ...problemLines(problems),
+    ...problemLines(problems.filter((problem) => !problem.hidden)),
+    ...hiddenLines(problems.filter((problem) => problem.hidden)),
     ...(leftOut.length ? [`     left out: ${some(leftOut, 6)}`] : []),
+    ...(cleaned.length ? [`     without what was hidden in: ${some(cleaned, 6)}`] : []),
     ...(size !== null && sourceFiles
       ? [
           `     source: source/ is in it too (${sourceFiles} ${sourceFiles === 1 ? 'file' : 'files'}). Everybody who gets the file can read that. --without-source leaves it out.`,

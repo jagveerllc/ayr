@@ -13,12 +13,12 @@ import {
   objects,
   sourceProblems,
 } from './contents.js';
+import { madeAs, withoutDetails } from './details.js';
 import { readJson } from './json.js';
 import { Look, lookAtContents } from './look.js';
 import { isCompressed, isPicture, isStored, typeOf } from './media.js';
 import { nameProblem, namesProblems } from './names.js';
 import { type Problem, error, quote } from './problem.js';
-import { SOURCE_TYPES } from './words.js';
 import { MEDIA_TYPE } from './zip.js';
 
 /** A file of a work that isn't packed yet, with its name inside the work, such as `media/cover.webp`. */
@@ -35,6 +35,8 @@ export interface PackOptions {
    * for what that problem is about, not for the rest of the file.
    */
   allow?: readonly string[];
+  /** Takes out what problems with `hidden` told of, wherever they are `removable`. Only for a person who has asked for it. */
+  withoutDetails?: boolean;
 }
 
 export interface Draft {
@@ -43,6 +45,8 @@ export interface Draft {
   problems: Problem[];
   /** Files that aren't for the work, such as those with a dot in front, by their names. */
   leftOut: string[];
+  /** Files that aren't in it as they were given, because `withoutDetails` took something out of them. */
+  cleaned: string[];
   /** How many files of the source part are in it. Everybody who has the file can read them (SRC-6). */
   sourceFiles: number;
   /** The contents list as it is in the file, or as far as it could be made. */
@@ -127,6 +131,7 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
     ok: false,
     problems,
     leftOut: [],
+    cleaned: [],
     sourceFiles: 0,
     contents: null,
     fingerprint: null,
@@ -136,9 +141,20 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
   for (const file of files) {
     if (all.has(file.name))
       problems.push(error('ZIP-14', 'There are two files with this name.', file.name));
-    all.set(file.name, file);
+    all.set(file.name, options.withoutDetails ? cleaning(file) : file);
   }
   const read = async (name: string) => all.get(name)?.read();
+  function cleaning({ name, read }: DraftFile): DraftFile {
+    return {
+      name,
+      async read() {
+        const bytes = await read();
+        const clean = withoutDetails(name, bytes) ?? bytes;
+        if (clean !== bytes && !draft.cleaned.includes(name)) draft.cleaned.push(name);
+        return clean;
+      },
+    };
+  }
 
   /** One of the two lists: its value, or `null` when it isn't there or can't be read. */
   const list = async (name: string, rule: string) => {
@@ -222,13 +238,14 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
     const isNew =
       before?.['sha256'] !== hash &&
       (before?.['sha256'] !== undefined || before?.['digitalSourceType'] === undefined);
+    const made = isNew && (isPicture(found) || isStored(found)) ? madeAs(bytes) : null;
     const listed = {
       ...before,
       path: name,
       type,
       size: bytes.length,
       sha256: hash,
-      ...(isNew && madeAs(found, bytes)),
+      ...(made && { digitalSourceType: made }),
     };
     playing.set(name, listed);
     sizes.set(name, bytes.length);
@@ -325,7 +342,7 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
   // Nothing of this kind goes in before somebody has said so.
   const allowed = new Set(options.allow);
   for (const problem of problems)
-    if (problem.rule === 'SEC-23' && !allowed.has(problem.allow!)) problem.level = 'error';
+    if (problem.allow && !allowed.has(problem.allow)) problem.level = 'error';
   draft.ok = !problems.some(({ level }) => level === 'error');
   // The order of the bytes of the names, with the source and META-INF/ last.
   const last = ({ name }: Content) => (isUnlisted(name) ? 1 : 0);
@@ -380,20 +397,6 @@ const sorted = (value: unknown): unknown =>
           .sort()
           .map((name) => [name, sorted(member(value, name))])
       : value;
-
-/** What a picture or a sound says about itself in its own data: how it was made, in the words of the IPTC (LIST-13). */
-function madeAs(type: string, bytes: Uint8Array): { digitalSourceType?: string } {
-  if (!(isPicture(type) || isStored(type))) return {};
-  // Such data stands in the first or the last part of a file.
-  const some = 2 ** 18;
-  for (const part of [bytes.subarray(0, some), bytes.subarray(Math.max(0, bytes.length - some))]) {
-    const word = /digitalsourcetype\/([A-Za-z]{1,64})/i.exec(
-      new TextDecoder('latin1').decode(part)
-    );
-    if (word && SOURCE_TYPES.includes(word[1]!)) return { digitalSourceType: word[1]! };
-  }
-  return {};
-}
 
 function entry(name: string, bytes: Uint8Array, stored: boolean): Packing {
   const packing = { name, size: bytes.length, crc: crc32(bytes) };

@@ -3,6 +3,7 @@
 import { build as bundle } from 'esbuild';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ import { check, checkDraft, open, pack } from '../dist/index.js';
 import { large, small } from './cases.mjs';
 
 const executablePath = process.env.CHROME;
+const details = new URL('../../../tests/make/', import.meta.url);
 const cases = new Map([...small, ...large].map((one) => [one.id, one]));
 /** Where a JSON is wrong, each engine says in its own words. */
 const same = (json) =>
@@ -35,6 +37,7 @@ describe('in a browser', { skip: executablePath ? false : 'CHROME is not set' },
       response.setHeader('Content-Security-Policy', "default-src 'self'");
       if (id === 'file.js')
         response.setHeader('Content-Type', 'text/javascript').end(outputFiles[0].text);
+      else if (url.startsWith('/details/')) response.end(readFileSync(new URL(id, details)));
       else if (cases.has(id)) response.end(build(cases.get(id)));
       else response.setHeader('Content-Type', 'text/html').end('<!doctype html>');
     }).listen(0, 'localhost');
@@ -90,6 +93,37 @@ describe('in a browser', { skip: executablePath ? false : 'CHROME is not set' },
     });
     const byte = (30_000_000 >> 3) & 0xff;
     assert.deepEqual(answers, [String([byte, byte, byte]), 'damaged']);
+  });
+
+  test('pictures and sounds without their hidden details look and sound the same', async () => {
+    const names = readdirSync(new URL('details/', details));
+    const pictures = names.filter((name) => /\.(jpg|png|webp|avif|gif)$/.test(name));
+    const sounds = names.filter((name) => /\.(mp3|wav|ogg)$/.test(name));
+    for (const name of [...pictures, ...sounds]) {
+      const [before, after, isNew] = await page.evaluate(
+        async ([name, isSound]) => {
+          const { withoutDetails } = await import('/file.js');
+          const bytes = new Uint8Array(await (await fetch(`/details/${name}`)).arrayBuffer());
+          const clean = withoutDetails(name, bytes);
+          const seen = async (bytes) => {
+            if (isSound) {
+              const sound = new OfflineAudioContext(1, 1, 48000);
+              return [...(await sound.decodeAudioData(bytes.slice().buffer)).getChannelData(0)];
+            }
+            const picture = await createImageBitmap(new Blob([bytes]));
+            const { width, height } = picture;
+            const canvas = new OffscreenCanvas(width, height).getContext('2d');
+            canvas.drawImage(picture, 0, 0);
+            return [width, height, ...canvas.getImageData(0, 0, width, height).data];
+          };
+          return [await seen(bytes), await seen(clean), clean !== bytes];
+        },
+        [name, sounds.includes(name)]
+      );
+      assert.ok(before.length > 500, name);
+      assert.deepEqual(after, before, name);
+      assert.equal(isNew, name !== 'nothing.jpg', name);
+    }
   });
 
   test('the same files make the same bytes', async () => {

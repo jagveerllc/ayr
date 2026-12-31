@@ -9,6 +9,9 @@
  */
 export type Answer = 'open' | 'refuse' | 'damaged' | 'version' | 'size';
 
+/** What a file can say without showing it: where it was made, by whom, with which device, and in whose home folder. */
+export type Hidden = 'place' | 'name' | 'serial' | 'home';
+
 export interface Problem {
   /** An `error` breaks a rule, or keeps a work from being packed. A `warning` is worth a look. */
   level: 'error' | 'warning';
@@ -20,6 +23,10 @@ export interface Problem {
   entry?: string;
   /** For something that looks like a password or a key (SEC-23): what `pack` takes in `allow` to let exactly this in. */
   allow?: string;
+  /** What a picture, a sound, a film or a drawing says without showing it (SEC-23). */
+  hidden?: Hidden[];
+  /** `withoutDetails` can take all of that out. */
+  removable?: true;
 }
 
 export const error = (rule: string, message: string, entry?: string): Problem => ({

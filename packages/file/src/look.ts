@@ -1,5 +1,6 @@
 // What a program that checks a work looks for beyond the rules of a reader: the other rules for files, and advice.
 import { type Contents, member, objects, texts } from './contents.js';
+import { hiddenIn, peopleIn, withoutDetails } from './details.js';
 import { licenseProblem } from './license.js';
 import {
   type Links,
@@ -160,6 +161,7 @@ export class Look {
   readonly #cover: unknown;
   /** The list says that there are words for what is spoken, or that nothing sounds. */
   readonly #saysWords: boolean;
+  readonly #people: string[];
   readonly #common = new Set<string>();
   readonly #uncommon: string[] = [];
   readonly #names: string[] = [];
@@ -174,6 +176,7 @@ export class Look {
       features.includes('captions') ||
       features.includes('transcript') ||
       member(member(contents, 'display'), 'sound') === 'none';
+    this.#people = peopleIn(contents);
   }
 
   /** `listed` is the entry in `files`, or `null` for the source part and what else isn't in there. */
@@ -186,6 +189,13 @@ export class Look {
     const say = (problem: Problem) => this.problems.push(problem);
     for (const { message, allow } of secretsIn(path, bytes))
       say({ ...warning('SEC-23', message, path), allow });
+    const found = hiddenIn(path, bytes, this.#people);
+    if (found)
+      say({
+        ...warning('SEC-23', found.message, path),
+        hidden: found.hidden,
+        ...(withoutDetails(path, bytes) && { removable: true }),
+      });
     if (!listed) return;
     const { type } = listed;
     this.#names.push(path);

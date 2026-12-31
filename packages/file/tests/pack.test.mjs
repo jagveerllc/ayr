@@ -255,6 +255,27 @@ test('stops at what nobody wants to give away, in the work and in its source (le
   assert.deepEqual([named.leftOut, errors(named)], [[], ['SEC-23 .env']]);
 });
 
+test('takes out what a picture says without showing it only when asked (hidden-details)', async () => {
+  const details = new URL('make/details/', collection);
+  const [photo, voice] = await Promise.all(
+    ['exif.jpg', 'tags.mp3'].map((name) => readFile(new URL(name, details)))
+  );
+  const media = { 'photo.jpg': photo, 'source/voice.mp3': voice };
+  const files = { ...media, 'source/source.json': '{"kind":"other"}' };
+  const { packed, file } = await right({}, files);
+  assert.deepEqual(packed.cleaned, []);
+  for (const [name, content] of Object.entries(media)) {
+    assert.deepEqual(Buffer.from(await file.read(name)), content);
+    const problem = packed.problems.find(({ entry, hidden }) => hidden && entry === name);
+    assert.deepEqual([problem.level, problem.removable], ['warning', true]);
+  }
+  const other = await right({}, files, { withoutDetails: true });
+  assert.deepEqual(other.packed.cleaned.sort(), Object.keys(media));
+  assert.ok(!other.packed.problems.some(({ hidden }) => hidden));
+  assert.doesNotMatch(bytesOf(other.packed).toString('latin1'), /Jane/);
+  assert.match(photo.toString('latin1'), /Jane/);
+});
+
 test('looks for secrets in the two lists as well', async () => {
   const homepage = `https://ada:${KEY}@example.com/`;
   const files = {

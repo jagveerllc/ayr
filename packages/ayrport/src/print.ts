@@ -33,6 +33,14 @@ export function problemLines(problems: readonly Problem[]): string[] {
     });
 }
 
+/** The problems about hidden details, and what helps when they can go. */
+export const hiddenLines = (problems: readonly Problem[]): string[] => [
+  ...problemLines(problems),
+  ...(problems.some(({ removable }) => removable)
+    ? ['     ayrport pack --without-details takes that out, and your own files stay as they are.']
+    : []),
+];
+
 /** The first of these names, and how many there are besides. */
 export function some(names: readonly string[], shown = 3): string {
   const few = names.length > shown + 1 ? names.slice(0, shown) : names;
