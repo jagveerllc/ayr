@@ -40,6 +40,8 @@ function show() {
 
 // What the person wants, which isn't what the track does while the player has paused it.
 let wanted = false;
+// The browser didn't let it sound, because nobody had clicked, tapped or pressed a key yet.
+let refused = false;
 
 async function follow() {
   button.classList.toggle('playing', wanted);
@@ -52,9 +54,8 @@ async function follow() {
   } catch (error) {
     // Paused again before it began.
     if (error.name === 'AbortError') return;
-    // The browser waits for a click, a tap or a key.
-    if (error.name !== 'NotAllowedError')
-      find('#problem').textContent = 'This track can’t be played here.';
+    refused = error.name === 'NotAllowedError';
+    if (!refused) find('#problem').textContent = 'This track can’t be played here.';
     wanted = false;
     follow();
   }
@@ -69,6 +70,7 @@ function stop() {
 
 function want(now) {
   wanted = now;
+  refused = false;
   follow();
 }
 
@@ -105,3 +107,5 @@ player.ready();
 // The click that opened the work in a player starts the track too, where the browser lets it.
 wanted = player.welcome !== null;
 player.follow(follow);
+// Where it didn't, the first press can be on the player's own buttons. All browsers but Safari count it for the track too.
+for (const event of ['sound', 'resume']) player.on(event, () => refused && want(true));
