@@ -2,6 +2,7 @@
 // what. Only the headers are read. Every number in there was written by a stranger, so what leads out of the file ends the search.
 import { unzlibSync } from 'fflate';
 import { crc32 } from './bytes.js';
+import { kindOf } from './media.js';
 
 export interface Tag {
   /** As its format names it, such as `Artist`, `TPE1` or `©xyz`. */
@@ -14,11 +15,8 @@ export interface Block {
   tags: Tag[];
   /** Whether there can be more in it than its tags show. Then it goes when anything goes. */
   whole?: true;
-  /**
-   * Empties the part in a copy of the file and leaves everything else where it is. A part that can hold it gets the XMP packet
-   * for this mark instead, and then the answer is `true`.
-   */
-  clear(out: Uint8Array, mark: string): boolean | void;
+  /** Empties the part in a copy of the file and leaves everything else where it is. A word about an AI model stays in it. */
+  clear(out: Uint8Array): void;
   /** The file ends here without the part. */
   end?: number;
   /** Writes the checksums anew that this part and others are in. Once is enough for all of them. */
@@ -79,11 +77,13 @@ const READERS: Record<string, Reader> = {
 /** Phones also write pictures and films in boxes of types that no work can show. They stand in a source. */
 const readerOf = (bytes: Uint8Array, type: string) =>
   READERS[type] ??
-  (!/^(ftyp|moov|wide|free|skip|mdat)$/.test(text(bytes, 4, 8))
-    ? null
-    : /^(hei|hev|mif|msf)/.test(text(bytes, 8, 12))
-      ? avif
-      : mp4);
+  (text(bytes, 0, 4) === 'fLaC'
+    ? mp3
+    : !/^(ftyp|moov|wide|free|skip|mdat)$/.test(text(bytes, 4, 8))
+      ? null
+      : /^(hei|hev|mif|msf)/.test(text(bytes, 8, 12))
+        ? avif
+        : mp4);
 
 // Pictures
 
@@ -104,6 +104,17 @@ const EXIF: Record<number, string> = {
 };
 /** How many bytes a value has, by its type. */
 const SIZES = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+
+/** A value of Exif as text, by the number of its type. A place is in numbers, and it is one when they aren't all 0. */
+function valueOf(value: Uint8Array, type: number): string {
+  const wide = (order: string, from = 0) => new TextDecoder(order).decode(value.subarray(from));
+  // Not every camera keeps to the order of the other numbers in the file.
+  if (text(value, 0, 8) === 'UNICODE\0') return `${wide('utf-16le', 8)}\n${wide('utf-16be', 8)}`;
+  if (type === 1) return wide('utf-16le');
+  if (type === 2) return utf8.decode(value);
+  if (type === 5) return value.some((byte, i) => byte && i % 8 < 4) ? 'numbers' : '';
+  return latin1.decode(value);
+}
 
 /** Exif, which is a TIFF without a picture. Without `to`, only its values are emptied, because nobody knows where it ends. */
 function exif(bytes: Uint8Array, from: number, to?: number): Block {
@@ -130,18 +141,7 @@ function exif(bytes: Uint8Array, from: number, to?: number): Block {
         const name = EXIF[id];
         if (!name || size > part.length || tags.length > 99) continue;
         const value = part.subarray(start, start + size);
-        // Two characters are UTF-16, as Windows writes them. A place in numbers is one when they aren't all 0.
-        const words =
-          kind === 2
-            ? utf8.decode(value)
-            : kind === 1
-              ? new TextDecoder('utf-16le').decode(value)
-              : kind === 5
-                ? value.some((byte, i) => byte && i % 8 < 4)
-                  ? 'numbers'
-                  : ''
-                : latin1.decode(value);
-        tags.push({ name, text: words });
+        tags.push({ name, text: valueOf(value, kind) });
         values.push([from + start, from + start + size]);
       }
     }
@@ -192,6 +192,10 @@ const IPTC = 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/';
 const HDR = 'http://ns.adobe.com/hdr-gain-map/1.0/';
 const PHOTOS = 'http://ns.google.com/photos/1.0/container/';
 
+/** The word of the IPTC for how something was made. Here it is called a mark. */
+export const markIn = (words: string): string =>
+  /digitalsourcetype\/([A-Za-z]{1,64})/i.exec(words)?.[1] ?? '';
+
 /** An XMP packet with nothing in it but the mark, and what makes the bright parts of a picture brighter. */
 function packetOf(mark: string, before = ''): string {
   let [names, inside] = ['', ''];
@@ -220,13 +224,11 @@ function xmp(bytes: Uint8Array, from: number, to: number): Block {
   return {
     tags: [{ name: 'XMP', text: words }, ...properties(words).map(({ tag }) => tag)],
     whole: true,
-    clear(out, mark) {
-      const isRoom = packetOf(mark, words).length <= to - from;
-      let packet = packetOf(isRoom ? mark : '', words);
+    clear(out) {
+      let packet = packetOf(markIn(words), words);
       // Without it a picture would look different, so then it is better to give up.
       if (packet.length > to - from && !words.includes('hdrgm:Version')) packet = '';
       put(out, from, to, packet, 0x20);
-      return isRoom;
     },
   };
 }
@@ -264,14 +266,20 @@ function photoshop(bytes: Uint8Array, view: DataView, from: number, to: number):
 }
 
 /** Content Credentials (C2PA). They are signed for the bytes of the file, so they are wrong as soon as anything goes. */
-function credentials(bytes: Uint8Array, from: number, to: number, clear: Block['clear']): Block {
+function credentials(
+  bytes: Uint8Array,
+  from: number,
+  to: number,
+  clear: (out: Uint8Array, mark: string) => void
+): Block {
   const people =
     /"@type"\s{0,9}:\s{0,9}"Person"[^{}]{0,300}?"name"\s{0,9}:\s{0,9}"([^"]{1,200})"|"name"\s{0,9}:\s{0,9}"([^"]{1,200})"[^{}]{0,300}?"@type"\s{0,9}:\s{0,9}"Person"/g;
-  const found = [...text(bytes, from, to).matchAll(people)];
+  const words = text(bytes, from, to);
+  const found = [...words.matchAll(people)];
   return {
     tags: found.map(([, one, other]) => ({ name: 'Author', text: plain(one ?? other!) })),
     whole: true,
-    clear,
+    clear: (out) => clear(out, markIn(words)),
   };
 }
 
@@ -280,7 +288,7 @@ function* behind(bytes: Uint8Array, end: number): Generator<Block> {
   if (end >= bytes.length) return;
   const at = find(bytes, 'ftyp', end, end + 2 ** 16);
   const film = bytes.subarray(at < 0 ? bytes.length : at - 4);
-  const tags = [...mp4(film, viewOf(film))].flatMap((block) => block.tags);
+  const tags = [...mp4(film, viewOf(film), true)].flatMap((block) => block.tags);
   yield { tags, whole: true, clear: () => {}, end };
 }
 
@@ -315,7 +323,6 @@ function* jpeg(bytes: Uint8Array, view: DataView): Generator<Block> {
             const words = packetFor(mark, to - from, XMP);
             put(out, from, to, words, words ? 0x20 : 0);
             if (words) out[place] = 0xe1;
-            return words !== '';
           });
         } else if (marker === 0xfe)
           yield {
@@ -358,23 +365,28 @@ function* png(bytes: Uint8Array, view: DataView): Generator<Block> {
     /** Every part has a checksum behind it. */
     const sealed =
       (clear: Block['clear']): Block['clear'] =>
-      (out, mark) => {
-        const isHeld = clear(out, mark);
+      (out) => {
+        clear(out);
         viewOf(out).setUint32(to, crc32(out.subarray(head + 4, to)));
-        return isHeld;
       };
     /** A part without a place in a picture becomes an empty comment, or one with the mark. */
-    const empty = sealed((out, mark) => {
-      const words = packetFor(mark, to - from, HOLDS);
-      put(out, head + 4, from, words ? 'iTXt' : 'tEXt', 0);
-      put(out, from, to, words || (to - from > 8 ? 'Comment\0' : '-\0'.slice(0, to - from)), 0x20);
-      return words !== '';
-    });
+    const empty = (mark = '') =>
+      sealed((out) => {
+        const words = packetFor(mark, to - from, HOLDS);
+        put(out, head + 4, from, words ? 'iTXt' : 'tEXt', 0);
+        put(
+          out,
+          from,
+          to,
+          words || (to - from > 8 ? 'Comment\0' : '-\0'.slice(0, to - from)),
+          0x20
+        );
+      });
     if (type === 'IEND') return yield* behind(bytes, at);
     if (type === 'eXIf') {
       const block = exif(bytes, from, to);
       yield { ...block, clear: sealed(block.clear) };
-    } else if (type === 'caBX') yield credentials(bytes, from, to, empty);
+    } else if (type === 'caBX') yield credentials(bytes, from, to, (out, mark) => empty(mark)(out));
     else if (/^(tE|zT|iT)Xt$/.test(type)) {
       const zero = bytes.indexOf(0, from);
       if (zero < 0 || zero >= to) continue;
@@ -393,10 +405,14 @@ function* png(bytes: Uint8Array, view: DataView): Generator<Block> {
         const block = xmp(bytes, start, to);
         yield { ...block, clear: sealed(block.clear) };
       } else if (name === 'XML:com.adobe.xmp')
-        yield { tags: xmp(bytesOf(words), 0, words.length).tags, whole: true, clear: empty };
+        yield {
+          tags: xmp(bytesOf(words), 0, words.length).tags,
+          whole: true,
+          clear: empty(markIn(words)),
+        };
       else if (name.startsWith('Raw profile type '))
-        yield { tags: rawProfile(words), whole: true, clear: empty };
-      else yield { tags: [{ name, text: plain(words) }], clear: empty };
+        yield { tags: rawProfile(words), whole: true, clear: empty() };
+      else yield { tags: [{ name, text: plain(words) }], clear: empty() };
     }
   }
 }
@@ -450,7 +466,6 @@ function* webp(bytes: Uint8Array, view: DataView): Generator<Block> {
         put(out, from, to, words, 0x20);
         // The first part says that there is one with XMP.
         if (words) out[20]! |= 4;
-        return words !== '';
       });
   }
   yield* behind(bytes, 8 + view.getUint32(4, true));
@@ -492,11 +507,11 @@ function* packets(bytes: Uint8Array): Generator<Block> {
   }
 }
 
-const decoded = (base64: string): string => {
+const decoded = (base64: string): Uint8Array => {
   try {
-    return atob(base64);
+    return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
   } catch {
-    return '';
+    return new Uint8Array();
   }
 };
 
@@ -517,7 +532,7 @@ function* svg(bytes: Uint8Array): Generator<Block> {
   for (const { 0: all, 1: inner, index } of words.matchAll(
     /<c2pa:manifest>([^<>]*)<\/c2pa:manifest>/g
   )) {
-    const manifest = Uint8Array.from(decoded(inner!), (character) => character.charCodeAt(0));
+    const manifest = decoded(inner!);
     yield credentials(
       manifest,
       0,
@@ -538,13 +553,37 @@ function* svg(bytes: Uint8Array): Generator<Block> {
 
 // Sounds and films
 
+/** The picture on the cover of a sound is a file of its own, with notes of its own. */
+function* cover(bytes: Uint8Array, from: number, to: number): Generator<Block> {
+  // In front of it are its type and some words about it.
+  const starts = ['\xff\xd8\xff', '\x89PNG', 'RIFF', 'GIF8']
+    .map((start) => find(bytes, start, from, Math.min(to, from + 2000)))
+    .filter((at) => at >= 0);
+  const start = Math.min(to, ...starts);
+  const picture = bytes.subarray(start, to);
+  const blocks = blocksOf(picture, kindOf(picture) ?? '');
+  if (!blocks.length) return;
+  yield {
+    tags: blocks.flatMap(({ tags }) => tags),
+    whole: true,
+    clear(out) {
+      const part = out.subarray(start, to);
+      for (const { clear, end } of blocks) {
+        clear(part);
+        if (end !== undefined) part.fill(0, end);
+      }
+    },
+  };
+}
+
+/** Numbers in ID3 have seven bits in a byte, so that none looks like the start of a sound. */
+const seven = (bytes: Uint8Array, from: number) =>
+  bytes.subarray(from, from + 4).reduce((all, byte) => all * 128 + (byte & 0x7f), 0);
+
 function* id3(bytes: Uint8Array, view: DataView, at: number): Generator<Block> {
   if (text(bytes, at, at + 3) !== 'ID3') return;
   const [version, flags] = [view.getUint8(at + 3), view.getUint8(at + 5)];
-  /** Numbers in it have seven bits in a byte, so that none looks like the start of a sound. */
-  const seven = (from: number) =>
-    [0, 1, 2, 3].reduce((all, i) => all * 128 + (view.getUint8(from + i) & 0x7f), 0);
-  const end = Math.min(bytes.length, at + 10 + seven(at + 6));
+  const end = Math.min(bytes.length, at + 10 + seven(bytes, at + 6));
   const first = at + 10;
   // Some have a 0 behind every 0xff for the same reason. Those are taken out before reading, and then nothing is where it was.
   const isSpread = (flags & 0x80) !== 0;
@@ -562,7 +601,7 @@ function* id3(bytes: Uint8Array, view: DataView, at: number): Generator<Block> {
         ? numbers.getUint32(from + 2) & 0xffffff
         : version === 3
           ? numbers.getUint32(from + 4)
-          : [4, 5, 6, 7].reduce((all, i) => all * 128 + (numbers.getUint8(from + i) & 0x7f), 0);
+          : seven(frames, from + 4);
     const [start, to] = [from + head, Math.min(from + head + size, frames.length)];
     from = start + size;
     if (/^(T|COM|WXX)/.test(id) && to > start) {
@@ -576,6 +615,20 @@ function* id3(bytes: Uint8Array, view: DataView, at: number): Generator<Block> {
     } else if (/^PRIV$/.test(id)) {
       const words = text(frames, start, to);
       if (words.startsWith('XMP\0') && !isSpread) yield xmp(bytes, first + start + 4, first + to);
+    } else if (/^A?PIC?$/.test(id)) {
+      if (isSpread) spread.push(...[...cover(frames, start, to)].flatMap(({ tags }) => tags));
+      else yield* cover(bytes, first + start, first + to);
+    } else if (
+      id === 'GEOB' &&
+      !isSpread &&
+      find(frames, 'application/c2pa', start, start + 2) >= 0
+    ) {
+      const name = first + start - head;
+      yield credentials(bytes, first + start, first + to, (out, mark) => {
+        const words = packetFor(mark, to - start, 'XMP\0');
+        put(out, name, name + 4, 'PRIV', 0);
+        put(out, first + start, first + to, words, words ? 0x20 : 0);
+      });
     }
   }
   if (spread.length) yield { tags: spread, clear: (out) => void out.fill(0, first, end) };
@@ -591,6 +644,7 @@ function decodeId3(bytes: Uint8Array, encoding: string): string {
 
 function* mp3(bytes: Uint8Array, view: DataView): Generator<Block> {
   yield* id3(bytes, view, 0);
+  yield* flac(bytes, view, text(bytes, 0, 3) === 'ID3' ? 10 + seven(bytes, 6) : 0);
   // The oldest kind stands at the end, with thirty characters for each.
   const at = bytes.length - 128;
   if (at >= 0 && text(bytes, at, at + 3) === 'TAG')
@@ -612,7 +666,21 @@ function* wav(bytes: Uint8Array, view: DataView): Generator<Block> {
   for (const { type, from, to } of riff(bytes, view)) {
     if (type === 'LIST' && text(bytes, from, from + 4) === 'INFO')
       for (const one of riff(bytes, view, from + 4, to)) yield field(one.type, one.from, one.to);
-    if (type === 'bext') yield field('Comment', from, Math.min(to, from + 256));
+    if (type === 'bext')
+      for (const [name, first, last] of [
+        ['Comment', 0, 256],
+        ['Originator', 256, 288],
+        ['OriginatorReference', 288, 320],
+        // What was done to the recording, behind numbers.
+        ['Comment', 602, Infinity],
+      ] as const)
+        if (from + first < to) yield field(name, from + first, Math.min(to, from + last));
+    if (type === 'C2PA')
+      yield credentials(bytes, from, to, (out, mark) => {
+        const words = packetFor(mark, to - from);
+        put(out, from - 8, from - 4, words ? '_PMX' : 'JUNK', 0);
+        put(out, from, to, words, 0x20);
+      });
     if (type === 'iXML') {
       const words = text(bytes, from, to);
       yield {
@@ -631,15 +699,78 @@ const OGG = new Uint32Array(256).map((_, byte) => {
   return crc;
 });
 
-function* ogg(bytes: Uint8Array, view: DataView): Generator<Block> {
-  /** The part of a packet that is in one page: where it begins in the file and in the packet. */
-  interface Part {
-    from: number;
-    start: number;
-    size: number;
-    seal: (out: Uint8Array) => void;
+/** A part of a list of comments: where it begins in the file and in the list, and what renews the checksum over it. */
+interface Part {
+  from: number;
+  start: number;
+  size: number;
+  seal?: (out: Uint8Array) => void;
+}
+
+/** The comments of Vorbis, which Opus, Theora and FLAC have too. `skip` is what stands in front of them. */
+function* comments(bytes: Uint8Array, parts: Part[], size: number, skip: number): Generator<Block> {
+  const all = new Uint8Array(size);
+  for (const { from, start, size } of parts) all.set(bytes.subarray(from, from + size), start);
+  const numbers = viewOf(all);
+  let at = skip + 4 + numbers.getUint32(skip, true);
+  const count = numbers.getUint32(at, true);
+  at += 4;
+  for (let [i, first] = [0, 0]; i < count; i++) {
+    const [from, to] = [at + 4, at + 4 + numbers.getUint32(at, true)];
+    if (to > size) return;
+    at = to;
+    // It stands in one of the parts, or in several.
+    while (parts[first + 1] && parts[first + 1]!.start <= from) first++;
+    let last = first;
+    while (parts[last + 1] && parts[last + 1]!.start < to) last++;
+    const its = parts.slice(first, last + 1);
+    const seals = its.flatMap(({ seal }) => seal ?? []);
+    const equals = all.subarray(from, Math.min(to, from + 200)).indexOf(0x3d);
+    if (equals < 0) continue;
+    const [name, value] = [text(all, from, from + equals), from + equals + 1];
+    const write = (out: Uint8Array, words: string) => {
+      for (const { from, start, size } of its)
+        for (let i = Math.max(value, start); i < Math.min(to, start + size); i++)
+          out[from + i - start] = i - value < words.length ? words.charCodeAt(i - value) : 0x20;
+    };
+    if (/^metadata_block_picture$/i.test(name)) {
+      const picture = decoded(text(all, value, to));
+      for (const { clear, ...block } of cover(picture, 0, picture.length))
+        yield {
+          ...block,
+          clear(out) {
+            const copy = new Uint8Array(picture);
+            clear(copy);
+            write(out, btoa(Array.from(copy, (byte) => String.fromCharCode(byte)).join('')));
+          },
+          seals,
+        };
+    } else
+      yield {
+        tags: [{ name, text: utf8.decode(all.subarray(value, Math.min(to, value + 4000))) }],
+        clear: (out) => write(out, ''),
+        seals,
+      };
   }
+}
+
+function* flac(bytes: Uint8Array, view: DataView, at: number): Generator<Block> {
+  if (text(bytes, at, at + 4) !== 'fLaC') return;
+  for (let [next, isLast] = [at + 4, false]; !isLast;) {
+    const [head, from] = [view.getUint32(next), next + 4];
+    const size = head & 0xffffff;
+    const type = (head >>> 24) & 0x7f;
+    isLast = head >>> 31 === 1;
+    next = from + size;
+    if (next > bytes.length) return;
+    if (type === 4) yield* comments(bytes, [{ from, start: 0, size }], size, 0);
+    if (type === 6) yield* cover(bytes, from, next);
+  }
+}
+
+function* ogg(bytes: Uint8Array, view: DataView): Generator<Block> {
   const open = new Map<number, { parts: Part[]; size: number }>();
+  const isFlac = find(bytes, '\x7fFLAC', 0, 64) >= 0;
   // The names stand in the second packet of each stream, so the first pages have them.
   for (let [at, count] = [0, 0]; count < 4096 && text(bytes, at, at + 4) === 'OggS'; count++) {
     const stream = view.getUint32(at + 14, true);
@@ -666,49 +797,21 @@ function* ogg(bytes: Uint8Array, view: DataView): Generator<Block> {
       from += size;
       size = 0;
       if (length === 255) break;
-      if (packet.size < 2 ** 24) yield* comments(packet.parts, packet.size);
+      const [{ from: first }] = packet.parts as [Part];
+      const start = text(bytes, first, first + 8);
+      const skip =
+        start === 'OpusTags'
+          ? 8
+          : /^(\x03vorbis|\x81theora)/.test(start)
+            ? 7
+            : isFlac && (bytes[first]! & 0x7f) === 4
+              ? 4
+              : 0;
+      if (skip && packet.size < 2 ** 24) yield* comments(bytes, packet.parts, packet.size, skip);
       packet = { parts: [], size: 0 };
     }
     open.set(stream, packet);
     at = end;
-  }
-
-  function* comments(parts: Part[], size: number): Generator<Block> {
-    const start = text(bytes, parts[0]!.from, parts[0]!.from + 8);
-    const skip = start === 'OpusTags' ? 8 : /^(\x03vorbis|\x81theora)/.test(start) ? 7 : 0;
-    if (!skip) return;
-    const all = new Uint8Array(size);
-    for (const { from, start, size } of parts) all.set(bytes.subarray(from, from + size), start);
-    const numbers = viewOf(all);
-    let at = skip + 4 + numbers.getUint32(skip, true);
-    const count = numbers.getUint32(at, true);
-    at += 4;
-    for (let [i, first] = [0, 0]; i < count; i++) {
-      const [from, to] = [at + 4, at + 4 + numbers.getUint32(at, true)];
-      if (to > size) return;
-      at = to;
-      // It stands in one of the parts, or in several.
-      while (parts[first + 1] && parts[first + 1]!.start <= from) first++;
-      let last = first;
-      while (parts[last + 1] && parts[last + 1]!.start < to) last++;
-      const its = parts.slice(first, last + 1);
-      const words = utf8.decode(all.subarray(from, Math.min(to, from + 4000)));
-      const equals = words.indexOf('=');
-      if (equals < 0) continue;
-      const value = from + new TextEncoder().encode(words.slice(0, equals)).length + 1;
-      yield {
-        tags: [{ name: words.slice(0, equals), text: words.slice(equals + 1) }],
-        clear(out) {
-          for (const { from, start, size } of its)
-            out.fill(
-              0x20,
-              from + Math.max(0, value - start),
-              from + Math.max(0, Math.min(to - start, size))
-            );
-        },
-        seals: its.map(({ seal }) => seal),
-      };
-    }
   }
 }
 
@@ -717,7 +820,8 @@ const XMP_BOX = [
   0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac,
 ];
 
-function* mp4(bytes: Uint8Array, view: DataView): Generator<Block> {
+/** `isInside` keeps a film behind a cover from having a cover, and so on. */
+function* mp4(bytes: Uint8Array, view: DataView, isInside = false): Generator<Block> {
   interface Box {
     type: string;
     at: number;
@@ -768,16 +872,16 @@ function* mp4(bytes: Uint8Array, view: DataView): Generator<Block> {
           if (words) out.set(XMP_BOX, box.from);
           else put(out, box.at + 4, box.at + 8, 'free', 0);
           put(out, box.from + (words ? 16 : 0), box.to, words, words ? 0x20 : 0);
-          return words !== '';
         });
       else if (type === 'XMP_') yield xmp(bytes, box.from, box.to);
       else if (inside === 'ilst') {
         let [name, value] = [keys[view.getUint32(box.at + 4) - 1] ?? type, ''];
         for (const one of boxes(box.from, box.to)) {
+          if (type === 'covr' && !isInside) yield* cover(bytes, one.from, one.to);
           if (one.type === 'name') name = words(one.from + 4, one.to);
           if (one.type === 'data') value = words(one.from + 8, one.to);
         }
-        yield field(name, value, box);
+        if (type !== 'covr') yield field(name, value, box);
       } else if (inside === 'udta')
         // Behind the length or the version of a text is its language.
         yield field(type, words(box.from + (/^\xa9/.test(type) ? 4 : 6), box.to), box);

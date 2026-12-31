@@ -196,6 +196,22 @@ test('reads what cameras and programs write into pictures', () => {
       jpeg([0xe1, 'Exif\0\0', exif({ 0x927c: `Apple iOS\0${'\x01'.repeat(120)}` })]),
       [],
     ],
+    [
+      'a comment in UTF-16',
+      'a.jpg',
+      jpeg([0xe1, 'Exif\0\0', exif({ 0x9286: bytes('UNICODE\0', Buffer.from(home, 'utf16le')) })]),
+      ['home'],
+    ],
+    [
+      'a comment in the other UTF-16',
+      'a.jpg',
+      jpeg([
+        0xe1,
+        'Exif\0\0',
+        exif({ 0x9286: bytes('UNICODE\0', Buffer.from(home, 'utf16le').swap16()) }),
+      ]),
+      ['home'],
+    ],
     ['a comment', 'a.jpg', jpeg([0xfe, `Made from ${home}`]), ['home']],
     [
       'a part of its own',
@@ -342,11 +358,18 @@ test('reads what programs write into sounds and films', () => {
       ),
       ['name'],
     ],
+    ['a recorder', 'a.wav', wav('bext', '/Users/janeexample/a.wav'.padEnd(256, '\0')), ['home']],
     [
-      'a recorder',
+      'who recorded it',
       'a.wav',
-      wav('bext', '/Users/janeexample/a.wav'.padEnd(256, '\0'), 'x'),
-      ['home'],
+      wav('bext', '\0'.repeat(256), 'Jane Example'.padEnd(32, '\0'), '\0'.repeat(314)),
+      ['name'],
+    ],
+    [
+      'the number of a recorder',
+      'a.wav',
+      wav('bext', '\0'.repeat(288), 'USEXA0012345'.padEnd(32, '\0'), '\0'.repeat(282)),
+      ['serial'],
     ],
     ['a packet in a WAV', 'a.wav', wav('_PMX', packet(CREATOR)), ['name']],
     [
@@ -388,6 +411,109 @@ test('reads what programs write into sounds and films', () => {
     const after = clean(name, content);
     assert.equal(after.length, content.length, about);
     assert.doesNotMatch(after, /jane|j\0a\0n\0e/i, about);
+  }
+});
+
+test('reads FLAC, and the cover of a sound as the picture that it is', () => {
+  const photo = read('exif.jpg');
+  const all = ['place', 'name', 'serial'];
+  const long = (...data) => {
+    const content = bytes(...data);
+    return bytes(little(content.length), content);
+  };
+  const comments = (...texts) =>
+    bytes(long('A program'), little(texts.length), ...texts.map((text) => long(text)));
+  const cover = bytes(
+    u32(3),
+    u32(10),
+    'image/jpeg',
+    u32(5),
+    'Cover',
+    '\0'.repeat(16),
+    u32(photo.length),
+    photo
+  );
+  const flac = (...blocks) =>
+    bytes(
+      'fLaC',
+      ...blocks.map(([type, content], i) =>
+        bytes(u32(content.length + (type + (i === blocks.length - 1 ? 128 : 0)) * 2 ** 24), content)
+      ),
+      '\xff\xf8 the sound'
+    );
+  const id3 = (version, id, ...data) => {
+    const content = bytes(...data);
+    const size = version < 3 ? u32(content.length).slice(1) : [...u32(content.length), 0, 0];
+    const frame = bytes(id, size, content, '\0'.repeat(12));
+    return bytes(
+      'ID3',
+      [version, 0, 0, 0, 0, frame.length >> 7, frame.length & 0x7f],
+      frame,
+      '\xff\xfb\x90\0'
+    );
+  };
+  const box = (type, ...data) => {
+    const content = bytes(...data);
+    return bytes(u32(content.length + 8), type, content);
+  };
+  /** One page of Ogg. Its checksum is for the cleaning to write. */
+  const page = (packet) => {
+    const lengths = [...Array(Math.floor(packet.length / 255)).fill(255), packet.length % 255];
+    return bytes('OggS\0\0', '\0'.repeat(20), [lengths.length, ...lengths], packet);
+  };
+  const base64 = `METADATA_BLOCK_PICTURE=${cover.toString('base64')}`;
+  for (const [about, name, content, expected] of [
+    [
+      'FLAC',
+      'a.flac',
+      flac([0, bytes('\0'.repeat(34))], [4, comments('TITLE=A song', 'ARTIST=Jane Example')]),
+      ['name'],
+    ],
+    [
+      'FLAC behind ID3',
+      'a.flac',
+      bytes(id3(3, 'TIT2', '\0A song').subarray(0, -4), flac([4, comments('ARTIST=Jane Example')])),
+      ['name'],
+    ],
+    [
+      'FLAC in Ogg',
+      'a.oga',
+      bytes(page(bytes('\x7fFLAC')), page(bytes([0x84, 0, 0, 0], comments('ARTIST=Jane Example')))),
+      ['name'],
+    ],
+    ['a cover in FLAC', 'a.flac', flac([6, cover]), all],
+    ['a cover in Ogg', 'a.ogg', page(bytes('OpusTags', comments('TITLE=A song', base64))), all],
+    ['a cover in ID3', 'a.mp3', id3(3, 'APIC', '\0image/jpeg\0\x03\0', photo), all],
+    ['a cover in the oldest ID3', 'a.mp3', id3(2, 'PIC', '\0JPG\x03\0', photo), all],
+    [
+      'a cover in MP4',
+      'a.m4a',
+      bytes(
+        box('ftyp', 'M4A \0\0\0\0'),
+        box(
+          'moov',
+          box(
+            'udta',
+            box(
+              'meta',
+              '\0\0\0\0',
+              box('ilst', box('covr', box('data', '\0\0\0\x0d\0\0\0\0', photo)))
+            )
+          )
+        )
+      ),
+      all,
+    ],
+  ]) {
+    assert.deepEqual(says(name, content), expected, about);
+    const after = Buffer.from(clean(name, content), 'latin1');
+    assert.equal(after.length, content.length, about);
+    if (/song/.test(latin1(content))) assert.match(latin1(after), /A song/, about);
+    if (expected !== all) continue;
+    // The picture on it is still there, as it is without its notes.
+    const picture = Buffer.from(clean('a.jpg', photo), 'latin1');
+    const packed = /PICTURE=([\w+/=]+)/.exec(latin1(after))?.[1];
+    assert.ok((packed ? Buffer.from(packed, 'base64') : after).includes(picture), about);
   }
 });
 
