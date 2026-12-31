@@ -89,6 +89,15 @@ test('the add-on has the version of its package', async () => {
   assert.equal(/^version="(.*)"$/m.exec(plugin)[1], version);
 });
 
+test('each script of the add-on has its ID', async () => {
+  // Without one, Godot makes up another in every project, and the copies of the add-on are no longer the same.
+  const names = await readdir(here('../addons'), { recursive: true });
+  const scripts = names.filter((name) => name.endsWith('.gd'));
+  const ids = scripts.map((name) => readFileSync(here(`../addons/${name}.uid`), 'utf8'));
+  for (const id of ids) assert.match(id, /^uid:\/\/[a-y0-8]+\n$/);
+  assert.equal(new Set(ids).size, scripts.length);
+});
+
 describe('the checks of the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
   const lists = everyList(1500);
   // What an export puts into a list by itself, or never writes, isn't compared: licenses, and the list of the files.
