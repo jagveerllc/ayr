@@ -46,8 +46,7 @@ on its own.
 **SRC-5** (tool) A tool MAY leave out the source part. It MUST then leave out all of it and MUST NOT change the contents
 list.
 
-**SRC-6** (tool) A tool that puts the source into a file MUST tell the person so, and SHOULD look for passwords and keys
-in it first.
+**SRC-6** (tool) A tool that puts the source into a file MUST tell the person so.
 
 A person who gets the file can read all of the source. Whether they may use it is a question of the
 [license](contents.md#rights).

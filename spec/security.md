@@ -158,3 +158,11 @@ address that begins with `http://` or `https://`.
 its first bytes say, and MUST check its size in pixels before it unpacks it.
 
 **SEC-16** (reader) A signature or a proof of origin MUST NOT loosen any rule of this chapter.
+
+## What a tool looks for
+
+**SEC-23** (tool) A tool that packs files SHOULD look for what nobody wants to give away, in the files that play and in
+the source: passwords and keys, settings such as `.env`, and source maps. It tells the person what it found before it
+writes the file.
+
+Whoever has the file can read all of it.

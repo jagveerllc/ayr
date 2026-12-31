@@ -42,6 +42,9 @@ say what is missing, before anything of the work has run.
 **VER-6** (tool) A tool that changes a file SHOULD keep the members of the contents list that it doesn't know, and
 SHOULD tell the person when it drops them.
 
+**VER-10** (tool) A program that checks files SHOULD warn about members and names that it doesn't know and that have no
+colon. Mostly they are typing mistakes, and a reader says nothing about them.
+
 ## Additions
 
 **VER-7** (file) A member of the contents list, a feature in `requires` or `uses`, a service, a category or another name
