@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://parts/flower.gd" id="flower"]
+
+[sub_resource type="StandardMaterial3D" id="green"]
+albedo_color = Color(0.19, 0.42, 0.25, 1)
+
+[sub_resource type="CylinderMesh" id="stem"]
+material = SubResource("green")
+top_radius = 0.05
+bottom_radius = 0.07
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(0.96, 0.78, 0.37, 1)
+
+[sub_resource type="SphereMesh" id="heart"]
+material = SubResource("gold")
+radius = 0.2
+height = 0.28
+
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 1.6
+radius = 0.45
+
+[node name="Flower" type="Area3D" groups=["goals"]]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("flower")
+
+[node name="Stem" type="MeshInstance3D" parent="."]
+mesh = SubResource("stem")
+
+[node name="Head" type="Node3D" parent="."]
+
+[node name="Heart" type="MeshInstance3D" parent="."]
+mesh = SubResource("heart")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.8, 0)
+shape = SubResource("shape")

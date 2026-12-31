@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#3a2a33" d="M0 0h1000v1000H0z" />
+  <path fill="#141c3a" d="M620 130h260v300H620z" />
+  <path fill="#f6e7b5" d="M690 200l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3zM810 232l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3zM690 350l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3z" />
+  <path fill="#5b4048" d="M604 114h292v18H604zM604 430h292v26H604zM604 114h18v330h-18zM878 114h18v330h-18zM742 130h14v300h-14zM620 272h260v14H620z" />
+  <path fill="#f6c85f" fill-opacity=".14" d="M330 90m-330 330a330 330 0 1 0 660 0a330 330 0 1 0 -660 0z" />
+  <path fill="none" stroke="#1c1318" stroke-width="8" d="M330 0v210" />
+  <path fill="#c9584c" d="M250 300q0 -90 80 -90t80 90z" />
+  <path fill="#ffe9ae" d="M290 300h80a40 34 0 0 1 -80 0z" />
+  <path fill="#8a5a3c" d="M0 620h1000v90H0z" />
+  <path fill="#6f452d" d="M0 710h1000v290H0z" />
+  <path fill="#5d3925" d="M90 710h70v290H90zM840 710h70v290h-70z" />
+  <path fill="#efe2c2" d="M250 640l470 -14 40 66 -540 8z" />
+  <path fill="none" stroke="#a88c5c" stroke-width="6" d="M300 672q90 -40 180 -10t210 -20" />
+  <path fill="#c9584c" d="M556 640l10 14 16 2 -12 10 2 16 -16 -8 -14 8 2 -16 -12 -10 16 -2z" />
+  <path fill="#c9584c" d="M60 556h72v44a24 24 0 0 1 -24 24h-24a24 24 0 0 1 -24 -24z" />
+  <path fill="none" stroke="#c9584c" stroke-width="10" d="M132 570h14a12 12 0 0 1 0 28h-14" />
+  <path fill="#e8e0cf" d="M170 556h72v44a24 24 0 0 1 -24 24h-24a24 24 0 0 1 -24 -24z" />
+  <path fill="none" stroke="#e8e0cf" stroke-width="10" d="M242 570h14a12 12 0 0 1 0 28h-14" />
+  <path fill="#d98a4e" d="M770 556h72v44a24 24 0 0 1 -24 24h-24a24 24 0 0 1 -24 -24z" />
+  <path fill="none" stroke="#d98a4e" stroke-width="10" d="M842 570h14a12 12 0 0 1 0 28h-14" />
+  <path fill="#7f9f9a" d="M870 556h72v44a24 24 0 0 1 -24 24h-24a24 24 0 0 1 -24 -24z" />
+  <path fill="none" stroke="#7f9f9a" stroke-width="10" d="M942 570h14a12 12 0 0 1 0 28h-14" />
+  <path fill="#2f6277" d="M470 540h76v46a26 26 0 0 1 -26 26h-24a26 26 0 0 1 -26 -26z" />
+  <path fill="none" stroke="#2f6277" stroke-width="10" d="M546 554h14a12 12 0 0 1 0 30h-14" />
+  <path fill="none" stroke="#f4ead2" stroke-width="7" stroke-linecap="round" stroke-opacity=".7" d="M492 520q-14 -24 0 -44t0 -42M524 520q-14 -24 0 -44t0 -42" />
+</svg>

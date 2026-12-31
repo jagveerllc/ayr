@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" style="--color: #2f6277">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekend Bag</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Weekend Bag</h1>
+      <p id="count" role="status"></p>
+      <progress aria-label="Packed" value="0" max="1"></progress>
+    </header>
+    <main></main>
+    <footer>
+      <p id="note" role="status"></p>
+      <button id="undo" type="button" hidden>Put it back</button>
+      <button id="unpack" type="button">Unpack everything</button>
+    </footer>
+
+    <template id="group">
+      <section>
+        <h2></h2>
+        <ul></ul>
+        <div class="add">
+          <input type="text" maxlength="80" autocomplete="off" enterkeyhint="done" />
+          <button type="button">Add</button>
+        </div>
+      </section>
+    </template>
+    <template id="item">
+      <li>
+        <label><input type="checkbox" /><span></span></label>
+        <button type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </li>
+    </template>
+    <noscript>This app needs JavaScript.</noscript>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

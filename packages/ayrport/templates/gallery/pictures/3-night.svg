@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <title>Night</title>
+  <path fill="#141c3a" d="M0 0h1200v900H0z" />
+  <path fill="#f6e7b5" d="M70 83l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM190 183l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM300 63l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM430 143l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM560 53l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM640 193l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM760 103l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM1120 83l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM1050 213l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM130 293l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2zM880 53l3 5 5 2 -5 2 -3 5 -3 -5 -5 -2 5 -2z" />
+  <path fill="#f6e7b5" d="M880 150a80 80 0 1 0 74 112a66 66 0 0 1 -74 -112z" />
+  <path fill="#1f2a50" d="M0 500q170 -110 340 -40t330 -60 300 50 230 -40V640H0z" />
+  <g fill="#f6d77a" fill-opacity=".28">
+    <path d="M1010 372L300 250V430z" />
+    <animateTransform attributeName="transform" type="rotate" values="-7 1010 372;9 1010 372;-7 1010 372" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="10s" repeatCount="indefinite" />
+  </g>
+  <path fill="#38304f" d="M90 410h110V600H90z" />
+  <path fill="#0e1430" d="M80 410l65 -58 65 58z" />
+  <path fill="#f6c85f" d="M114.2 440h22v34h-22z" />
+  <path fill="#f6c85f" d="M153.8 440h22v34h-22z" />
+  <path fill="#3e4668" d="M200 375h95V600H200z" />
+  <path fill="#0e1430" d="M190 375l57.5 -58 57.5 58z" />
+  <path fill="#f6c85f" d="M220.9 405h19v34h-19z" />
+  <path fill="#f6c85f" d="M255.1 405h19v34h-19z" />
+  <path fill="#4a3750" d="M295 425h120V600H295z" />
+  <path fill="#0e1430" d="M285 425l70 -58 70 58z" />
+  <path fill="#f6c85f" d="M321.4 455h24v34h-24z" />
+  <path fill="#f6c85f" d="M364.6 455h24v34h-24z" />
+  <path fill="#2c3d57" d="M415 395h85V600H415z" />
+  <path fill="#0e1430" d="M405 395l52.5 -58 52.5 58z" />
+  <path fill="#f6c85f" d="M433.7 425h17v34h-17z" />
+  <path fill="#f6c85f" d="M464.3 425h17v34h-17z" />
+  <path fill="#38304f" d="M500 435h120V600H500z" />
+  <path fill="#0e1430" d="M490 435l70 -58 70 58z" />
+  <path fill="#f6c85f" d="M526.4 465h24v34h-24z" />
+  <path fill="#f6c85f" d="M569.6 465h24v34h-24z" />
+  <path fill="#d9d4e4" d="M985 400h50l14 230h-78z" />
+  <path fill="#b2454a" d="M981 460h58l4 56h-66zM972 580h76l3 50h-82z" />
+  <path fill="#f6d77a" d="M988 350h44v50h-44z" />
+  <path fill="#0e1430" d="M978 350l32 -34 32 34z" />
+  <path fill="#26406b" d="M-200 610q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0q55 14 110 0q55 -14 110 0V900H-200z" />
+  <path fill="#f6c85f" fill-opacity=".5" d="M120 650h60v8h-60zM230 672h44v8h-44zM330 650h70v8h-70zM440 676h40v8h-40zM530 654h52v8h-52z" />
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-1.6 760 750;1.6 760 750;-1.6 760 750" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="7s" repeatCount="indefinite" />
+    <path fill="#8f93b8" d="M760 490V686H632z" />
+    <path fill="#6a6f9a" d="M774 520V686h96z" />
+    <path fill="#0e1430" d="M610 700h290l-46 66h-196z" />
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;-50 0;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="11s" repeatCount="indefinite" />
+    <path fill="#1a2c52" d="M-200 745q65 -16 130 0q65 16 130 0q65 -16 130 0q65 16 130 0q65 -16 130 0q65 16 130 0q65 -16 130 0q65 16 130 0q65 -16 130 0q65 16 130 0q65 -16 130 0q65 16 130 0q65 -16 130 0V900H-200z" />
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;70 0;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="14s" repeatCount="indefinite" />
+    <path fill="#101b38" d="M-200 822q85 -18 170 0q85 18 170 0q85 -18 170 0q85 18 170 0q85 -18 170 0q85 18 170 0q85 -18 170 0q85 18 170 0q85 -18 170 0q85 18 170 0V900H-200z" />
+  </g>
+</svg>

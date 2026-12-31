@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://parts/daylight.tscn" id="daylight"]
+[ext_resource type="PackedScene" path="res://parts/block.tscn" id="block"]
+[ext_resource type="PackedScene" path="res://parts/flower.tscn" id="flower"]
+[ext_resource type="PackedScene" path="res://parts/marble.tscn" id="marble"]
+
+[node name="Level1" type="Node3D"]
+script = ExtResource("level")
+how = "Wake every flower. Roll with the arrow keys or W, A, S and D, and hop with Space. On a phone, slide on the left and tap on the right."
+
+[node name="Daylight" parent="." instance=ExtResource("daylight")]
+
+[node name="Block1" parent="." instance=ExtResource("block")]
+position = Vector3(0, 0, 0)
+size = Vector3(14, 1.5, 12)
+color = Color(0.498, 0.690, 0.412, 1)
+
+[node name="Flower1" parent="." instance=ExtResource("flower")]
+position = Vector3(-4, 0, -3)
+color = Color(0.953, 0.655, 0.071, 1)
+
+[node name="Flower2" parent="." instance=ExtResource("flower")]
+position = Vector3(4, 0, -3)
+color = Color(0.635, 0.231, 0.447, 1)
+
+[node name="Flower3" parent="." instance=ExtResource("flower")]
+position = Vector3(-4.5, 0, 3.5)
+color = Color(0.957, 0.918, 0.824, 1)
+
+[node name="Flower4" parent="." instance=ExtResource("flower")]
+position = Vector3(4.5, 0, 3.5)
+color = Color(0.243, 0.471, 0.698, 1)
+
+[node name="Marble" parent="." instance=ExtResource("marble")]
+position = Vector3(0, 0.6, 3)

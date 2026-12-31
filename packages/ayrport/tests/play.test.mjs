@@ -279,6 +279,17 @@ describe('plays', { concurrency: 4, skip }, () => {
       'what is below, on a page that scrolls',
       page('<div style="height: 1500px">Read on</div><button>Go</button>'),
     ],
+    [
+      'what a list under a bar scrolls to',
+      page(
+        '<div class="list"><p>Read on</p><button>Go</button></div><div class="bar"><button>Next</button></div>',
+        '',
+        {
+          style:
+            'body { margin: 0 } .list { height: 200px; overflow: auto } .list p { height: 180px; margin: 0 } .list button { height: 60px } .bar { height: 80px; background: teal }',
+        }
+      ),
+    ],
   ];
   for (const [name, html] of fine)
     test(`has nothing against ${name}`, async () => {
@@ -295,6 +306,12 @@ describe('plays', { concurrency: 4, skip }, () => {
       });
       has(report, expected, rule);
     });
+
+  test('sees a button that does nothing, but not in the choice that is made already', async () => {
+    const html = page('<button aria-pressed="true">Red</button><button>Go</button>');
+    const report = await tester.test(await folder({ 'index.html': html }), phone);
+    assert.deepEqual(problems(report), ['layout: Pressing "Go" changes nothing on the screen.']);
+  });
 
   test('says where a script failed', async () => {
     const path = await folder({

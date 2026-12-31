@@ -1,0 +1,5 @@
+# Godot makes these itself.
+.godot/
+
+# What an export makes.
+*.ayr

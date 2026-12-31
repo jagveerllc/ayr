@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" style="--color: #4f8b8c">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Harbor</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Paper Harbor</h1>
+      <p class="by">Mara Example</p>
+
+      <div class="stage">
+        <!-- Each picture with its size, its words for people who don't see it, and its caption. One picture is fine too. -->
+        <div class="pictures">
+          <figure>
+            <img
+              src="pictures/1-morning.svg"
+              width="1200"
+              height="900"
+              alt="A row of narrow houses at a green sea. The sun comes up behind a hill, and a red sailing boat rocks in front."
+            />
+            <figcaption>Morning. The boat is the first one out.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="pictures/2-storm.svg"
+              width="1200"
+              height="900"
+              alt="The same houses in the rain under heavy clouds. The boat leans over on a high gray wave."
+            />
+            <figcaption>Storm. Nobody waves back.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="pictures/3-night.svg"
+              width="1200"
+              height="900"
+              alt="The same houses at night with lit windows. The beam of a striped lighthouse passes over the roofs, and the boat lies still."
+            />
+            <figcaption>Night. The lighthouse counts the roofs.</figcaption>
+          </figure>
+        </div>
+
+        <div class="tools" hidden>
+          <span class="turn">
+            <button id="back" aria-label="Previous picture">←</button>
+            <span id="place" role="status"></span>
+            <button id="next" aria-label="Next picture">→</button>
+          </span>
+          <button id="motion">Pause animation</button>
+          <button id="zoom">Zoom</button>
+          <button id="full">Full screen</button>
+        </div>
+      </div>
+      <nav aria-label="Pictures" hidden></nav>
+    </main>
+
+    <footer>
+      <h2>About these pictures</h2>
+      <p>One small harbor at three times of a day, cut from flat shapes.</p>
+      <p>Every picture has the same five houses. Only the light and the water are new.</p>
+    </footer>
+  </body>
+</html>

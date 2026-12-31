@@ -1,0 +1,37 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "Low Water",
+  "description": "A slow waltz for plucked strings and a soft organ, with words to sing along.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Music and words" }],
+  "cover": { "file": "cover.webp", "alt": "A red bell hangs over a calm sea at low sun" },
+  "color": "#c7663f",
+  "action": "listen",
+  "categories": ["music"],
+  "tags": [],
+  "entry": "index.html",
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "needed" },
+  "previews": [
+    {
+      "id": "sample",
+      "mode": "excerpt",
+      "title": "The second verse",
+      "seconds": 15,
+      "entry": "index.html?preview=sample&from=15&to=30"
+    }
+  ],
+  "files": [
+    {
+      "path": "low-water.mp3",
+      "description": "A slow waltz for plucked strings and a soft organ. Nobody sings.",
+      "transcript": "index.html"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <path fill="#f7d9b8" d="M0 0h1000v1000H0z" />
+  <circle cx="780" cy="400" r="120" fill="#f2a65e" />
+  <path fill="#efc199" d="M0 590q170 -120 340 -40t330 -70 330 60V800H0z" />
+  <path fill="#c9584c" d="M70 470h150V760H70z" />
+  <path fill="#5b3a3f" d="M56 470l89 -84 89 84z" />
+  <path fill="#fbe9c6" d="M100 514h33v50h-33z" />
+  <path fill="#fbe9c6" d="M154 514h33v50h-33z" />
+  <path fill="#fbe9c6" d="M100 606h33v50h-33z" />
+  <path fill="#fbe9c6" d="M154 606h33v50h-33z" />
+  <path fill="#e8e0cf" d="M220 420h130V760H220z" />
+  <path fill="#5b3a3f" d="M206 420l79 -84 79 84z" />
+  <path fill="#fbe9c6" d="M246 464h28.6v50h-28.6z" />
+  <path fill="#fbe9c6" d="M292.8 464h28.6v50h-28.6z" />
+  <path fill="#fbe9c6" d="M246 556h28.6v50h-28.6z" />
+  <path fill="#fbe9c6" d="M292.8 556h28.6v50h-28.6z" />
+  <path fill="#d98a4e" d="M350 490h165V760H350z" />
+  <path fill="#5b3a3f" d="M336 490l96.5 -84 96.5 84z" />
+  <path fill="#fbe9c6" d="M383 534h36.3v50h-36.3z" />
+  <path fill="#fbe9c6" d="M442.4 534h36.3v50h-36.3z" />
+  <path fill="#fbe9c6" d="M383 626h36.3v50h-36.3z" />
+  <path fill="#fbe9c6" d="M442.4 626h36.3v50h-36.3z" />
+  <path fill="#7f9f9a" d="M515 440h125V760H515z" />
+  <path fill="#5b3a3f" d="M501 440l76.5 -84 76.5 84z" />
+  <path fill="#fbe9c6" d="M540 484h27.5v50h-27.5z" />
+  <path fill="#fbe9c6" d="M585 484h27.5v50h-27.5z" />
+  <path fill="#fbe9c6" d="M540 576h27.5v50h-27.5z" />
+  <path fill="#fbe9c6" d="M585 576h27.5v50h-27.5z" />
+  <path fill="#2f6277" d="M640 480h170V760H640z" />
+  <path fill="#5b3a3f" d="M626 480l99 -84 99 84z" />
+  <path fill="#fbe9c6" d="M674 524h37.4v50h-37.4z" />
+  <path fill="#fbe9c6" d="M735.2 524h37.4v50h-37.4z" />
+  <path fill="#fbe9c6" d="M674 616h37.4v50h-37.4z" />
+  <path fill="#fbe9c6" d="M735.2 616h37.4v50h-37.4z" />
+  <path fill="none" stroke="#f4ead2" stroke-width="12" stroke-linecap="round" stroke-opacity=".9" d="M752 392q-20 -34 0 -60t0 -60" />
+  <path fill="#7fb0ab" d="M-200 770q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0V1000H-200z" />
+  <path fill="#4f8b8c" d="M-200 870q60 -18 120 0q60 18 120 0q60 -18 120 0q60 18 120 0q60 -18 120 0q60 18 120 0q60 -18 120 0q60 18 120 0q60 -18 120 0q60 18 120 0q60 -18 120 0q60 18 120 0V1000H-200z" />
+  <path fill="#2e6470" d="M-200 940q75 -18 150 0q75 18 150 0q75 -18 150 0q75 18 150 0q75 -18 150 0q75 18 150 0q75 -18 150 0q75 18 150 0q75 -18 150 0q75 18 150 0V1000H-200z" />
+  <path fill="none" stroke="#5b3a3f" stroke-width="7" stroke-linecap="round" d="M180 190q18 -20 34 0q16 -20 34 0M280 250q13 -15 26 0q13 -15 26 0" />
+</svg>

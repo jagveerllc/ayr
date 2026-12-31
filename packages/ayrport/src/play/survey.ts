@@ -22,6 +22,8 @@ export interface Control {
   /** A menu or a dialog is in front of it, so it isn't for now. */
   behind: boolean;
   small: boolean;
+  /** It is the chosen one of several already, so pressing it again may change nothing. */
+  chosen: boolean;
 }
 
 export interface Survey {
@@ -112,9 +114,11 @@ export function placeOf(index: number): { x: number; y: number } | null {
     return seen >= 0.5 ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null;
   };
   const now = place();
-  if (now) return now;
+  // A list that scrolls can hide what is inside the window.
+  const top = now && (element.getRootNode() as Document).elementFromPoint(now.x, now.y);
+  if (now && (!top || element.contains(top) || top.contains(element))) return now;
   element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-  return place();
+  return place() ?? now;
 }
 
 /** Takes the next option of a list, as a person does in the list that the browser opens. */
@@ -224,6 +228,25 @@ export function survey(): Survey {
     return width > 0 && height > 0 ? (width * height) / (box.width * box.height) : 0;
   };
 
+  /** How much of an element shows in the box around it that scrolls. The rest is only a scroll away. */
+  const insideScroller = (element: Element, box: DOMRect) => {
+    let [top, bottom, left, right] = [box.top, box.bottom, box.left, box.right];
+    for (let around: Element | null = element; around; around = around.parentElement) {
+      if (around === document.body || around === document.documentElement) break;
+      const style = getComputedStyle(around);
+      if (style.position === 'fixed') break;
+      if (around === element) continue;
+      if (!scrolls(style, 'overflowY') && !scrolls(style, 'overflowX')) continue;
+      const edge = around.getBoundingClientRect();
+      top = Math.max(top, edge.top);
+      bottom = Math.min(bottom, edge.bottom);
+      left = Math.max(left, edge.left);
+      right = Math.min(right, edge.right);
+    }
+    const area = box.width * box.height;
+    return area ? (Math.max(0, bottom - top) * Math.max(0, right - left)) / area : 0;
+  };
+
   /** Whether something is a layer over the page with controls of its own, such as a menu or a dialog. */
   const isLayer = (top: Element, below: Element) => {
     let layer = top;
@@ -244,7 +267,7 @@ export function survey(): Survey {
     const role = roleOf(element);
     let blocked: string | null = null;
     let behind = false;
-    const seen = onScreen(box);
+    const seen = Math.min(onScreen(box), insideScroller(element, box));
     if (seen < 0.5 && !canScrollTo(element, box))
       blocked = seen ? 'most of it is outside the screen' : 'it is outside the screen';
     else if (seen >= 0.5) {
@@ -269,6 +292,9 @@ export function survey(): Survey {
       blocked,
       behind,
       small: !inText && Math.min(box.width, box.height) < 24,
+      chosen: element.matches(
+        '[aria-pressed=true], [aria-selected=true], [aria-current]:not([aria-current=false])'
+      ),
     };
   });
 

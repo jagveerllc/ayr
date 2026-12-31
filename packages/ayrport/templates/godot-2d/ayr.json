@@ -1,0 +1,46 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "The Lamplighter",
+  "description": "Run and jump over the roofs, and light every lamp before you go home. Three streets, as fast as you can.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Game" }],
+  "cover": {
+    "file": "about/cover.webp",
+    "alt": "A lamplighter with a red coat jumps from roof to roof under a moon. Three lamps are lit"
+  },
+  "color": "#1c244a",
+  "action": "play",
+  "categories": ["game"],
+  "tags": [],
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": {
+    "layout": "wide",
+    "inputs": ["keyboard", "touch", "gamepad"],
+    "sound": "optional"
+  },
+  "uses": ["gamepad", "scores", "achievements"],
+  "boards": [{ "id": "fastest", "title": "Fastest", "order": "lowest", "format": "time" }],
+  "achievements": [
+    {
+      "id": "the-end",
+      "title": "Good night",
+      "description": "Finish the last level.",
+      "hidden": false
+    }
+  ],
+  "previews": [
+    {
+      "id": "five-lamps",
+      "mode": "challenge",
+      "title": "Five lamps",
+      "objective": "Light all five lamps in 25 seconds.",
+      "seconds": 25
+    }
+  ]
+}

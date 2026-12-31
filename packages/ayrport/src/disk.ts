@@ -1,6 +1,6 @@
 // Works on a disk: the files of a folder, and an .ayr file that is read piece by piece.
-import { open, readFile, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { open, readFile, readdir, stat } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 import { type Draft, type DraftFile, type Source } from '@jagveerllc/ayrport-file';
 
 /** Folders that no work needs and that can have very many files. */
@@ -14,8 +14,26 @@ export interface Folder {
   renamed: string[];
 }
 
+/** The command that makes the file of a Godot project. Godot takes the name of the file from inside the project. */
+export const godotExport = (folder: string) =>
+  `godot --headless --path ${quoted(folder)} --export-release "Ayrport" ${quoted(`${basename(resolve(folder))}.ayr`)}`;
+
+/** A path as one types it in a terminal. */
+export function quoted(path: string): string {
+  if (/^[\w./~:\\-]+$/.test(path)) return path;
+  return /["$`!]/.test(path) ? `'${path.replaceAll("'", "'\\''")}'` : `"${path}"`;
+}
+
 /** All files of a folder, with the names that they have in a work. */
 export async function filesIn(folder: string): Promise<Folder> {
+  if (await stat(join(folder, 'project.godot')).catch(() => null))
+    throw new Error(
+      `${folder} is a Godot project, and Godot makes the .ayr file of it: ${godotExport(folder)}`
+    );
+  return filesBelow(folder);
+}
+
+export async function filesBelow(folder: string): Promise<Folder> {
   const found: Folder = { files: [], leftOut: [], renamed: [] };
   const look = async (inside: string) => {
     for (const entry of await readdir(join(folder, inside), { withFileTypes: true })) {

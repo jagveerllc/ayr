@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://parts/daylight.tscn" id="daylight"]
+[ext_resource type="PackedScene" path="res://parts/block.tscn" id="block"]
+[ext_resource type="PackedScene" path="res://parts/flower.tscn" id="flower"]
+[ext_resource type="PackedScene" path="res://parts/marble.tscn" id="marble"]
+
+[node name="Level2" type="Node3D"]
+script = ExtResource("level")
+how = "Wake every flower. Roll with the arrow keys or W, A, S and D, and hop with Space. On a phone, slide on the left and tap on the right."
+
+[node name="Daylight" parent="." instance=ExtResource("daylight")]
+
+[node name="Block1" parent="." instance=ExtResource("block")]
+position = Vector3(0, 0, 0)
+size = Vector3(8, 1.5, 8)
+color = Color(0.498, 0.690, 0.412, 1)
+
+[node name="Block2" parent="." instance=ExtResource("block")]
+position = Vector3(0, 0, -8)
+size = Vector3(2.4, 1, 8)
+color = Color(0.639, 0.769, 0.424, 1)
+
+[node name="Block3" parent="." instance=ExtResource("block")]
+position = Vector3(0, 0, -15)
+size = Vector3(9, 1.5, 6)
+color = Color(0.373, 0.604, 0.420, 1)
+
+[node name="Block4" parent="." instance=ExtResource("block")]
+position = Vector3(9, 0, 0)
+size = Vector3(10, 1, 2.4)
+color = Color(0.639, 0.769, 0.424, 1)
+
+[node name="Block5" parent="." instance=ExtResource("block")]
+position = Vector3(17, 0, 0)
+size = Vector3(6, 1.5, 8)
+color = Color(0.373, 0.604, 0.420, 1)
+
+[node name="Flower1" parent="." instance=ExtResource("flower")]
+position = Vector3(-2.8, 0, -2.8)
+color = Color(0.953, 0.655, 0.071, 1)
+
+[node name="Flower2" parent="." instance=ExtResource("flower")]
+position = Vector3(0, 0, -8)
+color = Color(0.635, 0.231, 0.447, 1)
+
+[node name="Flower3" parent="." instance=ExtResource("flower")]
+position = Vector3(-3.2, 0, -15.5)
+color = Color(0.957, 0.918, 0.824, 1)
+
+[node name="Flower4" parent="." instance=ExtResource("flower")]
+position = Vector3(3.2, 0, -15.5)
+color = Color(0.243, 0.471, 0.698, 1)
+
+[node name="Flower5" parent="." instance=ExtResource("flower")]
+position = Vector3(17, 0, -2.5)
+color = Color(0.894, 0.341, 0.180, 1)
+
+[node name="Flower6" parent="." instance=ExtResource("flower")]
+position = Vector3(17, 0, 2.8)
+color = Color(0.953, 0.655, 0.071, 1)
+
+[node name="Marble" parent="." instance=ExtResource("marble")]
+position = Vector3(0, 0.6, 2.5)

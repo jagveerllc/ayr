@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A story for the reader of the Ayrport templates",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "language", "start", "scenes"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "$ref": "#/$defs/title",
+      "description": "The title, as in ayr.json and index.html."
+    },
+    "by": {
+      "$ref": "#/$defs/title",
+      "description": "Who wrote it. The first scene shows it."
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$",
+      "maxLength": 35,
+      "description": "The language of the story, such as en or pt-BR."
+    },
+    "direction": {
+      "enum": ["ltr", "rtl"],
+      "description": "Which way it is read. Without it, the language says."
+    },
+    "start": {
+      "$ref": "#/$defs/slug",
+      "description": "The id of the scene that it starts with."
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/scene"
+      },
+      "description": "The scenes, in the order of the contents."
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "not": {
+        "pattern": "[\\n\\r]"
+      }
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 4000
+    },
+    "paragraphs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "title": {
+      "$ref": "#/$defs/text",
+      "maxLength": 100,
+      "not": {
+        "pattern": "[\\n\\r]"
+      }
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 3600
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "next"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/title"
+        },
+        "next": {
+          "$ref": "#/$defs/slug"
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["whenChoiceId", "text"],
+      "properties": {
+        "whenChoiceId": {
+          "$ref": "#/$defs/slug"
+        },
+        "text": {
+          "$ref": "#/$defs/paragraphs"
+        }
+      }
+    },
+    "hotspot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "text"],
+      "dependentRequired": {
+        "x": ["y"],
+        "y": ["x"]
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/title"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "text", "description", "durationSeconds"],
+      "not": {
+        "required": ["choices", "next"]
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug",
+          "description": "A name for this scene, such as blue-door. A save has it, so keep it when the story changes."
+        },
+        "chapterId": {
+          "$ref": "#/$defs/slug",
+          "description": "What several scenes have in common, to find a place that is gone in a new version. Without it, the id."
+        },
+        "title": {
+          "$ref": "#/$defs/title",
+          "description": "Its title, also in the contents."
+        },
+        "description": {
+          "$ref": "#/$defs/text",
+          "description": "What the picture shows, for people who don’t see it."
+        },
+        "text": {
+          "$ref": "#/$defs/paragraphs",
+          "description": "The paragraphs."
+        },
+        "paragraphIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/slug"
+          },
+          "description": "A name for each paragraph, to find the place again in a new version."
+        },
+        "paragraphCueSeconds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": "When the recording comes to each paragraph, in seconds."
+        },
+        "captions": {
+          "$ref": "#/$defs/paragraphs",
+          "description": "What is heard. \"[2–5 s] A door opens.\" is marked at that time."
+        },
+        "audio": {
+          "type": "string",
+          "pattern": "^[^:?#\\\\]+\\.mp3$",
+          "description": "The recording, as an MP3 file."
+        },
+        "image": {
+          "type": "string",
+          "pattern": "^[^:?#\\\\]+\\.(svg|png|webp|jpe?g)$",
+          "description": "The picture: SVG, PNG, WebP or JPEG."
+        },
+        "motion": {
+          "enum": ["none", "drift", "rise"],
+          "description": "How the picture moves: it drifts all the time, or rises when the scene begins."
+        },
+        "durationSeconds": {
+          "$ref": "#/$defs/duration",
+          "description": "How long the scene takes when it goes on by itself."
+        },
+        "next": {
+          "$ref": "#/$defs/slug",
+          "description": "The scene after this one. The last scene has none, and a scene with choices neither."
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/choice"
+          },
+          "description": "What the person can decide here."
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/variant"
+          },
+          "description": "Another text for a person who made a choice before."
+        },
+        "hotspots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/hotspot"
+          },
+          "description": "Objects to look at. x and y are their place in the picture, in percent."
+        },
+        "interaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "reveal", "atSeconds"],
+          "properties": {
+            "label": {
+              "$ref": "#/$defs/title"
+            },
+            "reveal": {
+              "$ref": "#/$defs/text"
+            },
+            "atSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "description": "Something to uncover: the words on the button, what it reveals, and when it does so by itself."
+        }
+      }
+    }
+  }
+}

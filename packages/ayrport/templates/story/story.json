@@ -1,0 +1,113 @@
+{
+  "$schema": "reader/story.schema.json",
+  "title": "The Fifth House",
+  "by": "Mara Example",
+  "language": "en",
+  "start": "window",
+  "scenes": [
+    {
+      "id": "window",
+      "title": "A light",
+      "text": [
+        "There are five houses at the harbor, and four families.",
+        "Tonight there is a light in the fifth."
+      ],
+      "description": "Five narrow houses at a dark sea. One window of the last house is lit.",
+      "image": "art/window.svg",
+      "motion": "drift",
+      "durationSeconds": 8,
+      "next": "door"
+    },
+    {
+      "id": "door",
+      "title": "The blue door",
+      "text": [
+        "Nobody has painted this door for years, and it is wet with paint.",
+        "Somebody lives here, or wants to."
+      ],
+      "description": "A blue door with a lit window above. A brass bell hangs beside it, a note is on the door, and red boots stand in a puddle.",
+      "image": "art/door.svg",
+      "durationSeconds": 9,
+      "hotspots": [
+        {
+          "id": "note",
+          "label": "The note",
+          "text": "“Careful, wet paint. The bell works again, though.”",
+          "x": 61,
+          "y": 54
+        },
+        {
+          "id": "boots",
+          "label": "The boots",
+          "text": "Red, small and full of sea water. Whoever wore them came by boat.",
+          "x": 14,
+          "y": 86
+        }
+      ],
+      "choices": [
+        {
+          "id": "ring",
+          "label": "Ring the bell",
+          "next": "bell"
+        },
+        {
+          "id": "look",
+          "label": "Look through the window",
+          "next": "table"
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "title": "The bell",
+      "text": [
+        "It is much louder than you meant.",
+        "Across the water a dog answers. Behind the door, somebody laughs."
+      ],
+      "captions": ["[0–4 s] A bell rings over the water."],
+      "description": "The same blue door with its bell.",
+      "image": "art/door.svg",
+      "audio": "audio/bell.mp3",
+      "durationSeconds": 5,
+      "next": "table"
+    },
+    {
+      "id": "table",
+      "title": "Five cups",
+      "text": [
+        "A lamp, a table, a map of the harbor. Someone has put out five cups, and one of them steams.",
+        "You knock on the glass before you know what you will say."
+      ],
+      "variants": [
+        {
+          "whenChoiceId": "ring",
+          "text": [
+            "A lamp, a table, a map of the harbor. Someone has put out five cups, and one of them steams.",
+            "“I heard you,” she says. “I think they heard you in the next town.”"
+          ]
+        }
+      ],
+      "description": "A table below a red lamp with a map and five cups. Steam rises from the blue one.",
+      "image": "art/table.svg",
+      "durationSeconds": 10,
+      "interaction": {
+        "label": "Turn the map over",
+        "reveal": "On the back is a list of four names. Yours is the first, and all of them are spelled wrong.",
+        "atSeconds": 7
+      },
+      "next": "morning"
+    },
+    {
+      "id": "morning",
+      "title": "Morning",
+      "text": [
+        "By morning the whole harbor has been in for tea.",
+        "There are five houses, and five families. The paint is still wet."
+      ],
+      "description": "The five houses in the first sun. Every window is lit, and smoke rises from the last roof.",
+      "image": "art/morning.svg",
+      "motion": "rise",
+      "durationSeconds": 8
+    }
+  ]
+}

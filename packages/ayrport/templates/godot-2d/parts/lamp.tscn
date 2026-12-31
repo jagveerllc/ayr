@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://parts/lamp.gd" id="lamp"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(36, 110)
+
+[node name="Lamp" type="Area2D" groups=["goals"]]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("lamp")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -56)
+shape = SubResource("shape")

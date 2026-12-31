@@ -1,0 +1,54 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "Lantern Bay",
+  "description": "Row through a dark bay and bring every lantern home before the night is over. Five nights, more rocks and wind in each.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Game" }],
+  "cover": {
+    "file": "cover.webp",
+    "alt": "A red rowing boat among glowing lanterns and rocks on a dark sea"
+  },
+  "color": "#16264a",
+  "action": "play",
+  "categories": ["game"],
+  "tags": [],
+  "entry": "index.html",
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": {
+    "layout": "any",
+    "inputs": ["keyboard", "mouse", "touch", "gamepad"],
+    "sound": "optional"
+  },
+  "uses": ["gamepad", "saves", "settings", "scores", "achievements"],
+  "boards": [{ "id": "points", "title": "Points", "order": "highest", "format": "number" }],
+  "achievements": [
+    {
+      "id": "no-rock",
+      "title": "Smooth water",
+      "description": "Finish a night without touching a rock.",
+      "hidden": false
+    },
+    {
+      "id": "all-nights",
+      "title": "Every lantern",
+      "description": "Finish the last night.",
+      "hidden": false
+    }
+  ],
+  "previews": [
+    {
+      "id": "windy",
+      "mode": "challenge",
+      "title": "Nine lanterns in the wind",
+      "objective": "Bring nine lanterns home in 25 seconds.",
+      "seconds": 25,
+      "entry": "index.html?preview=windy&night=3"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://parts/hero.gd" id="hero"]
+[ext_resource type="AudioStream" path="res://sounds/jump.wav" id="jump"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(24, 60)
+
+[node name="Hero" type="CharacterBody2D"]
+collision_layer = 2
+script = ExtResource("hero")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -30)
+shape = SubResource("shape")
+
+[node name="Jump" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("jump")
+volume_db = -8.0

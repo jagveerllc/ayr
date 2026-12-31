@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Lantern Bay</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas role="img" aria-label="A bay at night with a boat, lanterns and rocks"></canvas>
+    <header>
+      <p><b id="night"></b> <span id="left" role="status"></span></p>
+      <div id="time" role="img" aria-label="Time left"><div></div></div>
+      <button id="pause" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+      </button>
+    </header>
+    <p id="hint" role="status"></p>
+    <dialog aria-labelledby="title">
+      <h1 id="title">Lantern Bay</h1>
+      <p id="text"></p>
+      <p id="points"></p>
+      <div id="buttons"></div>
+    </dialog>
+    <noscript>This game needs JavaScript.</noscript>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

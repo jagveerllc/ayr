@@ -15,6 +15,10 @@ changes for people who have files, and for people who have programs.
   there, and when a name has another form in the file than on the disk.
 - `ayrport-file`, the library behind them, reads, checks and packs files in a browser and in Node. It gives parts of a large film without
   having all of it in memory.
+- `ayrport new` starts a work from one of eight templates: a poem, a gallery, a track, a story, a game and an app for the web, and a 2D and a 3D
+  game in Godot. Each is a whole work, with its text, pictures and sound apart from the code.
+- `ayrport dev` plays a folder in your browser while you change it, and says what is wrong.
+- `ayrport test` counts a button in a part that scrolls as one that can be pressed.
 - `ayrport test` only plays files that follow every rule for readers. A folder can still be a draft.
 - `ayrport-sdk`, the file that a work calls to save, keep scores, follow the player and say that it is finished. A work with it also
   runs without a player.

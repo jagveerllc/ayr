@@ -3,9 +3,9 @@
 import type { Browser, BrowserContext, CDPSession, Frame, Locator, Page } from 'playwright-core';
 import { type Preview, type Work, pageOf } from '../work.js';
 import { type Eye, type Seen, alike } from './eye.js';
-import type { Heard, Progress } from './host.js';
+import type { Heard, Progress, Start } from './host.js';
 import type { Finished, Kind, Picture, Problem, Run } from './report.js';
-import type { Noticed, Server } from './server.js';
+import { type Noticed, type Server, sentence } from './server.js';
 import { type Condition, type Step, type Target, say } from './steps.js';
 import { type Survey, chooseNext, find, placeOf, skipMedia, survey, traces } from './survey.js';
 
@@ -164,7 +164,7 @@ export class Session {
         sound: options.sound ?? true,
         reducedMotion: options.reducedMotion ?? false,
         version: options.version,
-      },
+      } satisfies Omit<Start, 'origin'>,
       heard: (heard) => held.session?.hear(heard),
       notice: (noticed) => held.session?.notice(noticed),
     });
@@ -371,35 +371,8 @@ export class Session {
   }
 
   notice(noticed: Noticed) {
-    if (noticed.type === 'missing')
-      this.problem('file', `The work asks for ${noticed.path}, which isn't in it.`, {
-        ...(noticed.path.startsWith('/__ayr/') && { rule: 'SEC-10' }),
-      });
-    else if (noticed.type === 'damaged') this.problem('file', noticed.text);
-    else {
-      const { directive, file, line } = noticed;
-      const what = noticed.what.replace(`${this.site.origin}/`, '');
-      const place = { ...(file && { file }), ...(line && { line }) };
-      if (directive === 'worker')
-        this.problem('blocked', `The work tried to start a ${what}.`, { rule: 'SEC-25', ...place });
-      else if (directive === 'frame-src')
-        this.problem('blocked', `The work tried to show ${what} in a frame.`, {
-          rule: /^https?:/.test(what) ? 'SEC-5' : 'SEC-25',
-          ...place,
-        });
-      else if (what === 'eval')
-        this.problem('blocked', 'The work tried to make code from text (eval).', {
-          rule: 'SEC-25',
-          ...place,
-        });
-      else if (/^(https?|wss?):/.test(what))
-        this.problem('blocked', `The work tried to reach ${what}.`, { rule: 'SEC-5', ...place });
-      else
-        this.problem('blocked', `The browser refused ${what} (${directive}).`, {
-          rule: 'SEC-25',
-          ...place,
-        });
-    }
+    const { kind, text, ...more } = sentence(noticed, this.site.origin);
+    this.problem(kind, text, more);
   }
 
   #console(text: string, { url, lineNumber }: { url: string; lineNumber: number }) {

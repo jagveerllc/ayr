@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/main.gd" id="main"]
+[ext_resource type="Script" path="res://game/touch.gd" id="touch"]
+[ext_resource type="Theme" path="res://game/look.tres" id="look"]
+[ext_resource type="AudioStream" path="res://sounds/reached.wav" id="reached"]
+[ext_resource type="AudioStream" path="res://sounds/won.wav" id="won"]
+
+[sub_resource type="LabelSettings" id="heading"]
+font_size = 40
+
+[sub_resource type="LabelSettings" id="bar"]
+font_size = 26
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.6)
+
+[node name="Main" type="Node"]
+process_mode = 3
+script = ExtResource("main")
+
+[node name="Reached" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("reached")
+
+[node name="Won" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("won")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Touch" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("touch")
+
+[node name="Edge" type="MarginContainer" parent="Hud"]
+theme = ExtResource("look")
+anchors_preset = 10
+anchor_right = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+
+[node name="Bar" type="HBoxContainer" parent="Hud/Edge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Count" type="Label" parent="Hud/Edge/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+label_settings = SubResource("bar")
+
+[node name="Clock" type="Label" parent="Hud/Edge/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+label_settings = SubResource("bar")
+
+[node name="Pause" type="Button" parent="Hud/Edge/Bar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Pause"
+
+[node name="Menu" type="ColorRect" parent="Hud"]
+theme = ExtResource("look")
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.05, 0.1, 0.7)
+
+[node name="Middle" type="CenterContainer" parent="Hud/Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Hud/Menu/Middle"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+
+[node name="Edge" type="MarginContainer" parent="Hud/Menu/Middle/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="Column" type="VBoxContainer" parent="Hud/Menu/Middle/Panel/Edge"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Hud/Menu/Middle/Panel/Edge/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+label_settings = SubResource("heading")
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="Hud/Menu/Middle/Panel/Edge/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(416, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="VBoxContainer" parent="Hud/Menu/Middle/Panel/Edge/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 12

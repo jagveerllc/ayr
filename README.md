@@ -14,16 +14,17 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | --- | --- | --- |
 | [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
 | [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
-| [`ayrport`](packages/ayrport/README.md) | The command that packs, checks and plays files | Draft 0.9 |
+| [`ayrport`](packages/ayrport/README.md) | The command that starts, packs, checks and plays works | Draft 0.9 |
+| [Templates](packages/ayrport/templates/README.md) | Eight small works to start from: a poem, a gallery, a track, a story, two games in Godot, a game and an app for the web | Draft 0.9 |
 | [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | Draft 0.9 |
 | [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows draft 0.9 |
 | [Player](packages/player/README.md) | A page that opens, plays and keeps files in a browser, also offline, and the parts for a player of your own | Follows draft 0.9 |
 | [Godot add-on](packages/godot/README.md) | Exports a game straight to `.ayr`, in Godot's export window or with one command | Draft 0.9 |
-| Templates | Start from a poem, a gallery, a track, a story or a small game | Planned |
 
 ## Read on
 
 - **To open a file**, use [`ayrport play`](packages/ayrport/README.md#play), or [put the player on a server](packages/player/README.md#put-it-on-a-server).
+- **To make something new**, start from [a template](packages/ayrport/templates/README.md).
 - **To make a file from a web page or a game that you have**, follow [your first file](packages/ayrport/README.md#your-first-file).
 - **To make a file from a Godot game**, add [the add-on](packages/godot/README.md#add-it-to-a-game).
 - **To make or read files with a program of your own**, start with the [specification](spec/README.md), and try your program with the [test

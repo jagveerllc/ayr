@@ -1,0 +1,7 @@
+[
+  { "seconds": 30, "lanterns": 8, "rocks": 3, "wind": [0, 0] },
+  { "seconds": 25, "lanterns": 9, "rocks": 5, "wind": [0, 0] },
+  { "seconds": 25, "lanterns": 9, "rocks": 5, "wind": [4, 0] },
+  { "seconds": 28, "lanterns": 10, "rocks": 7, "wind": [-4, 2] },
+  { "seconds": 32, "lanterns": 12, "rocks": 8, "wind": [2, -6] }
+]

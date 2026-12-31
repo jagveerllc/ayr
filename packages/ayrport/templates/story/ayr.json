@@ -1,0 +1,70 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "The Fifth House",
+  "description": "There are five houses at the harbor, and four families. Tonight there is a light in the fifth.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Words and pictures" }],
+  "cover": {
+    "file": "cover.webp",
+    "alt": "Five narrow houses at a dark sea. One window of the last house is lit"
+  },
+  "color": "#141c3a",
+  "action": "read",
+  "categories": ["story"],
+  "tags": [],
+  "entry": "index.html",
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "optional" },
+  "uses": ["saves", "settings"],
+  "chapters": [{ "id": "door", "title": "The blue door", "entry": "index.html?scene=door" }],
+  "previews": [
+    {
+      "id": "light",
+      "mode": "excerpt",
+      "title": "A light in the fifth house",
+      "seconds": 17,
+      "entry": "index.html?preview=light&from=window&to=door",
+      "continueAt": "door"
+    }
+  ],
+  "files": [
+    {
+      "path": "art/window.svg",
+      "description": "Five narrow houses at a dark sea. One window of the last house is lit."
+    },
+    {
+      "path": "art/door.svg",
+      "description": "A blue door with a lit window above. A brass bell hangs beside it, a note is on the door, and red boots stand in a puddle."
+    },
+    {
+      "path": "art/table.svg",
+      "description": "A table below a red lamp with a map and five cups. Steam rises from the blue one."
+    },
+    {
+      "path": "art/morning.svg",
+      "description": "The five houses in the first sun. Every window is lit."
+    },
+    { "path": "audio/bell.mp3", "description": "A brass bell rings three times over the water." },
+    {
+      "path": "reader/fonts/cormorant-garamond-600-normal.woff2",
+      "creators": [{ "name": "Christian Thalmann" }],
+      "license": { "spdx": "OFL-1.1" }
+    },
+    {
+      "path": "reader/fonts/cormorant-garamond-600-italic.woff2",
+      "creators": [{ "name": "Christian Thalmann" }],
+      "license": { "spdx": "OFL-1.1" }
+    },
+    {
+      "path": "reader/fonts/source-serif-4-400.woff2",
+      "creators": [{ "name": "Frank Grießhammer, Adobe" }],
+      "license": { "spdx": "OFL-1.1" }
+    }
+  ]
+}

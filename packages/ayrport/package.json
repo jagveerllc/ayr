@@ -1,7 +1,7 @@
 {
   "name": "@jagveerllc/ayrport",
   "version": "0.9.0",
-  "description": "The command for .ayr files of the Ayrport format: it checks, packs and plays them.",
+  "description": "The command for .ayr files of the Ayrport format: it starts works from templates, checks, packs and plays them.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -20,15 +20,17 @@
   },
   "files": [
     "dist",
+    "templates",
     "NOTICE",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && esbuild src/play/host.ts --bundle --format=esm --target=es2023 --outfile=dist/play/host.js --allow-overwrite --log-level=warning"
+    "build": "tsc -p tsconfig.json && esbuild src/play/host.ts src/play/dev.ts --bundle --format=esm --target=es2023 --outdir=dist/play --allow-overwrite --log-level=warning && rm -rf dist/addons && cp -R ../godot/addons dist/addons"
   },
   "dependencies": {
     "@jagveerllc/ayrport-file": "0.9.0",
-    "@jagveerllc/ayrport-player": "0.9.0"
+    "@jagveerllc/ayrport-player": "0.9.0",
+    "@jagveerllc/ayrport-sdk": "0.9.0"
   },
   "peerDependencies": {
     "playwright-core": ">=1.60.0 <2"

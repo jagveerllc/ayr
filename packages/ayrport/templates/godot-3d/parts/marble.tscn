@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://parts/marble.gd" id="marble"]
+[ext_resource type="AudioStream" path="res://sounds/jump.wav" id="jump"]
+
+[sub_resource type="Gradient" id="colors"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.42, 0.5, 0.72)
+colors = PackedColorArray(0.18, 0.38, 0.47, 1, 0.96, 0.92, 0.82, 1, 0.79, 0.35, 0.3, 1, 0.96, 0.92, 0.82, 1, 0.18, 0.38, 0.47, 1)
+
+[sub_resource type="GradientTexture2D" id="stripes"]
+gradient = SubResource("colors")
+width = 256
+height = 64
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+albedo_texture = SubResource("stripes")
+roughness = 0.15
+
+[sub_resource type="SphereMesh" id="ball"]
+material = SubResource("glass")
+
+[sub_resource type="SphereShape3D" id="shape"]
+
+[node name="Marble" type="RigidBody3D"]
+collision_layer = 2
+continuous_cd = true
+linear_damp = 0.6
+angular_damp = 0.6
+script = ExtResource("marble")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+mesh = SubResource("ball")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="Camera" type="Camera3D" parent="."]
+top_level = true
+fov = 60.0
+
+[node name="Jump" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("jump")
+volume_db = -8.0

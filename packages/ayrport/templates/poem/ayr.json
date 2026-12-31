@@ -1,0 +1,38 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "The Night Ferry",
+  "description": "A short crossing at night, for reading aloud in one breath per stanza.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Words" }],
+  "cover": { "file": "cover.webp", "alt": "A small lit ferry on a dark sea below a crescent moon" },
+  "color": "#2f6277",
+  "action": "read",
+  "categories": ["poem"],
+  "tags": [],
+  "entry": "index.html",
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "none" },
+  "uses": ["settings"],
+  "previews": [
+    {
+      "id": "excerpt",
+      "mode": "excerpt",
+      "title": "One at a time",
+      "seconds": 6,
+      "entry": "index.html?preview=excerpt&lines=4-7"
+    }
+  ],
+  "files": [
+    {
+      "path": "fonts/source-serif-4.woff2",
+      "creators": [{ "name": "Frank Grießhammer, Adobe" }],
+      "license": { "spdx": "OFL-1.1" }
+    }
+  ]
+}

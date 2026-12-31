@@ -1,0 +1,22 @@
+// Everything the game says. To translate it, change this file, the page's lang and the texts of ayr.json.
+export const WORDS = {
+  play: 'Play',
+  resume: 'Resume',
+  again: 'Try again',
+  next: 'Next night',
+  restart: 'Start over',
+  soundOn: 'Sound: on',
+  soundOff: 'Sound: off',
+  paused: 'Paused',
+  how: 'Bring the lanterns home before the night is over. Rocks cost time.',
+  steer: 'Arrow keys, a gamepad, or tap where you want to go',
+  night: (number) => `Night ${number}`,
+  left: (count) => (count === 1 ? '1 lantern left' : `${count} lanterns left`),
+  points: (points) => `${points} points`,
+  best: (points) => `Your best: ${points} points`,
+  bump: (seconds) => `A rock! ${seconds} seconds lost`,
+  home: 'All home',
+  over: 'The night is over',
+  end: 'Every lantern is home',
+  unsaved: 'Your progress can’t be saved here.',
+};

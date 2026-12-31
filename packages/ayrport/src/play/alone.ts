@@ -27,11 +27,13 @@ export interface AloneOptions {
   most: number;
   /** Goes on after the end until everything was pressed once. */
   everything?: boolean;
+  /** Has an end that comes in any case, as every preview (PRE-6): it waits for that when there is nothing left to press. */
+  ends?: boolean;
 }
 
 export async function playAlone(
   session: Session,
-  { most, everything = false }: AloneOptions
+  { most, everything = false, ends = false }: AloneOptions
 ): Promise<void> {
   const until = session.at + most;
   const pressed = new Map<string, number>();
@@ -86,7 +88,7 @@ export async function playAlone(
       quiet = 0;
     turn++;
     // Something can still happen on its own, but not for long.
-    if (quiet > 8) break;
+    if (quiet > 8 && !ends) break;
   }
 }
 
@@ -100,7 +102,7 @@ async function press(
   if (session.finished || session.stuck) return true;
   const { signature } = await session.look();
   if (signature !== before.signature || !(await session.looksTheSame())) return true;
-  if (control.role === 'button' || control.role === 'link')
+  if ((control.role === 'button' || control.role === 'link') && !control.chosen)
     session.problem('layout', `Pressing "${control.name}" changes nothing on the screen.`, {
       severity: 'warning',
     });

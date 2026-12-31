@@ -5,6 +5,8 @@ music in one file.
 
 | | |
 | --- | --- |
+| [`ayrport new`](#new) | makes a folder for a new work, from a template |
+| [`ayrport dev`](#dev) | plays a work in your browser while you make it |
 | [`ayrport pack`](#pack) | makes an `.ayr` file from a folder |
 | [`ayrport check`](#check) | says what is wrong with a file or a folder, and what could be better |
 | [`ayrport play`](#play) | opens a file in the player, in your browser |
@@ -22,6 +24,18 @@ ayrport --help
 when it can't run, and prints JSON with `--json`. Nothing is sent anywhere.
 
 ## Your first file
+
+The quickest way is a template, which is a whole small work already: a poem, a gallery, a track, a story, a game or an app.
+
+```sh
+ayrport new poem moon --title "Moon" --by "Mara Example"
+ayrport dev moon
+ayrport pack moon
+```
+
+[Templates](templates/README.md) says where to put your own text, pictures and sound.
+
+### From a page that you have
 
 A work is a folder with a web page, everything that the page needs, and a list named `ayr.json`:
 
@@ -55,8 +69,26 @@ has it. The cover is a PNG, JPEG or WebP picture, best with 1,200 pixels or more
 list](../../spec/contents.md) explains every member, and what else can be there: a license, chapters, previews, what the work is for
 people who don't see or hear it.
 
-The page can't load anything from the internet, so put fonts, scripts and pictures into the folder. Then play the file that you have
-with `ayrport play`, and let `ayrport test moon` look for mistakes.
+The page can't load anything from the internet, so put fonts, scripts and pictures into the folder. Then play it with
+`ayrport dev moon`, and let `ayrport test moon` look for mistakes.
+
+## New
+
+`ayrport new <template> <folder>` copies a [template](templates/README.md) into a folder that is new or empty, and gives the work an `id`
+of its own. `--title` and `--by` go into `ayr.json` and onto the page. The folder needs nothing else: no installation and no build.
+
+`godot-2d` and `godot-3d` make a project for Godot, which [writes the `.ayr` file itself](templates/README.md#export).
+
+## Dev
+
+`ayrport dev moon` prints an address on your computer. Open it, and you see the work as a player shows it: in a frame, at an address of its
+own, without a network. When a file in the folder changes, the work starts again.
+
+Above it are a pause, the sound, less motion, sizes of the screen, and the previews and chapters of `ayr.json`. Below it stand the
+rules that the work breaks, as `ayrport check` says them, and what the work tells its player: a save, a score, its end. What it saves stays
+in the browser until you press "Forget progress".
+
+It needs no other program, and only your own computer can open the address. `--port` names another port than 4400.
 
 ## Pack
 

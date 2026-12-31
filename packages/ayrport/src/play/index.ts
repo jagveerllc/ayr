@@ -186,7 +186,11 @@ export class Tester {
       if (route) await follow(session, route);
       else {
         const most = preview ? preview.seconds * 1500 + 5000 : (options.seconds ?? 60) * 1000;
-        await playAlone(session, { most, ...(options.everything && { everything: true }) });
+        await playAlone(session, {
+          most,
+          ends: preview !== null,
+          ...(options.everything && { everything: true }),
+        });
       }
       await session.picture(session.finished ? 'the end' : 'where it stopped');
     });

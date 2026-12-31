@@ -1,0 +1,135 @@
+:root {
+  color-scheme: dark;
+  background: #101b38;
+  color: #f4ead2;
+  font:
+    100%/1.5 system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  gap: 0.5rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+}
+
+header {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+header p,
+#hint {
+  margin: 0;
+}
+
+#time {
+  flex: 1;
+  height: 0.75rem;
+  border: 1px solid #8fb3c7;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+#time div {
+  height: 100%;
+  background: #f6c85f;
+  transform-origin: left;
+}
+
+#hint {
+  min-height: 1.5em;
+  text-align: center;
+}
+
+button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid #8fb3c7;
+  border-radius: 2rem;
+  background: #16264a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:first-child:not(#pause) {
+  border-color: #f6c85f;
+  background: #f6c85f;
+  color: #101b38;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+#pause {
+  padding: 0.5rem;
+}
+
+#pause svg {
+  display: block;
+  width: 1.5rem;
+  margin: auto;
+  fill: currentColor;
+}
+
+dialog {
+  width: min(24rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem;
+  border: 1px solid #8fb3c7;
+  border-radius: 1.25rem;
+  background: #101b38f2;
+  color: inherit;
+  text-align: center;
+}
+
+dialog::backdrop {
+  background: #0a1226a6;
+}
+
+dialog h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+dialog p {
+  margin: 0 0 0.75rem;
+}
+
+dialog p:empty {
+  display: none;
+}
+
+#buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}

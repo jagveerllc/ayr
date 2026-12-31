@@ -1,0 +1,61 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "Marble Garden",
+  "description": "Roll a marble through a garden in the sky, and wake every flower. Three islands, as fast as you can.",
+  "language": "en",
+  "creators": [
+    {
+      "name": "Mara Example",
+      "role": "Game"
+    }
+  ],
+  "cover": {
+    "file": "about/cover.webp",
+    "alt": "A striped marble rolls over a green island in the sky, among open and sleeping flowers"
+  },
+  "color": "#8cc4d9",
+  "action": "play",
+  "categories": ["game"],
+  "tags": [],
+  "content": {
+    "audience": "unknown",
+    "notes": []
+  },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": {
+    "layout": "wide",
+    "inputs": ["keyboard", "touch", "gamepad"],
+    "sound": "optional"
+  },
+  "uses": ["gamepad", "scores", "achievements"],
+  "boards": [
+    {
+      "id": "fastest",
+      "title": "Fastest",
+      "order": "lowest",
+      "format": "time"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "the-end",
+      "title": "In full bloom",
+      "description": "Finish the last level.",
+      "hidden": false
+    }
+  ],
+  "previews": [
+    {
+      "id": "four-flowers",
+      "mode": "challenge",
+      "title": "Four flowers",
+      "objective": "Wake all four flowers in 20 seconds.",
+      "seconds": 20
+    }
+  ]
+}

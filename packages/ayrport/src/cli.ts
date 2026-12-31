@@ -5,6 +5,8 @@ const HELP = `ayrport <command>
 
 For .ayr files of the Ayrport format: a game, a story, a picture or a piece of music as one file.
 
+  new <template> <folder>     start a poem, a gallery, a track, a story, a game or an app
+  dev <folder>                play a work while you make it
   check <file or folder>...   say what is wrong with a work, and what could be better
   pack <folder>               make an .ayr file from a folder
   test <file or folder>...    play a work, and say what goes wrong
@@ -14,6 +16,8 @@ ayrport <command> --help tells more about each. They end with 0 when all is well
 they can't run.`;
 
 const COMMANDS: Record<string, () => Promise<{ run(args: string[]): Promise<number> }>> = {
+  new: () => import('./commands/new.js'),
+  dev: () => import('./commands/dev.js'),
   check: () => import('./commands/check.js'),
   pack: () => import('./commands/pack.js'),
   test: () => import('./commands/testing.js'),

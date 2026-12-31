@@ -1,0 +1,48 @@
+{
+  "format": "0.9",
+  "version": "1.0.0",
+  "title": "Paper Harbor",
+  "description": "One small harbor at three times of a day, cut from flat shapes.",
+  "language": "en",
+  "creators": [{ "name": "Mara Example", "role": "Pictures" }],
+  "cover": {
+    "file": "cover.webp",
+    "alt": "A row of narrow houses at a green sea, with a red sailing boat"
+  },
+  "color": "#4f8b8c",
+  "action": "view",
+  "categories": ["picture"],
+  "tags": [],
+  "entry": "index.html",
+  "content": { "audience": "unknown", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["unknown"],
+    "controls": ["unknown"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "none" },
+  "uses": ["fullscreen"],
+  "previews": [
+    {
+      "id": "night",
+      "mode": "excerpt",
+      "title": "The harbor at night",
+      "seconds": 8,
+      "entry": "index.html?preview=night&picture=3"
+    }
+  ],
+  "files": [
+    {
+      "path": "pictures/1-morning.svg",
+      "description": "A row of narrow houses at a green sea. The sun comes up behind a hill, and a red sailing boat rocks in front."
+    },
+    {
+      "path": "pictures/2-storm.svg",
+      "description": "The same houses in the rain under heavy clouds. The boat leans over on a high gray wave."
+    },
+    {
+      "path": "pictures/3-night.svg",
+      "description": "The same houses at night with lit windows. The beam of a striped lighthouse passes over the roofs, and the boat lies still."
+    }
+  ]
+}

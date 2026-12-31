@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" style="--color: #c7663f">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Low Water</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <img class="cover" src="cover.webp" alt="A red bell hangs over a calm sea at low sun" />
+      <div>
+        <h1>Low Water</h1>
+        <p class="by">Mara Example</p>
+
+        <audio src="low-water.mp3" preload="metadata" controls></audio>
+        <div class="player" hidden>
+          <input
+            id="place"
+            type="range"
+            min="0"
+            step="0.1"
+            value="0"
+            aria-label="Place in the track"
+          />
+          <div class="times"><span id="now">0:00</span><span id="length"></span></div>
+          <button id="play" aria-label="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="start" d="M8 5v14l11-7z" />
+              <path class="stop" d="M7 5h4v14H7zM13 5h4v14h-4z" />
+            </svg>
+          </button>
+          <p id="problem" role="alert"></p>
+        </div>
+
+        <!-- The words of the song or of what is spoken. A track without words has no such part. -->
+        <details>
+          <summary>Words</summary>
+          <pre>
+The water went out on its own today,
+it left us the bell and the stones.
+We rang it once for the boats away
+and once for the ones back home.
+
+Low water, slow water,
+come in when you like.
+The bell keeps the hour,
+the sand keeps the bike.
+</pre>
+        </details>
+      </div>
+    </main>
+
+    <footer>
+      <h2>About this track</h2>
+      <p>A slow waltz for plucked strings and a soft organ, with words to sing along.</p>
+      <p>Every sound was computed. The waves under it are noise that swells every seven seconds.</p>
+    </footer>
+  </body>
+</html>

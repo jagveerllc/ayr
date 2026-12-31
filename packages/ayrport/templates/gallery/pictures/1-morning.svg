@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <title>Morning</title>
+  <path fill="#f7d9b8" d="M0 0h1200v900H0z" />
+  <circle cx="850" cy="330" r="118" fill="#f2a65e" />
+  <path fill="#efc199" d="M0 470q170 -120 340 -40t330 -70 300 60 230 -50V640H0z" />
+  <path fill="#c9584c" d="M90 410h110V600H90z" />
+  <path fill="#5b3a3f" d="M80 410l65 -58 65 58z" />
+  <path fill="#fbe9c6" d="M114.2 440h22v34h-22z" />
+  <path fill="#fbe9c6" d="M153.8 440h22v34h-22z" />
+  <path fill="#e8e0cf" d="M200 375h95V600H200z" />
+  <path fill="#5b3a3f" d="M190 375l57.5 -58 57.5 58z" />
+  <path fill="#fbe9c6" d="M220.9 405h19v34h-19z" />
+  <path fill="#fbe9c6" d="M255.1 405h19v34h-19z" />
+  <path fill="#d98a4e" d="M295 425h120V600H295z" />
+  <path fill="#5b3a3f" d="M285 425l70 -58 70 58z" />
+  <path fill="#fbe9c6" d="M321.4 455h24v34h-24z" />
+  <path fill="#fbe9c6" d="M364.6 455h24v34h-24z" />
+  <path fill="#7f9f9a" d="M415 395h85V600H415z" />
+  <path fill="#5b3a3f" d="M405 395l52.5 -58 52.5 58z" />
+  <path fill="#fbe9c6" d="M433.7 425h17v34h-17z" />
+  <path fill="#fbe9c6" d="M464.3 425h17v34h-17z" />
+  <path fill="#c9584c" d="M500 435h120V600H500z" />
+  <path fill="#5b3a3f" d="M490 435l70 -58 70 58z" />
+  <path fill="#fbe9c6" d="M526.4 465h24v34h-24z" />
+  <path fill="#fbe9c6" d="M569.6 465h24v34h-24z" />
+  <path fill="#7fb0ab" d="M-200 600q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0q50 -16 100 0q50 16 100 0V900H-200z" />
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-2.5 820 720;2.5 820 720;-2.5 820 720" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="6s" repeatCount="indefinite" />
+    <path fill="#fbf3e2" d="M820 460V656H692z" />
+    <path fill="#e9b872" d="M834 490V656h96z" />
+    <path fill="#8c3b3b" d="M670 670h290l-46 66h-196z" />
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;-60 0;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="9s" repeatCount="indefinite" />
+    <path fill="#4f8b8c" d="M-200 715q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0q60 -20 120 0q60 20 120 0V900H-200z" />
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;80 0;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="12s" repeatCount="indefinite" />
+    <path fill="#2e6470" d="M-200 800q75 -22 150 0q75 22 150 0q75 -22 150 0q75 22 150 0q75 -22 150 0q75 22 150 0q75 -22 150 0q75 22 150 0q75 -22 150 0q75 22 150 0q75 -22 150 0V900H-200z" />
+  </g>
+  <path fill="none" stroke="#5b3a3f" stroke-width="7" stroke-linecap="round" d="M980 190q18 -20 34 0q16 -20 34 0M1070 250q13 -15 26 0q13 -15 26 0" />
+</svg>

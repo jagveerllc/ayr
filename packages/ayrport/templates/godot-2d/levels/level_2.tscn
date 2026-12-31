@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://parts/roof.tscn" id="roof"]
+[ext_resource type="PackedScene" path="res://parts/lamp.tscn" id="lamp"]
+[ext_resource type="PackedScene" path="res://parts/hero.tscn" id="hero"]
+
+[node name="Level2" type="Node2D"]
+script = ExtResource("level")
+how = "Light every lamp. Run with the arrow keys or A and D, and jump with Space. On a phone, slide on the left and tap on the right."
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(576, 324)
+
+[node name="Roof1" parent="." instance=ExtResource("roof")]
+position = Vector2(-20, 560)
+size = Vector2(260, 260)
+color = Color(0.173, 0.239, 0.341, 1)
+
+[node name="Roof2" parent="." instance=ExtResource("roof")]
+position = Vector2(330, 480)
+size = Vector2(140, 340)
+color = Color(0.290, 0.216, 0.314, 1)
+
+[node name="Roof3" parent="." instance=ExtResource("roof")]
+position = Vector2(560, 390)
+size = Vector2(140, 430)
+color = Color(0.243, 0.275, 0.408, 1)
+
+[node name="Roof4" parent="." instance=ExtResource("roof")]
+position = Vector2(330, 300)
+size = Vector2(130, 24)
+color = Color(0.220, 0.188, 0.310, 1)
+
+[node name="Roof5" parent="." instance=ExtResource("roof")]
+position = Vector2(800, 470)
+size = Vector2(150, 350)
+color = Color(0.220, 0.188, 0.310, 1)
+
+[node name="Roof6" parent="." instance=ExtResource("roof")]
+position = Vector2(1030, 380)
+size = Vector2(160, 440)
+color = Color(0.173, 0.239, 0.341, 1)
+
+[node name="Lamp1" parent="." instance=ExtResource("lamp")]
+position = Vector2(180, 560)
+
+[node name="Lamp2" parent="." instance=ExtResource("lamp")]
+position = Vector2(400, 480)
+
+[node name="Lamp3" parent="." instance=ExtResource("lamp")]
+position = Vector2(395, 300)
+
+[node name="Lamp4" parent="." instance=ExtResource("lamp")]
+position = Vector2(630, 390)
+
+[node name="Lamp5" parent="." instance=ExtResource("lamp")]
+position = Vector2(1110, 380)
+
+[node name="Hero" parent="." instance=ExtResource("hero")]
+position = Vector2(60, 560)

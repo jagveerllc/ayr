@@ -1,0 +1,11 @@
+{
+  "groups": [
+    { "id": "papers", "title": "Papers", "items": ["Tickets", "Passport", "Keys"] },
+    {
+      "id": "clothes",
+      "title": "Clothes",
+      "items": ["Rain jacket", "Warm sweater", "Two shirts", "Socks"]
+    },
+    { "id": "small", "title": "Small things", "items": ["Toothbrush", "Charger", "A book"] }
+  ]
+}
