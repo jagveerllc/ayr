@@ -98,7 +98,7 @@ The name isn't encoded there: `page one.html?level=2` opens the address `/page%2
 `win` and `Win` are two IDs.
 
 **LIST-14** (file) `date` MUST be a day of the calendar. In `translations`, a language MUST NOT be there twice in
-another case, and the main language MUST NOT be there.
+another case, and the main language MUST NOT be there in any case.
 
 ## What the work is
 

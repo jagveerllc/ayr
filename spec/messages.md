@@ -190,7 +190,7 @@ A key begins with a letter and has up to 32 letters, digits, `_` or `-`. A value
 a text of up to 128 characters. `null` removes a key. What another window changed is there at the next `settings.load`.
 
 **MSG-17** (player) A player MUST keep at least 32 settings with 4 KiB of JSON for each work. An update MUST change only
-the keys it names, all of them or none.
+the keys it names, all of them or none, and is answered with all settings.
 
 ### Scores
 
