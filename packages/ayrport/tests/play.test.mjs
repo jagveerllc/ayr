@@ -203,6 +203,15 @@ describe('plays', { concurrency: 4, skip }, () => {
       /^layout: Words are very small: "Read this" has 8px/,
     ],
     [
+      'a button under something in the same dialog',
+      page(
+        '<p>Hello</p><dialog><button>Go</button><div class="veil"></div></dialog>',
+        `document.querySelector('dialog').showModal();`,
+        { style: '.veil { position: fixed; inset: 0 }' }
+      ),
+      /^layout: "Go" can't be pressed: div\.veil is on top of it/,
+    ],
+    [
       'a small button',
       page(
         '<button style="padding: 0; width: 15px; height: 15px" aria-label="Go"></button><p>Hello</p>'
@@ -243,6 +252,15 @@ describe('plays', { concurrency: 4, skip }, () => {
       page('<button>Pause</button><div class="menu"><button>Start</button></div>', '', {
         style: '.menu { position: fixed; inset: 0; background: teal }',
       }),
+    ],
+    [
+      'what is behind a picture in a shadow tree, on a stage with controls',
+      page(
+        '<button>Go</button><div class="stage"><div id="picture"></div><button style="position: fixed; top: 0; right: 0">Close</button></div>',
+        `document.getElementById('picture').attachShadow({ mode: 'open' }).innerHTML =
+          '<svg viewBox="0 0 9 9" style="position: fixed; inset: 0; width: 100%; height: 100%"><path d="M0 0h9v9H0z" /></svg>';`,
+        { style: '.stage { position: fixed; inset: 0; background: teal }' }
+      ),
     ],
     [
       'words and buttons for a screen reader',

@@ -5,6 +5,8 @@
 declare global {
   /** The controls that `find` found, for the other functions. Only in the world of these functions. */
   var controls: Element[];
+  /** What an element is in. From a shadow tree it leads out to the element that has it. */
+  var parentOf: (element: Element) => Element | null;
   /** Whether something is there and nobody sees it: cut away on purpose, or waiting beside the screen. */
   var isAway: (element: Element) => boolean;
 }
@@ -43,9 +45,11 @@ export function find(): void {
   const wanted =
     'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=slider], ' +
     '[role=option], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [contenteditable=true]';
+  globalThis.parentOf = (element) =>
+    element.parentElement ?? (element.getRootNode() as Partial<ShadowRoot>).host ?? null;
   globalThis.isAway = (element) => {
     const box = element.getBoundingClientRect();
-    for (let around: Element | null = element; around; around = around.parentElement) {
+    for (let around: Element | null = element; around; around = parentOf(around)) {
       if (around === document.body) return false;
       const style = getComputedStyle(around);
       if (/^(inset\((50|100)%|circle\(0)/.test(style.clipPath)) return true;
@@ -68,14 +72,14 @@ export function find(): void {
   const found: Element[] = [];
   const visit = (root: ParentNode, pointed: boolean) => {
     for (const element of root.children) {
+      if (element.hasAttribute('inert')) continue;
       const style = getComputedStyle(element);
       const pointer = style.cursor === 'pointer';
       const isControl = element.matches(wanted);
       if (isControl || (pointer && !pointed && !element.closest('label'))) {
         const { width, height } = element.getBoundingClientRect();
         const shown = element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-        const off =
-          element.matches(':disabled, [aria-disabled=true]') || element.closest('[inert]');
+        const off = element.matches(':disabled, [aria-disabled=true]');
         if (
           shown &&
           width > 0 &&
@@ -182,7 +186,7 @@ export function survey(): Survey {
   const fixedPage = isFixed('overflowY');
   /** Whether something around an element scrolls: `null` when it stays where it is on the screen. */
   const inScroller = (element: Element): boolean | null => {
-    for (let around: Element | null = element; around; around = around.parentElement) {
+    for (let around: Element | null = element; around; around = parentOf(around)) {
       if (around === document.body || around === document.documentElement) return false;
       const style = getComputedStyle(around);
       if (style.position === 'fixed') return null;
@@ -222,9 +226,13 @@ export function survey(): Survey {
 
   /** Whether something is a layer over the page with controls of its own, such as a menu or a dialog. */
   const isLayer = (top: Element, below: Element) => {
-    if (top.closest('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]')) return true;
     let layer = top;
-    while (layer.parentElement && !layer.parentElement.contains(below)) layer = layer.parentElement;
+    for (let around: Element | null = top; around; around = parentOf(around)) {
+      if (isAround(around, below)) break;
+      if (around.matches('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]'))
+        return true;
+      layer = around;
+    }
     return (
       onScreen(layer.getBoundingClientRect()) * layer.clientWidth * layer.clientHeight >
         (innerWidth * innerHeight) / 2 && controls.some((control) => isAround(layer, control))
