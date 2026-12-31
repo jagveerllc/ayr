@@ -43,7 +43,7 @@ changes for people who have files, and for people who have programs.
 - A paused work that takes the keyboard again and again doesn't keep it from the player's buttons. When it does so without end, the player says how to
   close it without a mouse.
 - The page of a work says which of its files an AI model made, wholly or in part, and names the makers and licenses of single files. It says
-  only what the file says.
+  only what the file says, and calls typefaces, the words in a JSON file and the pack of a Godot game by what they are.
 
 ## 0.9.0-rc.1
 
