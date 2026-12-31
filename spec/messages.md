@@ -1,0 +1,249 @@
+---
+title: Messages
+description: "How a work and its player talk to each other: the greeting, requests and answers, progress, settings, scores, achievements, and what the player tells the work."
+---
+
+A work talks to its player through messages between two browser windows. Most works leave that to a small library that
+is inside the file. This chapter is for the authors of such libraries and of players. Because the library is in the file
+and never changes there, players support every version of the messages that was ever published.
+
+This is version 1.
+
+## The greeting
+
+The work speaks first, because only it knows when it can listen. Each of its pages does so again.
+
+**MSG-1** (work) A page of a work that wants to talk to its player MUST send this to `window.parent` with the target
+origin `*`, and nothing else:
+
+```json
+{ "ayr": "hello", "versions": [1] }
+```
+
+It has nothing in it that another page may not read. A page whose `window.parent` is itself has no player.
+
+**MSG-2** (player) A player MUST answer a greeting only when it comes from the window of the work's frame and has the
+work's origin. It MUST send the answer to that window with the work's origin as target, and with one end of a new
+`MessageChannel`:
+
+```json
+{
+  "ayr": "welcome",
+  "version": 1,
+  "player": { "name": "Example Player", "version": "2.1.0" },
+  "language": "en-GB",
+  "preview": null,
+  "chapter": null,
+  "sound": true,
+  "reducedMotion": false,
+  "services": ["saves", "settings", "scores", "achievements"]
+}
+```
+
+| Member | Meaning |
+| --- | --- |
+| `version` | The highest version that both know |
+| `language` | What the person reads, by BCP 47 |
+| `preview` | The ID of the [preview](previews.md) that is open, or `null` |
+| `chapter` | The ID of the chapter to start at, or `null` |
+| `sound` | `false` when the person turned the sound off in the player |
+| `reducedMotion` | `true` when the person wants less motion |
+| `services` | The [services](#services) that answer now |
+
+**MSG-3** (work) A page MUST accept a welcome only from `window.parent`, only once, and only with a port. Everything
+after it goes through that port.
+
+**MSG-4** (player) Each greeting gets a new channel. The player MUST close the one before it.
+
+**MSG-5** (player) A player MUST support every published version of the messages that begins with the versions it knows
+of, from 1 on. When there is none in common, it MUST answer with `"version": null` and without a port.
+
+**MSG-6** (work) A work that got no welcome after 2 seconds MUST go on without a player: without progress, or with what
+the browser keeps. A work that has the service in `requires` says that it can't be saved here.
+
+## Requests, answers and events
+
+After the greeting, every message is an object of one of these forms. It has only what JSON has: no functions, no files,
+no other ports.
+
+```json
+{ "id": 7, "request": "saves.load", "with": { "slot": "main" } }
+```
+
+```json
+{ "id": 7, "result": { "slot": "main", "data": { "level": 3 }, "revision": 4, "savedAt": "2026-12-31T12:00:00Z", "savedBy": "0.8.0" } }
+```
+
+```json
+{ "id": 7, "error": { "code": "conflict", "message": "There is a newer save." } }
+```
+
+```json
+{ "event": "pause", "with": {} }
+```
+
+**MSG-7** (work) `id` MUST be a whole number that this page hasn't used on this channel before.
+
+**MSG-8** (player) A player MUST answer every request exactly once, with `result` or with `error`. It MUST answer a
+request that it doesn't know at once with the error `unsupported`.
+
+**MSG-9** (player) A player MUST take every message as untrusted: it checks the form, the types and the sizes, and
+answers `invalid` when something is wrong. A message without an `id` that it doesn't understand is ignored.
+
+**MSG-10** (work) A work MUST ignore events, members and error codes that it doesn't know. An unknown error is a failed
+request.
+
+**MSG-11** (player) A player MUST accept 32 open requests and messages of up to 1,200,000 characters as JSON. For more
+it MAY answer `busy` or `too-large`.
+
+| Code | Meaning |
+| --- | --- |
+| `unsupported` | This player doesn't know the request |
+| `unavailable` | The player knows the request and can't do it now: no space for storage, a preview, nobody signed in |
+| `invalid` | The request has a wrong form |
+| `not-found` | There is no board or achievement with this ID |
+| `conflict` | The save changed in between |
+| `too-large` | More than is allowed |
+| `full` | No room for another save |
+| `busy` | Too many requests. Try again later |
+| `failed` | Something else went wrong. Trying again can help |
+
+## Services
+
+A service is a group of requests under one name. The name is in `services` of the welcome when it answers now, and in
+`requires` or `uses` of the [contents list](contents.md#before-it-starts).
+
+**MSG-12** (player) A player MUST offer `saves`, `settings`, `scores` and `achievements` for a whole work, unless the
+device has no way to keep them. It MUST NOT offer them in a [preview](previews.md).
+
+A player without a server keeps them on the device. Whether it is the device or an account is the player's business: the
+work asks and answers in the same way.
+
+| Service | Requests |
+| --- | --- |
+| `saves` | `saves.list`, `saves.load`, `saves.save`, `saves.delete` |
+| `settings` | `settings.load`, `settings.update` |
+| `scores` | `scores.submit`, `scores.mine`, `scores.top` |
+| `achievements` | `achievements.unlock`, `achievements.list` |
+| `person` | `person.get` |
+
+Services of others have [a name of their own](versions.md#additions), such as `example.com:rooms`, and so do their
+requests: `example.com:rooms.join`.
+
+### Saves
+
+A save is any JSON value in a slot with a name. A revision keeps two windows from overwriting each other.
+
+| Request | `with` | `result` |
+| --- | --- | --- |
+| `saves.list` | `{}` | `{ "saves": [{ "slot", "revision", "savedAt", "savedBy" }] }` |
+| `saves.load` | `{ "slot" }` | `{ "slot", "data", "revision", "savedAt", "savedBy" }`, or `null` when the slot is empty |
+| `saves.save` | `{ "slot", "data", "revision" }` | `{ "slot", "revision", "savedAt", "savedBy" }` |
+| `saves.delete` | `{ "slot", "revision" }` | `null` |
+
+`slot` has 1 to 64 letters, digits, `_` or `-`. `revision` is a whole number from 1 on that grows with each save.
+`savedBy` is the `version` of the work that wrote it.
+
+**MSG-13** (player) `saves.save` MUST store `data` only when `revision` is that of the stored save, or `null` for an
+empty slot, and otherwise answer `conflict`. The same goes for `saves.delete`.
+
+**MSG-14** (player) A player MUST keep at least 10 slots for each work with up to 1 MiB of JSON each, nested up to 60
+deep, and give the data back unchanged. It MUST answer only after the data is stored.
+
+**MSG-15** (player) When the data of a `saves.save` is the same as what is stored and `revision` is the one before the
+stored one, the player MUST answer as if it had just stored it.
+
+A work whose answer got lost can therefore send the same request again.
+
+**MSG-16** (work) A work MUST check what it loads: an older or a newer version can have written it. It SHOULD say that
+something is saved only after the answer.
+
+### Settings
+
+Settings are small values, such as the volume, that all windows and devices share. Each changes on its own.
+
+| Request | `with` | `result` |
+| --- | --- | --- |
+| `settings.load` | `{}` | `{ "settings": { "musicVolume": 0.4 } }` |
+| `settings.update` | `{ "changes": { "musicVolume": 0.4, "muted": null } }` | `{ "settings": { "musicVolume": 0.4 } }` |
+
+A key begins with a letter and has up to 32 letters, digits, `_` or `-`. A value is `true`, `false`, a finite number or
+a text of up to 128 characters. `null` removes a key.
+
+**MSG-17** (player) A player MUST keep at least 32 settings with 4 KiB of JSON for each work. An update MUST change only
+the keys it names, all of them or none.
+
+### Scores
+
+The boards are in the [contents list](contents.md#ways-into-the-work). A score is a whole number from −10¹² to 10¹².
+`format` says how to read it: a `number` with `decimals` digits after the point (1234 with 2 is 12.34), or a `time` in
+milliseconds. `order` says which is better, the `highest` or the `lowest`.
+
+| Request | `with` | `result` |
+| --- | --- | --- |
+| `scores.submit` | `{ "board", "score" }` | `{ "best", "improved" }` |
+| `scores.mine` | `{ "board" }` | `{ "best", "rank" }`, both `null` without a score |
+| `scores.top` | `{ "board" }` | `{ "entries": [{ "name", "score", "rank", "me" }] }`, the best first, at most 50 |
+
+**MSG-18** (player) A player MUST keep a person's best score for each board and never replace it with a worse one. The
+same score has the same rank. A player without other people's scores answers with the person's own.
+
+A score is what the work says. Nobody has checked it.
+
+### Achievements
+
+| Request | `with` | `result` |
+| --- | --- | --- |
+| `achievements.unlock` | `{ "id" }` | `{ "id", "unlockedAt", "new" }` |
+| `achievements.list` | `{}` | `{ "achievements": [{ "id", "unlockedAt" }] }`, all of them in the order of the contents list, with `null` for those that are still locked |
+
+**MSG-19** (player) An achievement MUST be unlocked once and stay so, with the time of the first `achievements.unlock`.
+`new` is `true` only in the answer to that one.
+
+**MSG-20** (player) A player SHOULD tell the person when an achievement is unlocked, and MUST NOT show the title or
+description of a hidden one before.
+
+### Person
+
+`person.get` with `{}` answers `{ "name" }`: the name that the person wants to show to works, or `null`.
+
+**MSG-21** (player) A player MUST give a name only when the person agreed to be named to works. It MUST NOT give a work
+anything else about the person that it could recognize them by in another work.
+
+## What the player says
+
+| Event | `with` | Meaning |
+| --- | --- | --- |
+| `pause` | `{}` | Stop the time, the sound and the motion. The person can't see or reach the work now |
+| `resume` | `{}` | Go on, or show the work's own pause page |
+| `sound` | `{ "on": false }` | The person turned the sound off or on in the player |
+| `closing` | `{}` | Save now. The work goes away |
+
+**MSG-22** (player) Before a player closes a work, it SHOULD send `closing` and then wait up to 2 seconds until the open
+requests are answered.
+
+**MSG-23** (work) A work SHOULD follow these events. It MUST NOT make sound after `pause`, or while `sound` is off.
+
+## What the work says
+
+### Loading and errors
+
+| Event | `with` | Meaning |
+| --- | --- | --- |
+| `loading` | `{ "progress": 0.4 }` | How much is loaded, from 0 to 1 |
+| `ready` | `{}` | The first picture is there and the person can begin |
+| `error` | `{ "kind": "TypeError", "file": "index.js", "line": 12, "column": 4 }` | A script failed |
+
+**MSG-24** (work) An `error` MUST NOT have the text of the error, because it can contain what a person typed.
+
+### The end
+
+| Event | `with` | Meaning |
+| --- | --- | --- |
+| `finished` | `{ "result": "won" }` | The work or the preview came to an end: `won`, `lost` or `completed` |
+
+A story that is read to its end is `completed`. `finished` can have `details`, a JSON value of up to 4 KiB, which tests
+and editors can read.
+
+**MSG-25** (work) A work SHOULD say `finished` whenever a round, a story or a piece comes to its end. In a
+[preview](previews.md) it MUST.

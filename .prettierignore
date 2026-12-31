@@ -1,0 +1,4 @@
+# Prose has its own line length, and copies keep the form of their original.
+*.md
+cloudbuild/
+artifacts/

@@ -1,0 +1,22 @@
+# Every push to main. No secrets, no connection to other repositories, no registry and no deployment.
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+  env:
+    - SOURCE_REVISION=$COMMIT_SHA
+timeout: 1800s
+steps:
+  - id: scripts-secrets
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
+    entrypoint: bash
+    args:
+      - -euc
+      - |
+        . cloudbuild/lib.sh
+        cb_lint
+        cb_secrets
+  - id: ci-verified
+    name: mirror.gcr.io/library/node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+    entrypoint: bash
+    env: ["BUILD_ID=$BUILD_ID"]
+    args: ["tools/verify.sh"]

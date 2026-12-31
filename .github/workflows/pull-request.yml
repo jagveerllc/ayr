@@ -1,0 +1,33 @@
+# Tests a pull request, from anyone, on GitHub's machines. What runs is code that nobody has read yet, so this job can read
+# the repository and nothing else: no secret, no cloud, no shared cache. Never give it more, and never use
+# `pull_request_target`. A pull request can't start a build on Cloud Build.
+name: pull request
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull request ${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # GitHub's machines are free for public repositories only.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The version of the builds. Nothing is taken from a cache.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: bash tools/verify.sh
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+          BUILD_ID: ${{ github.run_id }}

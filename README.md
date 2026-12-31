@@ -1,1 +1,41 @@
-# ayr
+# The Ayrport format
+
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+An `.ayr` file is one finished work in one file: a game, a story, a poem, a gallery, a piece of music, or something between
+them. It has everything the work needs, so it plays without a network, without an account and without the website it came from.
+
+Inside, it is a web page with its files in a strict ZIP, and a list that says what the work is, who made it and what it needs.
+Any program can open one. No permission is needed, and nothing in the format belongs to a single website.
+
+> **This is a draft.** The specification is at version 0.9 and can still change. Don't build an archive on it before 1.0.
+
+| Part | What it is | State |
+| --- | --- | --- |
+| [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
+| Test collection | Files that are right and files that are wrong in one way each, with the expected answer | Next |
+| `ayrport` | The command that packs, checks and plays files, and the library behind it | Planned |
+| SDK | What a work calls to save progress, keep scores or say that it is finished | Planned |
+| Player | Opens files in a browser, also offline | Planned |
+| Godot add-on and templates | Export a game straight to `.ayr`, or start from a poem, a gallery, a track or a story | Planned |
+
+## Read on
+
+- **To make or read files with a program of your own**, start with the [specification](spec/README.md).
+- **To propose a change**, read [CONTRIBUTING.md](CONTRIBUTING.md).
+- **To report a security problem**, follow [SECURITY.md](SECURITY.md), in private.
+- **To use the name**, see [TRADEMARKS.md](TRADEMARKS.md). You can say that your program opens `.ayr` files without asking.
+
+## Working here
+
+Node 22.22.3+ (22.x) or 24.15+ (24.x). Everything comes from npm's public registry.
+
+```sh
+npm ci
+npm test              # what CI runs, but for the scripts' lint and the search for secrets
+npm run format        # after a change of a script or a JSON file
+```
+
+## License
+
+[Apache License 2.0](LICENSE), see [NOTICE](NOTICE). The name Ayrport and its logo aren't covered by it.

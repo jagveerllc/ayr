@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+dist/
+.cb/
+*.log
+.env
+.env.*
+.idea/
+.vs/

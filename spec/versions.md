@@ -1,0 +1,71 @@
+---
+title: Versions and additions
+description: "How the version of the format works, what a program does with parts it doesn't know, and how something new joins the format."
+---
+
+The format grows in two ways. A new version adds to the specification. An addition by somebody else has a name of its
+own and needs nobody's permission.
+
+## The version of the format
+
+**VER-1** (file) `format` in the [contents list](contents.md) MUST be the version of the specification that the file
+follows, written as two whole numbers with a dot between them, such as `1.0`.
+
+The first number changes only when old readers could misunderstand new files. Version 0 is a draft: `0.9` and `0.10`
+have nothing to do with each other.
+
+**VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and a draft (first number 0) that
+isn't exactly the one it was made for. It MUST say that the version is the reason.
+
+**VER-3** (reader) A reader of version 1.x MUST open a file of any other version that begins with 1 by the rules it
+knows, whether the second number is lower or higher.
+
+A file with a higher second number can therefore only have additions that an older reader may ignore, or that it names
+in `requires`.
+
+## What a reader doesn't know
+
+**VER-4** (reader) A reader MUST ignore members of the contents list that it doesn't know, and values it doesn't know in
+lists that [Contents list](contents.md) calls open. It MUST NOT refuse the file for them.
+
+**VER-5** (player) A player MUST NOT start a work when it doesn't know, or can't offer, something in `requires`. It MUST
+say what is missing, before anything of the work has run.
+
+**VER-6** (tool) A tool that changes a file SHOULD keep the members of the contents list that it doesn't know, and
+SHOULD tell the person when it drops them.
+
+## Additions
+
+**VER-7** (file) A member of the contents list, a feature in `requires` or `uses`, a service, a category or another name
+that this specification doesn't define MUST begin with a domain name that its inventor controls, in lowercase, and a
+colon, such as `example.com:rooms`.
+
+A domain name has one owner, so two inventors can't choose the same name, and no register is needed. Names without a
+colon belong to this specification.
+
+**VER-8** (file) What a file needs from an addition to work at all MUST be in `requires`. What it can do without MUST
+NOT be.
+
+**VER-9** (tool) A tool that has data of its own to keep in a file MUST keep it under a member with such a name, or in
+the [source part](source.md).
+
+An example of a file that uses two additions, one of them for its editor:
+
+```json
+{
+  "uses": ["saves", "example.com:rooms"],
+  "example.com:editor": { "template": "gallery", "revision": 12 }
+}
+```
+
+## How an addition joins the format
+
+An addition becomes part of the specification when
+
+1. two programs by different makers support it, one that writes it and one that reads it at least,
+2. it has rules with numbers, and tests for each,
+3. it is described without the name of a product, and
+4. the proposal was open for comments for 14 days ([contributing](../CONTRIBUTING.md)).
+
+It then gets a name without a prefix in the next version with the same first number. Files with the old name stay right,
+and a reader that knew it can keep reading it.
