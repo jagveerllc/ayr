@@ -132,6 +132,18 @@
     {"id": "name-of-a-person", "rules": ["MSG-21"], "for": "player", "about": "The name of a person.", "steps": [
       {"do": "Sign in to a player that knows a name, open `players/messages.ayr`, and look at what the player says about names."},
       {"see": "Without a yes, `person.get` answers `null` or that it is unavailable. After a yes for one work, another work asks again."}
+    ]},
+    {"id": "pause-and-sound", "rules": ["MSG-27"], "for": "player", "about": "When a player says `pause`, `resume` and `sound`.", "steps": [
+      {"do": "Open a work that moves and sounds and follows the events, such as `works/right.ayr`. Open the menu of the player, or whatever covers the work."},
+      {"see": "The work stands still and makes no sound."},
+      {"do": "Close the menu. Then show another tab or another app, and come back."},
+      {"see": "The work got `resume`, then `pause` when it was hidden, and `resume` again."},
+      {"do": "Turn the sound off in the player, and on again."},
+      {"see": "The work is silent without a click in it, and can be heard again after that."}
+    ]},
+    {"id": "loading-and-ready", "rules": ["MSG-28", "RUN-20"], "for": "work", "about": "A work that says how much of it is loaded.", "steps": [
+      {"do": "Open a work that says `loading`, on a slow device or with a slowed-down browser."},
+      {"see": "The player shows that it loads. The sign goes away when the first picture is there, because the work says `ready`, also when loading a part failed and the work goes on without it."}
     ]}
   ]
 }

@@ -130,7 +130,8 @@ in cookies that such an origin gets. A server MUST NOT trust a cookie that a wor
 
 A work can set cookies for the whole domain, so many that a server refuses the next request, and hide them from the page
 that clears up. Programs that fill in passwords often go by the domain, and would offer one to a work that looks like
-the sign-in page.
+the sign-in page. Works on subdomains of one domain can also leave cookies there for each other. That tells one work
+that another was here, and no more, as long as nobody trusts them.
 
 **SEC-9** (player) A work MUST NOT get `mimetype`, `ayr.json`, or anything in `source/` or `META-INF/`. The player
 passes on what a work needs to know. Addresses that begin with `/__ayr/` are the player's own.
