@@ -16,33 +16,51 @@ have different means.
 | makes a file with two readings | a checker to see something else than a person | ZIP-6 to ZIP-14 |
 | makes a small file that unpacks without end | the reader to run out of memory | ZIP-18 |
 | swaps a file inside after a check | other content under a known fingerprint | ZIP-20 |
-| copies the ID of a known work | its progress | ID-3, ID-8, ID-9 |
-| writes a work that sends data away | what a person types or does | SEC-3, SEC-4 |
-| writes a work that changes the player | everything the next work does | SEC-1, SEC-7, SEC-8 |
+| copies the ID of a known work | its progress | ID-3, ID-8, ID-9, ID-13 |
+| writes a work that sends data away | what a person types or does | SEC-3, SEC-4, SEC-18 to SEC-20 |
+| writes a work that changes the player | everything the next work does | SEC-1, SEC-2, SEC-7, SEC-8 |
+| imitates a page to sign in | a password | SEC-22 |
 | puts code or tricks into a title | the page that shows it | SEC-13, SEC-14 |
 
 ## An origin of its own
 
-**SEC-1** (player) A work MUST run at an origin (scheme, host and port) that is neither the player's nor, at the same
-time, that of another work.
+**SEC-1** (player) A work MUST run at an origin (scheme, host and port) that isn't the player's. The player MUST NOT run
+anything else there at the same time: no file with another [fingerprint](identity.md#what-identifies-a-file), whatever
+its ID, and no preview beside the whole work.
 
-**SEC-2** (player) Before an origin is used for another file or for a preview, the player MUST remove everything that
-the last work could leave there: `localStorage`, `sessionStorage`, IndexedDB, caches, the private file system, service
-workers, and cookies, also those for the domain above it.
+**SEC-17** (player) A page of a player SHOULD NOT run two different files at once. They could find each other through
+`window.parent.frames`.
+
+**SEC-2** (player) Before an origin is used for another file or for a preview, the player MUST be sure that nothing of
+the last work runs there any more, and MUST remove everything that it could leave there: `localStorage`,
+`sessionStorage`, IndexedDB, caches, storage buckets, the private file system, service workers, and the cookies that the
+player can see. The next work MUST get a new frame, because the name of a window stays.
+
+A shared worker can go on for minutes after its page is gone, and write into what was just emptied. So
+[SEC-6](#what-a-work-cant-do) doesn't allow any. A player with an address for each file, such as one made from its
+fingerprint, needs none of this. One that has to start without a network has a fixed number of addresses and uses them
+again.
 
 ## No network
 
 **SEC-3** (player) A work MUST NOT reach anything but its own origin and its player. A player MUST block every way out
 that its browser lets it block: requests of all kinds, WebSocket, WebRTC, WebTransport, name lookups and connections
-ahead of time, and leaving for another address.
+ahead of time, and leaving for another address. Its own page MUST limit the addresses of the work's frame to the origin
+of the work (`frame-src`).
 
 **SEC-4** (player) When the browser can't block all of them, the player MUST say so where a person can see it, and MUST
 NOT promise that the work has no network.
 
 In December 2026, only browsers based on Chromium 152 or later can block WebRTC and name lookups, with the header
-`Connection-Allowlist`.
+`Connection-Allowlist`. In Firefox and Safari a work can still send something to another computer in this way.
 
 **SEC-5** (work) A work MUST NOT need the network, and MUST NOT try to reach it.
+
+**SEC-18** (player) A page of another website MUST NOT be reachable from a work: not as the opener of the player's page
+(`Cross-Origin-Opener-Policy: same-origin`), and not as a page around it. A player that lets other websites put it into
+a frame MUST NOT give a work progress or `person` there, and MUST treat it as SEC-4 says.
+
+Such a page has a network, and `window.top` leads to it.
 
 ## What a work can't do
 
@@ -51,20 +69,33 @@ In December 2026, only browsers based on Chromium 152 or later can block WebRTC 
 - opening windows, dialogs of the browser and downloads, sending forms, and changing the page around it
 - camera, microphone, location, screen recording, MIDI, USB, serial, HID and Bluetooth devices, payments, sign-in keys, and reading the clipboard
 - code made from text (`eval`, `new Function`), except WebAssembly
-- service workers
+- service workers, shared workers, and workers from `blob:` and `data:` addresses
 - plug-ins, `<object>` and `<embed>`, and pages of other origins in a frame
 
-Inline scripts and styles are allowed, and so are workers from its own files, `blob:` and `data:` addresses for
-pictures, sound, fonts and workers, and frames with its own pages.
+Inline scripts and styles are allowed, and so are workers from the work's own files, `blob:` and `data:` addresses for
+pictures, sound and fonts, and frames with its own pages. Two things stay possible, each only after a click or a key:
+the person can choose a file for the work in the browser's own dialog, and the work can put something on the clipboard.
 
-For a player in a browser, answers for the work's files with these headers and a frame with this `sandbox` do most of
-it. `PLAYER` is the player's origin:
+**SEC-19** (player) Every answer at a work's origin MUST carry the policy that does this, also an error, a missing file
+and what is under `/__ayr/`.
+
+A work can put a missing address into a frame. If the page that comes back has no policy, its `fetch` is free, and the
+work can use it.
+
+**SEC-20** (player) A player MUST NOT answer with a page of a work outside the frame that it made for it, as far as the
+browser says where a page opens (`Sec-Fetch-Dest: document`). The policy MUST have the limits of the `sandbox` too.
+
+Without that, a link from any website could open the page of a work by itself, with windows and downloads.
+
+For a player in a browser, these headers and this frame do most of it. `PLAYER` is the player's origin. The attribute
+`allow` names only features of [RUN-13](playing.md#features), because not every browser knows `Permissions-Policy`:
 
 ```text
 Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:;
   style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:;
-  font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' blob:;
-  object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' PLAYER
+  font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self'; frame-src 'self' blob:;
+  object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' PLAYER;
+  sandbox allow-scripts allow-same-origin allow-pointer-lock
 Connection-Allowlist: (response-origin)
 Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), midi=(), usb=(), serial=(), hid=(),
   bluetooth=(), payment=(), publickey-credentials-get=(), publickey-credentials-create=(), clipboard-read=()
@@ -73,18 +104,33 @@ Referrer-Policy: no-referrer
 Origin-Agent-Cluster: ?1
 Cross-Origin-Resource-Policy: same-origin
 
-sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+<iframe sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="fullscreen; gamepad; autoplay" …>
 ```
+
+`worker-src` stops shared workers from `blob:` addresses. For one from a file of the work, the player refuses the
+request (`Sec-Fetch-Dest: sharedworker`).
+
+**SEC-21** (player) A player in a browser MUST send `Origin-Agent-Cluster: ?1` with every answer at a work's origin, so
+that the browser can run the work apart from the player's own page.
+
+Otherwise a work that counts without end also stops the button to leave it.
 
 ## The player protects itself
 
 **SEC-7** (player) Whatever runs at a work's origin before the work does is part of the player. The player MUST NOT load
-it from a place that a work can write to.
+it from a place that a work can write to. The same goes for the file itself and for the note of which file is there: at
+each start the player MUST bring both from a place of its own, or check them again.
 
 A cache at that origin is such a place: a work can change the page that starts the next one.
 
 **SEC-8** (player) The player's own pages MUST NOT have secrets, sign-ins or progress at an origin where works run, or
-in cookies that such an origin gets.
+in cookies that such an origin gets. A server MUST NOT trust a cookie that a work can set.
+
+**SEC-22** (player) Works SHOULD have a registrable domain of their own, on which nobody signs in.
+
+A work can set cookies for the whole domain, so many that a server refuses the next request, and hide them from the page
+that clears up. Programs that fill in passwords often go by the domain, and would offer one to a work that looks like
+the sign-in page.
 
 **SEC-9** (player) A work MUST NOT get `mimetype`, `ayr.json`, or anything in `source/` or `META-INF/`. The player
 passes on what a work needs to know. Addresses that begin with `/__ayr/` are the player's own.
@@ -92,7 +138,7 @@ passes on what a work needs to know. Addresses that begin with `/__ayr/` are the
 **SEC-10** (work) A work MUST NOT ask for an address that begins with `/__ayr/`.
 
 **SEC-11** (player) The type of an answer MUST be the `type` in the contents list, and the browser MUST be told not to
-guess another one. A file with the type `application/pdf` MUST be answered as `application/octet-stream`.
+guess another one. A file with the type `application/pdf` or `text/pdf` MUST be answered as `application/octet-stream`.
 
 The PDF viewer of some browsers doesn't follow the policy of the page around it.
 
@@ -101,13 +147,14 @@ The PDF viewer of some browsers doesn't follow the policy of the page around it.
 **SEC-12** (reader) The title, the makers, the audience, the notes and the license are what somebody wrote into the
 file. A reader MUST NOT show them as checked.
 
-**SEC-13** (reader) Texts of a file are plain text. A reader MUST NOT read them as HTML, Markdown or a command, and
-SHOULD keep the direction of one text from changing the text around it.
+**SEC-13** (reader) Texts of a file are plain text. A reader MUST NOT read them as HTML, Markdown or a command. It MUST
+keep the direction of one text from changing the text around it (`<bdi>`), and MUST cut what grows out of its place,
+such as a letter with a hundred accents.
 
 **SEC-14** (reader) A reader MUST open a `homepage` or an `origin` only when a person asks for it, and only as an
 address that begins with `http://` or `https://`.
 
-**SEC-15** (reader) A reader MUST check the size of a picture in pixels before it unpacks it, when it shows the picture
-outside of the work.
+**SEC-15** (reader) A reader that shows a picture outside of the work MUST read it only as the PNG, JPEG or WebP that
+its first bytes say, and MUST check its size in pixels before it unpacks it.
 
 **SEC-16** (reader) A signature or a proof of origin MUST NOT loosen any rule of this chapter.

@@ -15,7 +15,11 @@ The first number changes only when old readers could misunderstand new files. Ve
 have nothing to do with each other.
 
 **VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and a draft (first number 0) that
-isn't exactly the one it was made for. It MUST say that the version is the reason.
+isn't exactly the one it was made for. It MUST say that the version is the reason, whatever else is wrong with the file,
+as soon as it can read `format`.
+
+For that, it looks at `format` before it checks the rest of the contents list. Every version of the format will keep
+ZIP-1, ZIP-2 and `format`.
 
 **VER-3** (reader) A reader of version 1.x MUST open a file of any other version that begins with 1 by the rules it
 knows, whether the second number is lower or higher.
@@ -25,8 +29,12 @@ in `requires`.
 
 ## What a reader doesn't know
 
-**VER-4** (reader) A reader MUST ignore members of the contents list that it doesn't know, and values it doesn't know in
-lists that [Contents list](contents.md) calls open. It MUST NOT refuse the file for them.
+**VER-4** (reader) A reader MUST ignore members of the contents list that it doesn't know, and names it doesn't know in
+these open lists: `action`, `categories`, `inputs`, `features`, `hazards`, `controls`, `uses` and `digitalSourceType`.
+It MUST NOT refuse the file for them.
+
+The other choices, such as `audience`, `layout` or `mode`, are closed. A later version 1.x gives them no new value, but
+can have a new member.
 
 **VER-5** (player) A player MUST NOT start a work when it doesn't know, or can't offer, something in `requires`. It MUST
 say what is missing, before anything of the work has run.
@@ -37,8 +45,8 @@ SHOULD tell the person when it drops them.
 ## Additions
 
 **VER-7** (file) A member of the contents list, a feature in `requires` or `uses`, a service, a category or another name
-that this specification doesn't define MUST begin with a domain name that its inventor controls, in lowercase, and a
-colon, such as `example.com:rooms`.
+that neither this specification nor a vocabulary it points to defines MUST begin with a domain name that its inventor
+controls, in lowercase, and a colon, such as `example.com:rooms`.
 
 A domain name has one owner, so two inventors can't choose the same name, and no register is needed. Names without a
 colon belong to this specification.

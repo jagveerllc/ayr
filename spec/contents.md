@@ -34,7 +34,7 @@ description: "ayr.json: what a work is, who made it, what it needs, and every fi
   },
   "display": { "layout": "wide", "inputs": ["keyboard", "mouse", "touch", "gamepad"], "sound": "optional" },
   "requires": ["wasm", "webgl2"],
-  "uses": ["saves", "achievements"],
+  "uses": ["gamepad", "saves", "achievements"],
   "previews": [
     {
       "id": "missing-moon",
@@ -53,13 +53,13 @@ description: "ayr.json: what a work is, who made it, what it needs, and every fi
       "path": "index.html",
       "type": "text/html",
       "size": 7412,
-      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      "sha256": "4b0c7e5a1d9f3c62e8b47a90d5f1263c8e7ab95d04f6e21b3c9870da5e41f2b6"
     },
     {
       "path": "media/cover.webp",
       "type": "image/webp",
       "size": 181204,
-      "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752",
+      "sha256": "d27f41b8059ac3e6f1748b2d6ce0935a4f8e1b70c69d2e35a87f04bc1d92e65a",
       "creators": [{ "name": "Mara Example" }],
       "digitalSourceType": "digitalCreation"
     }
@@ -70,13 +70,14 @@ description: "ayr.json: what a work is, who made it, what it needs, and every fi
 ## Its form
 
 **LIST-1** (file) `ayr.json` MUST be one JSON object ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)) in UTF-8
-without a byte order mark, of at most 1 MiB, in which objects and lists are nested at most 32 deep. No object has the
-same member twice, and no text has half of a surrogate pair.
+without a byte order mark, of at most 1 MiB, in which objects and lists are nested at most 32 deep, with the outermost
+object as the first. No object has the same member twice, and no text has half of a surrogate pair.
 
 Most JSON libraries keep the last of two equal members and say nothing, so a reader has to look for them itself. A
 number is its value: `3.0` is `3`.
 
-**LIST-2** (file) The contents list MUST be valid against [`ayr.schema.json`](ayr.schema.json).
+**LIST-2** (file) The contents list MUST be valid against the [`ayr.schema.json`](ayr.schema.json) of the version in its
+`format`.
 
 The schema has the form of every member: which must be there, how long texts can be, which characters they can't have.
 The rules below are what a schema can't say.
@@ -85,12 +86,19 @@ The rules below are what a schema can't say.
 SHA-256 of its unpacked content, and every name in `files` MUST be an entry. `mimetype`, `ayr.json` and what is in
 `source/` and `META-INF/` MUST NOT be in `files`.
 
-**LIST-4** (file) A name in `cover`, `transcript`, `license` or the `files` of a preview MUST be in `files`.
+**LIST-4** (file) Every name of a file in `cover`, in a `transcript`, in a `license` (also in one of `basedOn`) and in
+the `files` of a preview MUST be in `files`.
 
-**LIST-5** (file) An `entry` is a name, then optionally a query and a fragment. The name MUST be in `files` with the
-type `text/html`.
+**LIST-5** (file) An `entry` is a name as it is in `files`, then optionally a query and a fragment. The name MUST be in
+`files` with the type `text/html`.
+
+The name isn't encoded there: `page one.html?level=2` opens the address `/page%20one.html?level=2`.
 
 **LIST-6** (file) IDs MUST be unique in their list: in `chapters`, in `previews`, in `boards` and in `achievements`.
+`win` and `Win` are two IDs.
+
+**LIST-14** (file) `date` MUST be a day of the calendar. In `translations`, a language MUST NOT be there twice in
+another case, and the main language MUST NOT be there.
 
 ## What the work is
 
@@ -109,8 +117,8 @@ type `text/html`.
 | `homepage` | A page about the work. A player shows it as text or as a link, and opens it only outside of the work |
 | `basedOn` | The works that this one was made from |
 | `cover`, `color` | See [below](#cover) |
-| `action` | What a person does with it: `play`, `read`, `watch`, `listen`, `view` or `explore`. An open list. A program that doesn't know the word uses `explore` |
-| `categories` | What it is: `game`, `story`, `poem`, `comic`, `picture`, `animation`, `music`, `audio`, `film`, `lesson`, `tool`. An open list |
+| `action` | What a person does with it: `play`, `read`, `watch`, `listen`, `view` or `explore`. A program that doesn't know the word uses `explore` |
+| `categories` | What it is: `game`, `story`, `poem`, `comic`, `picture`, `animation`, `music`, `audio`, `film`, `lesson`, `tool` |
 | `tags` | The maker's own words for a search |
 
 **LIST-7** (reader) `action`, `categories`, `tags` and `display` MUST NOT change what a work is allowed to do or whether
@@ -118,16 +126,18 @@ it can be opened. They are hints for people and lists.
 
 ### Cover
 
-**LIST-8** (file) The cover MUST be a PNG, JPEG or WebP picture that doesn't move, of at most 4,096 by 4,096 pixels. It
-SHOULD have at least 1,200 pixels on its longer side.
+**LIST-8** (file) The cover MUST be a PNG, JPEG or WebP picture that doesn't move, of at most 4,096 by 4,096 pixels, and
+its content MUST be what its `type` says. It SHOULD have at least 1,200 pixels on its longer side.
 
 `alt` says what is in the picture, for people who don't see it. `color` is a colour that goes with the cover.
 
 ### Rights
 
 **LIST-9** (file) `spdx` MUST be an [SPDX license
-expression](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/). A license that has no such name
-has a `name` and its text in a file of the work.
+expression](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/) of names from the [SPDX License
+List](https://spdx.org/licenses/). A license that isn't on that list has a `name` and its text in a file of the work.
+
+The list grows, so a reader opens a file with a name that it doesn't know and shows it as it is.
 
 **LIST-10** (reader) Without a `license`, a program that shows the rights of a work MUST NOT say or suggest that it can
 be shared, sold or changed.
@@ -142,7 +152,7 @@ for that file alone.
 | `entry` | The page the work starts with |
 | `content` | `audience` is `everyone`, `mature` or `unknown`. `notes` says in plain words what somebody may want to know before: "Describes animals going hungry" |
 | `accessibility` | See [Accessibility](accessibility.md#what-a-file-says) |
-| `display` | `layout` is the shape it is made for: `any`, `wide` or `tall`. `inputs` lists what it can be used with (`keyboard`, `mouse`, `touch`, `gamepad`): each of them alone is enough. `sound` says whether it works without sound. `howTo` explains the controls |
+| `display` | `layout` is the shape it is made for: `any`, `wide` or `tall`. `inputs` lists what it can be used with (`keyboard`, `mouse`, `touch`, `gamepad`): each of them alone is enough. A work with `gamepad` here has that feature in `requires` or `uses` too. `sound` says whether it works without sound. `howTo` explains the controls |
 | `requires` | What the work can't do without: [features](playing.md#features) and [services](messages.md#services) |
 | `uses` | What it can use and also do without |
 
@@ -168,10 +178,11 @@ describe a single picture, sound or text:
 | `transcript` | The name of a file with the words that are spoken or sung |
 | `creators`, `copyright`, `license` | When they differ from those of the work |
 | `origin` | The address it was taken from |
-| `digitalSourceType` | How it was made, by the [list of the IPTC](https://cv.iptc.org/newscodes/digitalsourcetype/): `digitalCreation`, `digitalCapture`, or `trainedAlgorithmicMedia` for what an AI model made |
+| `digitalSourceType` | How it was made, with a word of the [list of the IPTC](https://cv.iptc.org/newscodes/digitalsourcetype/): `digitalCreation`, `digitalCapture`, or `trainedAlgorithmicMedia` for what an AI model made |
 
-**LIST-12** (file) `type` MUST be the media type of the content. Files of the types `text/*`, `image/svg+xml`,
-`application/json` and of types that end in `+json` or `+xml` MUST be in UTF-8.
+**LIST-12** (file) `type` MUST be the media type of the content, `text/javascript` for scripts. Files of the types
+`text/*`, `image/svg+xml`, `application/json`, `application/xml` and of types that end in `+json` or `+xml` MUST be in
+UTF-8.
 
 **LIST-13** (tool) A tool that knows that a picture, a sound or a text was made by an AI model SHOULD say so in
 `digitalSourceType`.

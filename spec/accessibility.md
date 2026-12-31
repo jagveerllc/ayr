@@ -19,8 +19,8 @@ Vocabulary](https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-voca
 | `controls` | What is enough to use all of it (`accessibilityControl`) | `fullKeyboardControl`, `fullTouchControl`, `fullMouseControl`, `fullSwitchControl` |
 | `summary` | The same in plain words, and what is missing | "All dialogue has captions. The last level needs quick reactions." |
 
-**ACC-1** (file) Each of the three lists MUST say what is known. `none` alone means that there is nothing. `unknown`
-alone means that nobody has looked. Neither MUST be together with another word.
+**ACC-1** (file) Each of the three lists MUST say what is known. `none` means that there is nothing, `unknown` that
+nobody has looked. Each of these two words MUST be alone in its list.
 
 **ACC-2** (file) A work that flashes more than three times in a second MUST have `flashing` in `hazards`.
 

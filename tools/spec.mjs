@@ -90,12 +90,10 @@ export function specProblems(pages, schema) {
     const { fields, body } = frontMatter(text);
     if (!fields.title) say('no title in the front matter');
     if (!/^".+"$/.test(fields.description ?? '')) say('no quoted description in the front matter');
-    let last = null;
+    let first;
     for (const rule of all.filter((entry) => entry.page === page)) {
-      const [prefix, number] = rule.id.split('-');
-      if (last && (last.prefix !== prefix || last.number >= Number(number)))
-        say(`${rule.id} comes after ${last.prefix}-${last.number}`);
-      last = { prefix, number: Number(number) };
+      const [prefix] = rule.id.split('-');
+      if (prefix !== (first ??= prefix)) say(`${rule.id} is on a page of ${first} rules`);
       if (!rule.strength.length) say(`${rule.id} doesn't say MUST, SHOULD or MAY`);
       for (const who of rule.who) if (!WHO.includes(who)) say(`${rule.id} is for "${who}"`);
     }

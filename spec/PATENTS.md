@@ -15,6 +15,3 @@ Specification Agreement
 the specification. It isn't signed yet, and this page isn't that promise. The signed text will be here.
 
 Whoever proposes a change to the specification does so under the same terms ([contributing](../CONTRIBUTING.md)).
-
-If you know of a patent that somebody needs a license for to follow this specification, please open an issue, whoever it
-belongs to.

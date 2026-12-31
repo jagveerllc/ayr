@@ -18,7 +18,7 @@ either complete or absent, and leaving it out changes neither what plays nor the
     {
       "path": "project.godot",
       "size": 2210,
-      "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
+      "sha256": "a83e5c17f20b94d6e7315fc08bd2649a1e7c50f3d98b264a07ce3519bf82d640"
     }
   ]
 }
@@ -30,11 +30,12 @@ either complete or absent, and leaving it out changes neither what plays nor the
 | `tool` | Optional: the name and version of the program that built the work |
 | `files` | Every other file of the source part. `path` is without `source/` |
 
-**SRC-1** (file) When there is an entry in `source/`, there MUST be `source/source.json`, an object in the form above
-that keeps to LIST-1, and `source.sha256` in the contents list MUST be its SHA-256.
+**SRC-1** (file) When there is an entry in `source/`, there MUST be `source/source.json`. It MUST keep to LIST-1 and be
+valid against `#/$defs/sourceList` in [`ayr.schema.json`](ayr.schema.json), and `source.sha256` in the contents list
+MUST be its SHA-256.
 
 **SRC-2** (file) `files` in `source/source.json` MUST have every other entry in `source/` exactly once, with its size
-and SHA-256, and nothing else. `kind` and `files` MUST be there.
+and SHA-256, and nothing else.
 
 **SRC-3** (reader) When the contents list has `source` and the file has no entry in `source/`, the source was left out.
 A reader MUST accept that.
