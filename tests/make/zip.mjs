@@ -21,8 +21,6 @@ export function pack(...fields) {
   );
 }
 
-const MAX16 = 0xffff;
-const MAX32 = 0xffffffff;
 export const DATE_1980 = 0x21;
 
 /** An extra field: its number and what is in it. */
@@ -148,10 +146,7 @@ export function zip(entries, options = {}) {
   const size = at - offset;
   if (options.afterCentral) add(Buffer.from(options.afterCentral));
   const end = { entries: listed.length, size, offset };
-  if (options.zip64 || listed.length > MAX16) {
-    add(end64(end));
-    if (listed.length > MAX16) Object.assign(end, { entries: MAX16, size: MAX32, offset: MAX32 });
-  }
+  if (options.zip64) add(end64(end));
   add(endRecord({ ...end, ...options.end }));
   if (options.after) add(Buffer.from(options.after));
   return Buffer.concat(parts);

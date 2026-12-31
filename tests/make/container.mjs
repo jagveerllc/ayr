@@ -200,18 +200,26 @@ export const container = [
     ['size', 'size', { size: 1 }],
   ].map(([name, field, local]) => wrong(`zip-8-${name}`, ['ZIP-8'], `The local header of index.html has another ${field} than the central directory.`, { entries: on(PAGE, { local }) })),
 
+  wrong('zip-8-stored-sizes', ['ZIP-8'], 'cover.png is stored, and its size isn’t its compressed size.', {
+    entries: (entries) => entries.map((entry) => (entry.name === 'media/cover.png' ? { ...entry, size: entry.data.length + 1 } : entry)),
+    listed: (files) => files.map((file) => (file.path === 'media/cover.png' ? { ...file, size: file.size + 1 } : file)),
+  }),
+
   // ZIP-9
   wrong('zip-9-time-local', ['ZIP-9'], 'The local header has an extra field with a time.', { entries: on(PAGE, { local: { extra: extra(0x5455, Buffer.from([1, 0, 0, 0, 0])) } }) }),
   wrong('zip-9-time-central', ['ZIP-9'], 'The central directory has an extra field with a time.', { entries: on(PAGE, { central: { extra: extra(0x5455, Buffer.from([1, 0, 0, 0, 0])) } }) }),
   wrong('zip-9-name', ['ZIP-9'], 'An extra field gives index.html another name.', {
     entries: on(PAGE, { extra: extra(0x7075, Buffer.concat([Buffer.from([1]), pack([crc32(PAGE), 4]), Buffer.from('other.html')])) }),
   }),
-  wrong('zip-9-zip64-sizes', ['ZIP-9'], 'The sizes of index.html are in a ZIP64 field, and they are small.', { entries: (entries) => on(PAGE, zip64Sizes(entries.find(({ name }) => name === PAGE)))(entries) }),
-  wrong('zip-9-zip64-unused', ['ZIP-9'], 'index.html has an empty ZIP64 field.', { entries: on(PAGE, { extra: extra(1, Buffer.alloc(0)) }) }),
-  wrong('zip-9-zip64-end', ['ZIP-9'], 'The file has the end records of ZIP64 and needs none.', { zip: { zip64: true } }),
-  wrong('zip-9-no-zip64', ['ZIP-9', 'ZIP-6'], 'The sizes of index.html have the value that points to a ZIP64 field, and there is none.', { entries: on(PAGE, { packedSize: 0xffffffff, size: 0xffffffff }) }),
   wrong('zip-9-extra-too-long', ['ZIP-9'], 'The extra field of index.html says that it is longer than it is.', { entries: on(PAGE, { extra: pack([1, 2], [500, 2]) }) }),
-  right('zip-9-many', ['ZIP-9', 'ZIP-17'], '65,536 entries, with the end records of ZIP64. All but four are in META-INF/, because the contents list has no room for so many. The classic end record has its largest values.', () => ({ files: many(65532, 'META-INF/') }), { answer: ['open', 'size'], large: true }),
+  wrong('zip-9-zip64-sizes', ['ZIP-9'], 'The sizes of index.html are in an extra field of ZIP64.', { entries: (entries) => on(PAGE, zip64Sizes(entries.find(({ name }) => name === PAGE)))(entries) }),
+  wrong('zip-9-zip64-unused', ['ZIP-9'], 'index.html has an empty extra field of ZIP64.', { entries: on(PAGE, { extra: extra(1, Buffer.alloc(0)) }) }),
+  wrong('zip-9-zip64-end', ['ZIP-9'], 'The file has the end records of ZIP64 too.', { zip: { zip64: true } }),
+  wrong('zip-9-zip64-end-only', ['ZIP-9'], 'The file has the end records of ZIP64, and the classic one has only the values that point to them.', { zip: { zip64: true, end: { entries: 0xffff, size: 0xffffffff, offset: 0xffffffff } } }),
+  wrong('zip-9-no-zip64', ['ZIP-9', 'ZIP-6'], 'The sizes of index.html have the value that points to an extra field of ZIP64, and there is none.', { entries: on(PAGE, { packedSize: 0xffffffff, size: 0xffffffff }) }),
+  right('zip-9-many', ['ZIP-9', 'ZIP-17'], '65,534 entries, the most that the format allows. All but four are in META-INF/, because the contents list has no room for so many.', () => ({ files: many(65530, 'META-INF/') }), { answer: ['open', 'size'], large: true }),
+  wrong('zip-9-too-many', ['ZIP-9'], '65,535 entries. In the end record this number is the one that points to ZIP64.', () => ({ files: many(65531, 'META-INF/') }), { answer: ['refuse', 'size'], large: true }),
+  wrong('zip-9-too-many-zip64', ['ZIP-9'], '65,536 entries, with the end records of ZIP64.', () => ({ files: many(65532, 'META-INF/'), zip: { zip64: true, end: { entries: 0xffff, size: 0xffffffff, offset: 0xffffffff } } }), { answer: ['refuse', 'size'], large: true }),
 
   // ZIP-10, ZIP-18 and ZIP-20: what only unpacking shows
   wrong('zip-10-crc', ['ZIP-10', 'ZIP-20'], 'Both headers have the same wrong CRC-32 for text.txt. Its size and SHA-256 are right.', packed(deflate(Buffer.from(TEXT)), TEXT, { crc: 1 }), DAMAGED),
@@ -223,10 +231,6 @@ export const container = [
   wrong('zip-10-broken', ['ZIP-10', 'ZIP-20'], 'The Deflate data of text.txt begins with a kind of block that there isn’t.', packed(Buffer.from([7, 0, 0, 0]), TEXT), DAMAGED),
   wrong('zip-10-too-far', ['ZIP-10', 'ZIP-20'], 'The Deflate data of text.txt repeats something from before its beginning.', packed(deflateTooFar(), Buffer.alloc(13, 65)), DAMAGED),
   wrong('zip-10-too-short', ['ZIP-10', 'ZIP-20'], 'text.txt unpacks to 100 bytes less than its size. The SHA-256 is that of what comes out.', shorter(), DAMAGED),
-  wrong('zip-10-stored-sizes', ['ZIP-10'], 'cover.png is stored, and its size isn’t its compressed size.', {
-    entries: (entries) => entries.map((entry) => (entry.name === 'media/cover.png' ? { ...entry, size: entry.data.length + 1 } : entry)),
-    listed: (files) => files.map((file) => (file.path === 'media/cover.png' ? { ...file, size: file.size + 1 } : file)),
-  }, { answer: ['refuse', 'damaged'], entry: 'media/cover.png' }),
   wrong('zip-18-more', ['ZIP-10', 'ZIP-18', 'ZIP-20'], 'text.txt unpacks to more than its size. The SHA-256 is that of its first bytes, so who stops there and compares finds nothing.', {
     files: { 'text.txt': { data: TEXT.slice(0, 500), zip: { method: 8, packed: deflate(Buffer.from(TEXT)) } } },
   }, DAMAGED),
@@ -356,7 +360,7 @@ function fileOf(bytes) {
 
 /** A work whose entries have exactly that many bytes after unpacking, in files that are as large as they can be. */
 function unpackedTo(bytes) {
-  const full = Math.ceil(bytes / LIMITS.entry) - 1;
+  const full = Math.floor((bytes - 20000) / LIMITS.entry);
   const unpacked = (file) => {
     let sum = 0;
     for (let at = file.readUInt32LE(file.length - 6); file.readUInt32LE(at) === 0x02014b50; at += 46 + file.readUInt16LE(at + 28))
