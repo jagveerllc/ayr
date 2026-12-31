@@ -21,8 +21,8 @@ and also opens in a player that knows nothing of the website the file came from.
 **PRE-1** (file) `continueAt` MUST be the ID of a chapter. When a preview has `files`, the name in its `entry` MUST be
 among them.
 
-**PRE-9** (file) Every `entry` MUST be there once: no two previews have the same, and none has that of the work or of a
-chapter.
+**PRE-9** (file) The `entry` of a preview MUST be its own: neither another preview nor a chapter nor the work itself has
+the same.
 
 **PRE-2** (work) A preview MUST know from its address alone that it is one and which one. It MUST begin without a menu,
 a question or a title page in front of it. It can wait for one click, tap or key.

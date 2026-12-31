@@ -16,12 +16,12 @@ have nothing to do with each other.
 
 **VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and a draft (first number 0) that
 isn't exactly the one it was made for. It MUST say that the version is the reason, whatever else is wrong with the file,
-when it finds the entries of the file, these follow ZIP-1 and ZIP-2, `ayr.json` has the right CRC-32 and follows LIST-1,
-and `format` is a text of two numbers with a dot between them. When one of these is missing, the file is wrong, whatever
-its version.
+when the last 22 bytes are the end record of a ZIP and lead to its entries, these follow ZIP-1 and ZIP-2, `ayr.json` has
+the right CRC-32 and follows LIST-1, and `format` is a text of two numbers with a dot between them. When one of these is
+missing, the file is wrong, whatever its version.
 
-For that, it looks at `format` before it checks the rest of the contents list. Every version of the format will keep
-ZIP-1, ZIP-2, LIST-1 and `format`.
+For that, it looks at `format` before it checks the rest of the contents list. Every version of the format will keep the
+place of the end record, ZIP-1, ZIP-2, LIST-1 and `format`.
 
 **VER-3** (reader) A reader of version 1.x MUST open a file of any other version that begins with 1 by the rules it
 knows, whether the second number is lower or higher.
@@ -41,8 +41,8 @@ can have a new member.
 **VER-5** (player) A player MUST NOT start a work when it doesn't know, or can't offer, something in `requires`. It MUST
 say what is missing, before anything of the work has run.
 
-**VER-6** (tool) A tool that changes a file SHOULD keep the members of the contents list that it doesn't know, and
-SHOULD tell the person when it drops them.
+**VER-6** (tool) A tool that changes a file SHOULD keep the members of the contents list and of `source/source.json`
+that it doesn't know, and SHOULD tell the person when it drops them.
 
 **VER-10** (tool) A program that checks files SHOULD warn about members and names that it doesn't know and that have no
 colon. Mostly they are typing mistakes, and a reader says nothing about them.

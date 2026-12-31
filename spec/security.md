@@ -105,7 +105,9 @@ work can use it.
 **SEC-20** (player) A player MUST NOT answer with a page of a work outside the frame that it made for it, as far as the
 browser says where a page opens (`Sec-Fetch-Dest: document`). The policy MUST have the limits of the `sandbox` too.
 
-Without that, a link from any website could open the page of a work by itself, with windows and downloads.
+Without that, a link from any website could open the page of a work by itself, with windows and downloads. A browser
+compares `frame-ancestors` with every page around the work. So a player that other websites may put into a frame names
+these websites there too, and only one that lets every website do so leaves it open for all.
 
 For a player in a browser, these headers of every answer at a work's origin and this frame do most of it. `PLAYER` is
 the player's origin. Not every browser knows `Permissions-Policy`. So the attribute `allow` names only features of
