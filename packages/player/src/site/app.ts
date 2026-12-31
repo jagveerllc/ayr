@@ -2,6 +2,7 @@
 import { FORMAT, compareVersions } from '@jagveerllc/ayrport-file';
 import { type Kept, type Owner, type Shelves, openShelves } from '../messages/index.js';
 import { type Called, callWorker } from './calls.js';
+import { type Desktop, desktop } from './desktop.js';
 import { details, goOn } from './details.js';
 import { install } from './install.js';
 import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './kept.js';
@@ -42,6 +43,9 @@ export const ownerOf = ({ contents }: Opened): Owner => ({
   creators: contents.creators.map(({ name }) => name),
 });
 
+/** Counts what the page has shown. */
+let shown = 0;
+
 const app: App = {
   reader: callWorker<ReaderJobs>(new Worker(READER, { type: 'module' }), (told, about) => {
     if (told === 'damaged') app.onDamaged((about as { path: string }).path);
@@ -52,6 +56,7 @@ const app: App = {
   onDamaged: () => {},
   preparing: new AbortController(),
   show(title, ...parts) {
+    shown++;
     main.replaceChildren(...parts.filter((part) => part !== null && part !== false));
     document.title = title ? `${title} · Ayrport Player` : 'Ayrport Player';
     scrollTo(0, 0);
@@ -139,7 +144,7 @@ async function why(error: OpenError, from: From): Promise<string> {
       'The browser has deleted this file to make room. Open it again from where you have it.'
     );
   if (message === 'unreachable') return 'This file can’t be reached. Look at your connection.';
-  if (!answer) return 'The browser can’t read this file.';
+  if (!answer) return 'The player can’t read this file.';
   if (/^ZIP-/.test(first?.rule ?? ''))
     return said.startsWith('This isn’t')
       ? said
@@ -161,8 +166,13 @@ async function openWork(from: From, name: string) {
   }
   const address = `#work=${app.opened.fingerprint}`;
   // An address that opens a file would do so again on the way back.
-  if (/^#open=/.test(location.hash)) history.replaceState(null, '', address);
-  else if (location.hash !== address) history.pushState(null, '', address);
+  if (/^#open=/.test(location.hash)) {
+    // In a window that began with it, the way back leads to the first page.
+    if (history.length === 1) {
+      history.replaceState(null, '', '/');
+      history.pushState(null, '', address);
+    } else history.replaceState(null, '', address);
+  } else if (location.hash !== address) history.pushState(null, '', address);
   await goOn(app, app.opened, takeMessage());
 }
 
@@ -172,7 +182,7 @@ async function openChosen(file: File) {
     .slice(0, 200)
     .text()
     .catch(() => null);
-  if (start === null) return app.home('The browser can’t read this file.');
+  if (start === null) return app.home('The player can’t read this file.');
   if (looksLikeProgress(start)) return bringProgress(file);
   await openWork({ blob: file }, file.name);
 }
@@ -358,6 +368,38 @@ async function limits(): Promise<string[]> {
   return all;
 }
 
+/** The app looks for newer versions of itself. That is the only thing it asks a computer elsewhere, so a person can turn it off. */
+function updates({ looks }: Desktop) {
+  const box = h('input', { type: 'checkbox', change: () => void looks(box.checked) });
+  void looks().then((answer) => (box.checked = answer));
+  return h(
+    'div',
+    null,
+    h('label', { class: 'check' }, box, 'Look for newer versions'),
+    h(
+      'p',
+      { class: 'small' },
+      'Once a day the app asks GitHub, where its code is, for the newest version. GitHub sees the internet address of this computer then, as every website does, and nothing about you or your files.'
+    )
+  );
+}
+
+/** Says that there is a newer version of the app, as soon as the app knows. */
+function newer({ newer }: Desktop) {
+  const place = h('p', { role: 'status' });
+  void newer().then(({ version, address }) => {
+    place.className = 'message';
+    if (address)
+      place.append(
+        `Version ${version} of the player is there. `,
+        h('a', { href: address }, 'Get it')
+      );
+    else
+      place.append(`Version ${version} of the player is ready. It begins when you open it again.`);
+  });
+  return place;
+}
+
 const about = () =>
   h(
     'details',
@@ -366,23 +408,41 @@ const about = () =>
     h(
       'p',
       null,
-      'The files that you open stay on this device, with your progress, and nobody learns which ones they are. There is no sign-in, and the player sets no cookies. After your first visit it also works without a network.'
+      `The files that you open stay on this device, with your progress, and nobody learns which ones they are. There is no sign-in, and the player sets no cookies. ${
+        desktop
+          ? 'It works without a network, and asks other computers only for newer versions of itself.'
+          : 'After your first visit it also works without a network.'
+      }`
+    ),
+    !desktop &&
+      h(
+        'p',
+        null,
+        'The player asks only the server that this page comes from: for the page itself and its updates, for the examples, and at the start and the end of each work for an answer that clears the browser. Like every website, that server sees the internet address of this device then. It never gets the name of a file of yours, or anything in it.'
+      ),
+    h(
+      'p',
+      null,
+      `A work runs at an address of its own. It can’t see your other works, their progress, this page or your files. ${
+        desktop
+          ? 'It can’t reach the internet either.'
+          : 'In Chrome and Edge from version 152 on it can’t reach the internet either. Firefox and Safari leave ways open that no player can close, so there a work could send something to another computer.'
+      }`
     ),
     h(
       'p',
       null,
-      'The player asks only the server that this page comes from: for the page itself and its updates, for the examples, and at the start and the end of each work for an answer that clears the browser. Like every website, that server sees the internet address of this device then. It never gets the name of a file of yours, or anything in it.'
+      desktop
+        ? 'Not tested yet: screen readers and real gamepads.'
+        : 'Tested on a computer in Chrome, Edge, Firefox and the engine of Safari, and with one screen reader: Orca in Chrome. Not tested yet: Safari itself, phones and tablets, other screen readers, and real gamepads.'
     ),
-    h(
-      'p',
-      null,
-      'A work runs at an address of its own. It can’t see your other works, their progress, this page or your files. In Chrome and Edge from version 152 on it can’t reach the internet either. Firefox and Safari leave ways open that no player can close, so there a work could send something to another computer.'
-    ),
-    h(
-      'p',
-      null,
-      'Tested on a computer in Chrome, Edge, Firefox and the engine of Safari, and with one screen reader: Orca in Chrome. Not tested yet: Safari itself, phones and tablets, other screen readers, and real gamepads.'
-    ),
+    desktop &&
+      h(
+        'p',
+        null,
+        `${desktop.isMac ? '⌘ with + or −' : 'Ctrl with + or −'} makes everything larger or smaller, the work too. If the work keeps these keys for itself, pause it first.`
+      ),
+    desktop && updates(desktop),
     h(
       'p',
       { class: 'small' },
@@ -393,6 +453,7 @@ const about = () =>
         'github.com/jagveerllc/ayr'
       )
     ),
+    desktop && button('Licenses of what is in it', desktop.licenses, 'quiet'),
     app.records &&
       app.shelves &&
       button('Remove everything from this device', () => forgetAll(app.records!, app.shelves!))
@@ -409,7 +470,7 @@ const more = () =>
     [
       ['Privacy Policy', hosts('privacy-policy')],
       ['Terms', hosts('terms-of-service')],
-      ['Licenses', '/licenses.txt'],
+      ['Licenses', desktop ? '' : '/licenses.txt'],
     ].map(
       ([name, address]) =>
         address && h('li', null, h('a', { href: address, target: '_blank', rel: 'noopener' }, name))
@@ -419,6 +480,7 @@ const more = () =>
 async function home(message?: string) {
   const { records, shelves } = app;
   app.opened = null;
+  const before = ++shown;
   const [works, progress, notes, examples] = await Promise.all([
     records?.works().catch(() => []) ?? [],
     shelves?.list().catch(() => []) ?? [],
@@ -427,6 +489,8 @@ async function home(message?: string) {
       .then((answer): Promise<Example[]> | [] => (answer.ok ? answer.json() : []))
       .catch((): Example[] => []),
   ]);
+  // A file was opened in the meantime.
+  if (shown !== before) return;
   works.sort((a, b) => (a.usedAt < b.usedAt ? 1 : -1));
   const kept = new Set(works.map(({ fingerprint }) => fingerprint));
   const others = progress.filter(({ fingerprint }) => !kept.has(fingerprint));
@@ -443,6 +507,7 @@ async function home(message?: string) {
         'A game, a story, a picture or music, in one file. It stays on this device.'
       ),
       message && h('p', { class: 'message', role: 'alert' }, message),
+      desktop && newer(desktop),
       h(
         'div',
         { class: 'row' },
@@ -569,6 +634,7 @@ async function begin() {
     else if (more) app.home('The player opens one file at a time. Drop only one.');
     else if (file) void openChosen(file);
   });
+  desktop?.onBack(() => history.back());
   await route();
   // A file that the system opened with the player.
   const { launchQueue } = window as unknown as {

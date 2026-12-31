@@ -78,7 +78,9 @@ function main() {
   const folders = existsSync(join(root, 'packages')) ? readdirSync(join(root, 'packages')) : [];
   const packages = inOrder(folders.map((folder) => json(`packages/${folder}/package.json`)));
   const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
-  const problems = versionProblems(version, packages, changelog, values.tag);
+  // The app isn't packed here: each system makes its own (tools/desktop.sh).
+  const all = [...packages, json('apps/desktop/package.json')];
+  const problems = versionProblems(version, all, changelog, values.tag);
   if (problems.length) throw new Error(problems.join('\n'));
 
   const artifacts = join(root, 'artifacts');

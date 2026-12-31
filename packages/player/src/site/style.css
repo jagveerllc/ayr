@@ -537,12 +537,20 @@ progress {
   gap: 0.5rem;
   pointer-events: none;
 }
-.said p {
+.said p,
+.way-out {
   margin: 0;
   padding: 0.6rem 1rem;
   border: 1px solid var(--line);
   border-radius: 99rem;
   background: var(--ground);
+}
+/* In the app, over a work in the full screen */
+.way-out {
+  inset: 1rem 0 auto;
+  margin-inline: auto;
+  color: inherit;
+  pointer-events: none;
 }
 
 /* Nobody drops a file with a finger. */

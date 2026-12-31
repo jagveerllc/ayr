@@ -8,13 +8,15 @@ import { servePlayer } from '../dist/serve.js';
 // With PLAYER, it is a player at another address, such as https://player.example/. ARGS are more for Chromium.
 const { CHROME, BROWSER = 'chromium', PLAYER, HTTPS_PROXY, ARGS = '' } = process.env;
 export { BROWSER };
+/** The app for the desktop, instead of a browser. */
+export const isDesktop = BROWSER === 'desktop';
 export const skip = CHROME || BROWSER !== 'chromium' ? false : 'CHROME is not set';
 
 /** Nobody has these addresses. The works of the test collection try to reach them. */
 const FAR = /ayr-tests\.example|192\.0\.2\.1/;
 
 /** Keeps what the work says at its end, which the page itself shows only of a preview. */
-const LISTEN = () => {
+export const LISTEN = () => {
   if (window !== top) return;
   window.finished = [];
   const Plain = MessageChannel;
@@ -44,9 +46,9 @@ const WITHOUT = [
   'PreconnectToSearch',
 ];
 
-export class Browser {
+class OfPlaywright {
   static async open({ log = false } = {}) {
-    const self = new Browser();
+    const self = new OfPlaywright();
     self.folder = await mkdtemp(join(tmpdir(), 'ayr-player-'));
     self.log = log && join(self.folder, 'net.json');
     self.server = PLAYER ? { address: PLAYER, close() {} } : await servePlayer();
@@ -68,6 +70,9 @@ export class Browser {
     });
     return self;
   }
+
+  /** A page outside of the player, for what a person saved. */
+  outside = (context) => context.newPage();
 
   /** The server goes and comes back at the same address. */
   async offline(run) {
@@ -145,6 +150,12 @@ export class Player {
     await this.page.locator(which).click();
   }
 
+  /** What the page gives the person as a file after this: its name and where it is. */
+  async saved(press) {
+    const [file] = await Promise.all([this.page.waitForEvent('download'), press()]);
+    return { name: file.suggestedFilename(), path: await file.path() };
+  }
+
   /** The page of the work. */
   get work() {
     return this.page.locator('.stage iframe').contentFrame();
@@ -175,3 +186,7 @@ export class Player {
     return found;
   }
 }
+
+export const Browser = isDesktop
+  ? (await import('../../../apps/desktop/tests/desktop.mjs')).desktopFor(Player, [LISTEN], FAR)
+  : OfPlaywright;

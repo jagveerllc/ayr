@@ -2,15 +2,19 @@
 
 The npm packages in `packages/` and the specification share one version. A published version never changes.
 
-1. On `main`: set the new version in `package.json`, in each `packages/*/package.json` and in the add-on for Godot
-   (`packages/godot/addons/ayrport/plugin.cfg`), and give it a section at the top of [CHANGELOG.md](../CHANGELOG.md). Wait for the
+1. On `main`: set the new version in `package.json`, in each `packages/*/package.json`, in `apps/desktop/package.json` and in the add-on for
+   Godot (`packages/godot/addons/ayrport/plugin.cfg`), and give it a section at the top of [CHANGELOG.md](../CHANGELOG.md). Wait for the
    green build.
 2. Create the tag `vX.Y.Z` on that commit. Tags can't be moved or deleted.
 3. The workflow [release](../.github/workflows/release.yml) runs every check again, packs the packages and writes
    `artifacts/manifest.json` with their hashes. Its second job waits for the approval of a maintainer in the environment `release`.
 4. After the approval it publishes exactly those files, with npm's provenance. No key is stored anywhere: npm accepts the workflow
    itself. The job can be run again: a package that is already there with the same content is left alone, and different content stops it.
-5. A last job puts the add-on for Godot, `ayrport-godot-X.Y.Z.zip`, on the page of the release on GitHub, because it isn't on npm.
+5. The next job makes the page of the release on GitHub, with the add-on for Godot, `ayrport-godot-X.Y.Z.zip`, because it isn't on npm.
+6. Beside that, macOS, Windows and Linux each build [the app for the desktop](../apps/desktop/README.md). For macOS and Windows, a job of its
+   own packs and signs it, after an approval in the environment `signing`. Then each system installs what came out and opens a file with it.
+   The last job puts the installers on the page and makes it the latest one. Until then, websites and the app itself go on with the
+   version before. Nothing of this holds up npm, and each job can be run again.
 
 A version like `1.0.0-rc.1` is published under npm's tag `next`, so nobody gets it without asking.
 
@@ -23,5 +27,29 @@ npm trust github <package> --repo jagveerllc/ayr --file release.yml --env releas
 ```
 
 npm forgets this again when the workflow hasn't published the package within two days, so do it shortly before the next version.
+
+## Signatures of the app
+
+macOS refuses an app without one at first, and Windows warns about it. Without them, only a version to try goes out, such as `1.0.0-rc.1`:
+the workflow stops at any other, and also when only a part of this is there. The environment `signing` has a required reviewer, takes only tags
+`v*`, and holds:
+
+| | Name | What it is |
+| --- | --- | --- |
+| Secret | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | A certificate of the kind "Developer ID Application" with its key, as a `.p12` file in Base64, and its password |
+| Secret | `APPLE_API_KEY` | The text of the `.p8` file of a key for the App Store Connect API, with which Apple checks each version |
+| Variable | `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | The two numbers beside that key |
+| Variable | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` | A registered app in Microsoft Entra that trusts the environment `signing` of this repository, and may sign with the profile below. It has no key |
+| Variable | `SIGNING_ACCOUNT`, `SIGNING_ENDPOINT`, `SIGNING_PROFILE` | The account for Azure Artifact Signing, the address of its region and the name of its certificate profile |
+| Variable | `SIGNER` | The whole subject of that certificate as Windows shows it: `CN=…, O=…, L=…, S=…, C=…`. The app takes a newer version only from the same one, so the workflow compares it with each signature |
+
+The jobs that sign build nothing and install only what packs the app. For Windows there is no key: all that runs in its job could sign, so
+[`signing.mjs`](../apps/desktop/signing.mjs) names one version of Microsoft's library with its hash. Move both together.
+
+An app looks at the signature of a newer version before it takes it. On a Windows without PowerShell it can't, and has only the hash in the
+list of the release. So whoever can write to the releases on GitHub can reach those computers.
+
+The app shows links to a Privacy Policy and to terms when the repository has the variables `PRIVACY_POLICY` and `TERMS_OF_SERVICE` with their
+addresses. They belong to the repository and not to an environment, because the job that builds the app has none.
 
 [Versions](../spec/versions.md) says what a new version of the format may change.

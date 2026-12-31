@@ -1,5 +1,6 @@
-// The one place on the page where people get the player as an app: on a phone, on its home screen. A page that runs as an app
-// already has none of it.
+// The one place on the page where people get the player as an app: on a phone, on its home screen, and on a computer as a file to
+// install. A page that runs as an app already has none of it.
+import { desktop, downloads, isApple } from './desktop.js';
 import { ask, button, h, icon } from './view.js';
 
 /** Chrome and others give a page their own question, once the person has been here for a while. */
@@ -11,14 +12,9 @@ interface Offer extends Event {
 const SAID = 'install';
 const says = () => localStorage.getItem(SAID);
 
-const { userAgent, maxTouchPoints } = navigator;
-// An iPad says that it is a Mac.
-const isApple =
-  /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-const isPhone = isApple || /Android/.test(userAgent);
+const isPhone = isApple || /Android/.test(navigator.userAgent);
 const isApp = () =>
-  // The desktop app shows this page too.
-  'ayrportDesktop' in window ||
+  Boolean(desktop) ||
   matchMedia('(display-mode: standalone)').matches ||
   (navigator as { standalone?: boolean }).standalone === true;
 
@@ -84,8 +80,41 @@ async function put() {
   );
 }
 
-/** For computers there is nothing yet. */
-const forComputers = (): HTMLElement | null => null;
+interface Way {
+  title: string;
+  text: string;
+  actions: Node[];
+  more?: Node;
+}
+
+const onPhones = (): Way => ({
+  title: 'Put the player on your home screen',
+  text: 'It opens like an app, also without a network. Works and progress that you keep in it are safer from being deleted.',
+  actions: [button('Add to home screen', put)],
+});
+
+function onComputers(): Way | null {
+  const files = downloads();
+  if (!files) return null;
+  // Whoever got it needs this no more, and finds it at the end.
+  const get = () => localStorage.setItem(SAID, 'later');
+  return {
+    title: 'Get the player as an app',
+    text: 'It opens .ayr files with a double click, and no work can reach the internet in it. What you keep in this browser stays here: progress comes with you as a file.',
+    actions: files.here.map(({ label, address }) =>
+      h('a', { class: 'button', href: address, click: get }, `Download for ${label}`)
+    ),
+    more: h(
+      'p',
+      { class: 'small' },
+      'Also for ',
+      files.others.flatMap(({ label, address }, n) => [
+        n ? ', ' : null,
+        h('a', { href: address, click: get }, label),
+      ])
+    ),
+  };
+}
 
 /**
  * What the page says about it, or `null`. It is `first` on the page until the person says “Not now”, and near the end from then
@@ -93,23 +122,20 @@ const forComputers = (): HTMLElement | null => null;
  */
 export function install(place: 'first' | 'last', again: () => void): HTMLElement | null {
   if (isApp()) return null;
-  if (!isPhone) return place === 'first' ? forComputers() : null;
   const said = says();
   if (said === 'done' || (place === 'last') !== (said === 'later')) return null;
+  const way = isPhone ? onPhones() : onComputers();
+  if (!way) return null;
   const picture = () => h('img', { src: '/icon.svg', alt: '', width: '48', height: '48' });
   const section = h(
     'section',
     { class: 'install', 'aria-labelledby': 'install' },
-    h('div', null, picture(), h('h2', { id: 'install' }, 'Put the player on your home screen')),
-    h(
-      'p',
-      null,
-      'It opens like an app, also without a network. Works and progress that you keep in it are safer from being deleted.'
-    ),
+    h('div', null, picture(), h('h2', { id: 'install' }, way.title)),
+    h('p', null, way.text),
     h(
       'div',
       { class: 'row' },
-      button('Add to home screen', put),
+      way.actions,
       place === 'first' &&
         button(
           'Not now',
@@ -119,7 +145,8 @@ export function install(place: 'first' | 'last', again: () => void): HTMLElement
           },
           'quiet'
         )
-    )
+    ),
+    way.more
   );
   installed.push(() => {
     // The button that had the focus is gone. A screen reader reads out what gets it next.

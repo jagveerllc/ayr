@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { BROWSER, Browser, skip } from './player.mjs';
+import { BROWSER, Browser, isDesktop, skip } from './player.mjs';
 
 const collection = new URL('../../../tests/', import.meta.url);
 const { tests } = JSON.parse(await readFile(new URL('players.json', collection), 'utf8'));
@@ -22,7 +22,9 @@ const ALONE = ['features'];
 for (const alone of [false, true])
   describe(`the tests for players, in ${BROWSER}`, { concurrency: alone ? 1 : 4, skip }, () => {
     let browser;
-    before(async () => (browser = await Browser.open({ log: BROWSER === 'chromium' })));
+    before(
+      async () => (browser = await Browser.open({ log: BROWSER === 'chromium' || isDesktop }))
+    );
     after(async () => {
       const reached = await browser?.close();
       assert.deepEqual(reached, [], 'a work reached another computer');

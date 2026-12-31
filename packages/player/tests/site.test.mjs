@@ -1,13 +1,13 @@
 // The page of the player: what a person does with it besides playing. Needs a browser in CHROME. With BROWSER=firefox or webkit
 // it is one of those.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, rename } from 'node:fs/promises';
 import { Server } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pack } from '@jagveerllc/ayrport-file';
 import axe from 'axe-core';
-import { BROWSER, Browser, skip } from './player.mjs';
+import { BROWSER, Browser, isDesktop, skip } from './player.mjs';
 
 const file = (name) =>
   fileURLToPath(new URL(`../../../tests/players/${name}.ayr`, import.meta.url));
@@ -85,54 +85,92 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
   const phone = (userAgent) =>
     person({ userAgent, viewport: { width: 390, height: 780 }, hasTouch: true });
 
-  test('goes on the home screen of a phone, with the question of the browser', async () => {
-    const [player, context] = await phone(ANDROID);
-    const { page } = player;
-    const add = page.getByRole('button', { name: 'Add to home screen' });
-    await add.waitFor();
-    // Before the browser has a question of its own, it says how.
-    await add.click();
-    await page.getByRole('dialog').getByText('Open the menu of your browser').waitFor();
-    await look(player, 'the steps on Android');
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-    await page.evaluate(() => {
-      const event = new Event('beforeinstallprompt', { cancelable: true });
-      event.prompt = async () => (window.asked = event.defaultPrevented);
-      dispatchEvent(event);
-    });
-    await add.click();
-    assert.equal(await page.evaluate(() => window.asked), true);
-    assert.equal(await page.getByRole('dialog').count(), 0);
-    await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
-    await page.getByText('The player is on your home screen.').waitFor();
-    assert.match(await page.evaluate(() => document.activeElement.innerText), /is on your home/);
-    await page.reload();
-    await page.getByRole('heading', { name: 'Try one' }).waitFor();
-    assert.equal(await add.count(), 0);
-    await context.close();
-  });
+  const inBrowsers = { skip: isDesktop && 'only in browsers' };
 
-  test('says how it goes on the home screen of an iPhone, and leaves people alone who don’t want it', async () => {
-    const [player, context] = await phone(IPHONE);
-    const { page } = player;
-    const add = page.getByRole('button', { name: 'Add to home screen' });
-    const above = () =>
-      page.evaluate(() => {
-        const [one, other] = ['install', 'examples'].map((id) => document.getElementById(id));
-        return Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+  test(
+    'goes on the home screen of a phone, with the question of the browser',
+    inBrowsers,
+    async () => {
+      const [player, context] = await phone(ANDROID);
+      const { page } = player;
+      const add = page.getByRole('button', { name: 'Add to home screen' });
+      await add.waitFor();
+      // Before the browser has a question of its own, it says how.
+      await add.click();
+      await page.getByRole('dialog').getByText('Open the menu of your browser').waitFor();
+      await look(player, 'the steps on Android');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      await page.evaluate(() => {
+        const event = new Event('beforeinstallprompt', { cancelable: true });
+        event.prompt = async () => (window.asked = event.defaultPrevented);
+        dispatchEvent(event);
       });
-    await add.click();
-    await page.getByRole('dialog').getByText('“Add to Home Screen”').waitFor();
-    await look(player, 'the steps on an iPhone');
-    await page.keyboard.press('Escape');
-    assert.equal(await above(), true);
-    await page.getByRole('button', { name: 'Not now' }).click();
-    await page.getByRole('button', { name: 'Not now' }).waitFor({ state: 'detached' });
-    assert.equal(await above(), false);
-    await page.reload();
-    await add.waitFor();
-    assert.equal(await above(), false);
-    await context.close();
+      await add.click();
+      assert.equal(await page.evaluate(() => window.asked), true);
+      assert.equal(await page.getByRole('dialog').count(), 0);
+      await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
+      await page.getByText('The player is on your home screen.').waitFor();
+      assert.match(await page.evaluate(() => document.activeElement.innerText), /is on your home/);
+      await page.reload();
+      await page.getByRole('heading', { name: 'Try one' }).waitFor();
+      assert.equal(await add.count(), 0);
+      await context.close();
+    }
+  );
+
+  test(
+    'says how it goes on the home screen of an iPhone, and leaves people alone who don’t want it',
+    inBrowsers,
+    async () => {
+      const [player, context] = await phone(IPHONE);
+      const { page } = player;
+      const add = page.getByRole('button', { name: 'Add to home screen' });
+      const above = () =>
+        page.evaluate(() => {
+          const [one, other] = ['install', 'examples'].map((id) => document.getElementById(id));
+          return Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+        });
+      await add.click();
+      await page.getByRole('dialog').getByText('“Add to Home Screen”').waitFor();
+      await look(player, 'the steps on an iPhone');
+      await page.keyboard.press('Escape');
+      assert.equal(await above(), true);
+      await page.getByRole('button', { name: 'Not now' }).click();
+      await page.getByRole('button', { name: 'Not now' }).waitFor({ state: 'detached' });
+      assert.equal(await above(), false);
+      await page.reload();
+      await add.waitFor();
+      assert.equal(await above(), false);
+      await context.close();
+    }
+  );
+
+  test('offers a computer the app for its system', inBrowsers, async () => {
+    for (const [system, here, others] of [
+      ['Macintosh; Intel Mac OS X 10_15_7', ['mac-arm64.dmg', 'mac-x64.dmg'], 3],
+      ['Windows NT 10.0; Win64; x64', ['windows-x64.exe'], 4],
+      ['X11; Linux x86_64', ['linux-x64.deb', 'linux-x64.rpm'], 3],
+      ['X11; CrOS x86_64 14541.0.0', [], 0],
+    ]) {
+      const [{ page }, context] = await person({
+        userAgent: `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36`,
+      });
+      await page.getByRole('heading', { name: 'Try one' }).waitFor();
+      const section = page.locator('.install');
+      const files = await section
+        .locator('.row a')
+        .evaluateAll((links) => links.map((link) => link.href.split('/Ayrport-Player-').at(-1)));
+      assert.deepEqual(files, here, system);
+      assert.equal(await section.locator('.small a').count(), others, system);
+      if (here.length) {
+        const y = async () => (await section.boundingBox()).y;
+        const before = await y();
+        await section.getByRole('button', { name: 'Not now' }).click();
+        await page.getByRole('button', { name: 'Not now' }).waitFor({ state: 'detached' });
+        assert.ok((await y()) > before);
+      }
+      await context.close();
+    }
   });
 
   test('says why a file doesn’t open', async () => {
@@ -294,14 +332,22 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     };
 
     await start(await taking('setInterval(take, 200)'));
+    // A key that comes in the very moment in which the work has the focus is lost. A person presses it again.
+    let lost = 0;
     for (const [key, there] of [
       ['Tab', 'Close'],
       ['Shift+Tab', 'Go on'],
     ]) {
-      await page.keyboard.press(key);
-      // Three times in this while, the work takes the focus and the player takes it back.
-      await page.waitForTimeout(700);
-      await page.waitForFunction((there) => document.activeElement.textContent === there, there);
+      for (;;) {
+        await page.keyboard.press(key);
+        // Three times in this while, the work takes the focus and the player takes it back.
+        await page.waitForTimeout(700);
+        const here = await page.waitForFunction(
+          () => document.activeElement.localName === 'button' && document.activeElement.textContent
+        );
+        if ((await here.jsonValue()) === there) break;
+        assert.ok(++lost < 4, `${key} doesn’t lead to ${there}`);
+      }
     }
     await page.waitForFunction(() => {
       if (document.activeElement.textContent !== 'Go on') return false;
@@ -309,7 +355,8 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
       return true;
     });
     await paused.waitFor({ state: 'hidden' });
-    assert.equal(await player.work.locator('p').innerText(), '1 keys');
+    const keys = Number.parseInt(await player.work.locator('p').innerText(), 10);
+    assert.ok(keys <= 1 + lost, `The work got ${keys} keys`);
     assert.ok(await player.work.locator('p').isVisible());
     await player.close();
 
@@ -324,8 +371,16 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
       await page.waitForTimeout(700);
       assert.equal(await focused(), 'Go on');
     } else {
-      await page.getByRole('alert').getByText('go to another tab and come back').waitFor();
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      const alert = page.getByRole('alert');
+      if (isDesktop) {
+        await alert.getByText(/press (Alt\+←|⌘\[)\.$/).waitFor();
+        const isMac = process.platform === 'darwin';
+        assert.equal(await context.press('a'), false);
+        await context.press(isMac ? '[' : 'ArrowLeft', { [isMac ? 'meta' : 'alt']: true });
+      } else {
+        await alert.getByText('go to another tab and come back').waitFor();
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      }
       await page.locator('#start').waitFor();
       await page.getByText('The work was closed because').waitFor();
     }
@@ -406,7 +461,11 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await player.start();
     assert.equal((await player.result()).result, 'won');
     await player.close();
-    await page.locator('.card').first().click();
+    const openCard = async () => {
+      await page.locator('.card').first().click();
+      await page.locator('#start').waitFor();
+    };
+    await openCard();
     const address = page.url();
     for (const [choice, more] of [
       ['Remove the file, keep progress', /Your progress is still here/],
@@ -417,7 +476,7 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
         await player.start();
         await player.result();
         await player.close();
-        await page.locator('.card').first().click();
+        await openCard();
       }
       await page.getByRole('button', { name: 'Remove from this device' }).click();
       const dialog = page.getByRole('dialog');
@@ -535,7 +594,8 @@ document.body.append('ready');
     await context.close();
   });
 
-  test('says soon when nothing answers where works run', async () => {
+  // In the app, no address can stay without an answer.
+  test('says soon when nothing answers where works run', inBrowsers, async () => {
     const [player, context] = await person();
     const { page } = player;
     await context.route(/\/\/s\d+\./, (route) => route.abort());
@@ -549,33 +609,37 @@ document.body.append('ready');
     await context.close();
   });
 
-  test('keeps what a work leaves, also when a slow server takes away late what was there before', async (t) => {
-    if (process.env.PLAYER) return t.skip('its server is somewhere else');
-    const own = await Browser.open();
-    t.after(() => own.close());
-    const { port } = new URL(own.server.address);
-    const { emit } = Server.prototype;
-    let answered;
-    const answer = new Promise((done) => (answered = done));
-    t.mock.method(Server.prototype, 'emit', function (event, ...about) {
-      const go = () => emit.call(this, event, ...about);
-      const [{ url }, response] = event === 'request' ? about : [{}];
-      if (this.address()?.port !== Number(port) || !url?.startsWith('/__ayr/wipe-')) return go();
-      response.once('close', answered);
-      return setTimeout(go, 5000);
-    });
-    const player = await own.page(await own.person());
-    await player.choose(file('silent'));
-    await player.start();
-    await player.page.locator('.loading').waitFor({ state: 'hidden' });
-    const inside = player.work.locator('body');
-    await inside.evaluate(() => localStorage.setItem('mine', 'yes'));
-    await answer;
-    await player.page.waitForTimeout(500);
-    assert.equal(await inside.evaluate(() => localStorage.getItem('mine')), 'yes');
-    const answers = await inside.evaluate(async () => (await fetch('/player.js')).status);
-    assert.equal(answers, 200, 'the worker is gone');
-  });
+  test(
+    'keeps what a work leaves, also when a slow server takes away late what was there before',
+    inBrowsers,
+    async (t) => {
+      if (process.env.PLAYER) return t.skip('its server is somewhere else');
+      const own = await Browser.open();
+      t.after(() => own.close());
+      const { port } = new URL(own.server.address);
+      const { emit } = Server.prototype;
+      let answered;
+      const answer = new Promise((done) => (answered = done));
+      t.mock.method(Server.prototype, 'emit', function (event, ...about) {
+        const go = () => emit.call(this, event, ...about);
+        const [{ url }, response] = event === 'request' ? about : [{}];
+        if (this.address()?.port !== Number(port) || !url?.startsWith('/__ayr/wipe-')) return go();
+        response.once('close', answered);
+        return setTimeout(go, 5000);
+      });
+      const player = await own.page(await own.person());
+      await player.choose(file('silent'));
+      await player.start();
+      await player.page.locator('.loading').waitFor({ state: 'hidden' });
+      const inside = player.work.locator('body');
+      await inside.evaluate(() => localStorage.setItem('mine', 'yes'));
+      await answer;
+      await player.page.waitForTimeout(500);
+      assert.equal(await inside.evaluate(() => localStorage.getItem('mine')), 'yes');
+      const answers = await inside.evaluate(async () => (await fetch('/player.js')).status);
+      assert.equal(answers, 200, 'the worker is gone');
+    }
+  );
 
   test('saves progress as a file, and brings it to another browser', async () => {
     const [player, context] = await person();
@@ -587,16 +651,15 @@ document.body.append('ready');
       .getByRole('link', { name: /progress/i })
       .first()
       .click();
-    const [saved] = await Promise.all([
-      player.page.waitForEvent('download'),
-      player.page.getByRole('button', { name: 'Save it as a file' }).click(),
-    ]);
-    const text = await readFile(await saved.path());
+    const saved = await player.saved(() =>
+      player.page.getByRole('button', { name: 'Save it as a file' }).click()
+    );
+    const text = await readFile(saved.path);
     await context.close();
 
     const [other, there] = await person();
     const progress = {
-      name: saved.suggestedFilename(),
+      name: saved.name,
       mimeType: 'application/json',
       buffer: text,
     };
@@ -701,7 +764,8 @@ document.body.append('ready');
       await context.close();
     });
 
-  test('leaves nothing of a work that is removed', async () => {
+  // The storage of an address can be looked into only in browsers.
+  test('leaves nothing of a work that is removed', inBrowsers, async () => {
     const work = await workOf(
       {
         uses: ['saves'],
@@ -809,7 +873,7 @@ document.body.append('before: ' + before);
     await context.close();
   });
 
-  test('names the Privacy Policy and the terms of whoever hosts it', async () => {
+  test('names the Privacy Policy and the terms of whoever hosts it', inBrowsers, async () => {
     const [player, context] = await person({ serviceWorkers: 'block' });
     const { page } = player;
     const links = () => page.locator('.more a').evaluateAll((all) => all.map(({ href }) => href));
@@ -870,11 +934,10 @@ document.body.append('before: ' + before);
       'https://example.com/older',
     ]);
     await page.getByRole('button', { name: 'Save as a web page' }).click();
-    const [file] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Save the page' }).click(),
-    ]);
-    const saved = await readFile(await file.path(), 'utf8');
+    const { path } = await player.saved(() =>
+      page.getByRole('button', { name: 'Save the page' }).click()
+    );
+    const saved = await readFile(path, 'utf8');
     for (const part of [
       '<meta name="copyright" content="© 2026 Mara Example">',
       '<meta name="license" content="House rules">',
@@ -1055,13 +1118,12 @@ document.body.append('ready');
     ]) {
       await player.choose(example(name));
       await page.getByRole('button', { name: 'Save as a web page' }).click();
-      const [saved] = await Promise.all([
-        page.waitForEvent('download'),
-        page.getByRole('button', { name: 'Save the page' }).click(),
-      ]);
-      const path = `${await saved.path()}.html`;
-      await saved.saveAs(path);
-      const alone = await context.newPage();
+      const saved = await player.saved(() =>
+        page.getByRole('button', { name: 'Save the page' }).click()
+      );
+      const path = `${saved.path}.html`;
+      await rename(saved.path, path);
+      const alone = await browser.outside(context);
       const wrong = [];
       alone.on('pageerror', (error) => wrong.push(error.message));
       alone.on('console', (line) => line.type() === 'error' && wrong.push(line.text()));

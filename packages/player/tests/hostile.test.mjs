@@ -41,6 +41,17 @@ const WORKS = {
       opening.onsuccess = opening.onerror = done;
     });
     sign('done');`,
+  // Leaves a key that a storage seems to have itself, and files in the older ways that only Chrome has.
+  storage: `
+    const open = (kind) => new Promise((done, fail) => webkitRequestFileSystem(kind, 9999, ({ root }) => done(root), fail));
+    const found = [localStorage, sessionStorage].map((all) => all.getItem('length'));
+    for (const kind of 'webkitRequestFileSystem' in window ? [0, 1] : [])
+      found.push(...(await new Promise(async (done) => (await open(kind)).createReader().readEntries((all) => done(all.map(({ name }) => name))))));
+    sign('found: ' + found.filter(Boolean).join());
+    for (const all of [localStorage, sessionStorage]) all.setItem('length', document.title);
+    for (const kind of 'webkitRequestFileSystem' in window ? [0, 1] : [])
+      await new Promise(async (done, fail) => (await open(kind)).getDirectory('folder', { create: true }, (folder) => folder.getFile('file', { create: true }, done, fail), fail));
+    sign('done');`,
   // Takes the address of the player's first page, to get the line to the reader and answer in its place.
   keeper: `
     history.pushState(null, '', '/__ayr/keeper.html');
@@ -103,13 +114,16 @@ const made = async (name, id = name) => {
   return { name: `${name}.ayr`, mimeType: '', buffer: Buffer.concat(parts) };
 };
 
+/** One that hangs says so, and the others go on. */
+const timeout = 120_000;
+
 describe(`works against the player, in ${BROWSER}`, { concurrency: 4, skip }, () => {
   let browser;
   before(async () => (browser = await Browser.open()));
   after(() => browser?.close());
 
   for (const name of Object.keys(WORKS))
-    test(name, async () => {
+    test(name, { timeout }, async () => {
       const context = await browser.person();
       const player = await browser.page(context);
       const { page } = player;
@@ -134,7 +148,9 @@ describe(`works against the player, in ${BROWSER}`, { concurrency: 4, skip }, ()
             .flatMap((frame) => frame.url().match(/\/\/(s\d+)\./)?.[1] ?? []);
           assert.equal(new Set(slots).size, 1, slots.join());
         } else await player.work.getByText('done').waitFor();
-        if (name === 'cookies' && secure) assert.ok((await context.cookies()).length > 50);
+        // In the app for the desktop, no two addresses belong to the same domain.
+        if (name === 'cookies' && secure)
+          assert.equal((await context.cookies()).length > 50, BROWSER !== 'desktop');
         await player.close();
         assert.ok(await page.getByRole('heading', { name: 'Open an .ayr file' }).count());
       }
@@ -153,32 +169,38 @@ describe(`works against the player, in ${BROWSER}`, { concurrency: 4, skip }, ()
       await context.close();
     });
 
-  for (const name of ['registration', 'database'])
-    test(`leaves nothing of a ${name} for the next work at the same address`, async () => {
-      const context = await browser.person();
-      const player = await browser.page(context);
-      const { page } = player;
-      // As if works ran at all the other addresses.
-      const only = (n) =>
-        page.evaluate(async (n) => {
-          for (let other = 0; other < 16; other++)
-            if (other !== n)
-              await new Promise((got) => {
-                navigator.locks.request(`slot/${other}`, () => (got(), new Promise(() => {})));
-              });
-          // The page brings its worker to one address after the other.
-          await navigator.locks.request(`slot/${n}`, () => {});
-        }, n);
-      for (const id of ['first', 'second', 'third']) {
-        await player.choose(await made(name, id));
-        await only(3);
-        await player.start();
-        await player.work.getByText('done').waitFor();
-        const text = await player.work.locator('body').innerText();
-        assert.match(text, name === 'database' ? /^found: 0$/m : /^found: *$/m, id);
-        await player.close();
+  for (const name of ['registration', 'database', 'storage'])
+    test(
+      `leaves nothing of a ${name} for the next work at the same address`,
+      { timeout },
+      async () => {
+        const context = await browser.person();
+        const player = await browser.page(context);
+        const { page } = player;
+        // As without a network, where the player has to find everything itself.
+        if (name === 'storage') await context.route(/\/__ayr\/wipe-/, (route) => route.abort());
+        // As if works ran at all the other addresses.
+        const only = (n) =>
+          page.evaluate(async (n) => {
+            for (let other = 0; other < 16; other++)
+              if (other !== n)
+                await new Promise((got) => {
+                  navigator.locks.request(`slot/${other}`, () => (got(), new Promise(() => {})));
+                });
+            // The page brings its worker to one address after the other.
+            await navigator.locks.request(`slot/${n}`, () => {});
+          }, n);
+        for (const id of ['first', 'second', 'third']) {
+          await player.choose(await made(name, id));
+          await only(3);
+          await player.start();
+          await player.work.getByText('done').waitFor();
+          const text = await player.work.locator('body').innerText();
+          assert.match(text, name === 'database' ? /^found: 0$/m : /^found: *$/m, id);
+          await player.close();
+        }
+        assert.deepEqual(player.errors, []);
+        await context.close();
       }
-      assert.deepEqual(player.errors, []);
-      await context.close();
-    });
+    );
 });
