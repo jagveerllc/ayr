@@ -11,6 +11,7 @@ music in one file.
 | [`ayrport check`](#check) | says what is wrong with a file or a folder, and what could be better |
 | [`ayrport play`](#play) | opens a file in the player, in your browser |
 | [`ayrport test`](#test) | plays a work on a computer's screen and on a phone's, and says what goes wrong |
+| [`ayrport publish`](#publish) | sends files to an Ayrport, and makes them the versions that people get |
 
 It needs Node 22.22.3+ or 24.15+. The format is still a draft, so ask npm for `next`:
 
@@ -20,7 +21,7 @@ ayrport --help
 ```
 
 `ayrport <command> --help` lists the options. Each command ends with 0 when all is well, with 1 when a work has a problem and with 2
-when it can't run, and prints JSON with `--json`. Nothing is sent anywhere.
+when it can't run, and prints JSON with `--json`. Only `publish` sends anything anywhere.
 
 ## Your first file
 
@@ -168,6 +169,35 @@ before. It keeps files and progress in your browser, for its address `http://pla
 address, and nothing from before. `--no-open` only prints the address.
 
 Chrome, Edge and Firefox find addresses that end in `.localhost` by themselves. Safari may not, so use one of the others there.
+
+## Publish
+
+`ayrport publish` sends an `.ayr` file to an Ayrport, a place where people find and play works, and makes it the version that they get.
+
+```sh
+export AYRPORT_URL=https://ayrport.example.org
+export AYRPORT_API_KEY=…
+ayrport publish moon.ayr --to public
+```
+
+```text
+ok   Moon 1.0.0 (moon.ayr): https://ayrport.example.org/artifacts/3f0e…
+```
+
+The key is an API key that you make in the settings there. It says who you are and which workspace the work goes to. Give it the permissions to read,
+to write and to publish. The command takes it only from the variable, so it isn't in the list of commands that you typed, and sends it only to that
+address. In a pipeline, keep it as a secret.
+
+It checks the file first, as `ayrport check` does, and sends nothing when something is wrong. Then it waits until the server has checked it too.
+
+- **Which work it is** says the `id` in the file. The first file with an `id` makes a new title, and every later one is a version of it.
+- **Who can open it.** A new title is private until you say for whom it is: `--to public`, `--to unlisted` for everybody who has the link, or `--to team`.
+  You can also do that in Studio, where the price and the labels are. For a title that people can open already, leave `--to` away.
+- **`--draft`** only sends the file, so you can try it there first. People go on getting the version that they have.
+- **An older version** than the one that people have stops the command. `--replace` goes back to it.
+
+The same file can be sent again, for example after the connection broke: it stays one version. A file over 8 MiB goes in parts, and only a part that got
+lost is sent again. A server that is busy says when to come back, and the command waits, for one file up to 15 minutes or what `--timeout` says.
 
 ## Test
 

@@ -1,7 +1,7 @@
 {
   "name": "ayrport",
   "version": "0.9.0-rc.1",
-  "description": "The command for .ayr files of the Ayrport format: it starts works from templates, checks, packs and plays them.",
+  "description": "The command for .ayr files of the Ayrport format: it starts works from templates, and checks, packs, plays and publishes them.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
