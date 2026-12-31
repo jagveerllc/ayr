@@ -50,17 +50,13 @@ Bit 11 MUST be set when the name has a character outside ASCII.
 The bits 1 and 2 say how hard a tool tried to compress. They change nothing.
 
 **ZIP-8** (file) The local header and the central directory MUST agree on an entry's name, flags, method, CRC-32,
-compressed size and size. Where a value is in a ZIP64 field, that value counts.
+compressed size and size. Both sizes of a stored entry MUST be equal.
 
-**ZIP-9** (file) Entries MUST NOT have extra fields, except the ZIP64 field (0x0001). It MUST be there, with what
-APPNOTE 4.5.3 says, when a size or an offset is 0xFFFFFFFF or more. The ZIP64 end records MUST be there when that is so
-for the central directory, or when there are 65,535 entries or more. Otherwise they MUST NOT be there.
-
-A classic field that is too small for its value has its largest value. In the classic end record the other fields can
-have it too when there are ZIP64 end records. All of this matters only for files far above the [limits](#limits).
+**ZIP-9** (file) Entries MUST NOT have extra fields. The file MUST NOT have ZIP64 records, and is therefore smaller than
+4 GiB and has fewer than 65,535 entries.
 
 **ZIP-10** (file) The Deflate data of an entry MUST end with the last byte of its compressed size and give exactly its
-size in bytes with its CRC-32. For a stored entry both sizes are equal.
+size in bytes. The CRC-32 of an entry MUST be that of its content.
 
 Readers ignore the time, the version numbers and the remaining attributes of an entry.
 
