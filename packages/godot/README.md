@@ -88,6 +88,16 @@ from the Project Settings when the list doesn't have them, and adds the files, t
 Files that the list names, such as the cover, are in the project under the same name. The empty file `.gdignore` in the folder `about`
 tells Godot that nothing there is a part of the game. A cover has 1,200 pixels or more on its longer side.
 
+To say more about a file, add it to `files` with its `path`. The export adds the rest. What an AI model made says so there:
+
+```json
+{
+  "files": [
+    { "path": "about/cover.png", "digitalSourceType": "trainedAlgorithmicMedia" }
+  ]
+}
+```
+
 ## Talk to the player
 
 The add-on adds an autoload, `Ayrport`. All of it also works in the editor and in other exports, where no player answers.

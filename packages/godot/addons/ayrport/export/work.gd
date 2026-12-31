@@ -95,7 +95,13 @@ func complete() -> void:
 	if not contents.has("id"):
 		# Short, because the window for the export shows one line.
 		errors.append('ayr.json has no ID. Add this one, and never change it: "id": "%s"' % _new_id())
+	# What the project says about some of its files is checked with all of them, in list_files().
+	var files: Variant = contents.get("files", [])
+	if files is not Array or not files.all(func(file: Variant) -> bool: return file is Dictionary and file.get("path") is String):
+		errors.append('In ayr.json: "files" has to be a list of objects, each with a "path".')
+	contents.erase("files")
 	check_form()
+	contents.files = files
 
 
 ## The files of the project that the list names, such as the cover and the text of a license.

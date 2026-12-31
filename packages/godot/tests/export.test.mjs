@@ -55,6 +55,15 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
 
   test('makes a file that keeps every rule', async () => {
     assert.deepEqual(await checked(file()), []);
+    // What the project says about a file stays, and the export adds the rest.
+    const work = await openWork(file());
+    const cover = work.contents.files.find(({ path }) => path === 'about/cover.png');
+    await work.close();
+    assert.partialDeepStrictEqual(cover, {
+      type: 'image/png',
+      description: 'A square, drawn by a program',
+      digitalSourceType: 'digitalCreation',
+    });
     // The same project gives the same file.
     const { ok, said } = await exportGame(game, join(folder, 'again.ayr'));
     assert.ok(ok, said);
@@ -93,7 +102,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
   });
 
   test('says what is wrong with a contents list', async () => {
-    const [form, json, id, cover, small, name] = await Promise.all([
+    const [form, json, id, cover, small, name, names, member] = await Promise.all([
       refused(
         'form',
         list((one) => {
@@ -112,6 +121,14 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         'name',
         list((one) => (one.license.file = '../license.txt'))
       ),
+      refused(
+        'names',
+        list((one) => (one.files = ['about/cover.png']))
+      ),
+      refused(
+        'member',
+        list((one) => (one.files[0].descripton = 'A square'))
+      ),
     ]);
     assert.match(form, /In ayr\.json: "previews\[0\]\.seconds" has to be a whole number/);
     assert.match(form, /"categories" has "musik", .* Did you mean "music"\?/);
@@ -121,6 +138,8 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     assert.match(cover, /"about\/cover\.png", and the project doesn't have it/);
     assert.match(small, /cover about\/cover\.png has to be a PNG, JPEG or WebP picture/);
     assert.match(name, /"\.\.\/license\.txt"/);
+    assert.match(names, /"files" has to be a list of objects, each with a "path"/);
+    assert.match(member, /descripton" isn't a member .* Did you mean "description"/);
   });
 
   test("refuses a game with a script that can't run", async () => {

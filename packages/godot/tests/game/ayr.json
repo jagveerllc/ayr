@@ -27,5 +27,12 @@
   "achievements": [
     { "id": "first", "title": "First", "description": "The first one", "hidden": false }
   ],
-  "uses": ["person"]
+  "uses": ["person"],
+  "files": [
+    {
+      "path": "about/cover.png",
+      "description": "A square, drawn by a program",
+      "digitalSourceType": "digitalCreation"
+    }
+  ]
 }
