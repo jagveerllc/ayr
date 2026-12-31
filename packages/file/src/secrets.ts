@@ -1,5 +1,6 @@
 // What nobody wants to give away with a file (SEC-23): passwords, keys, settings and source maps. It finds what looks like one,
-// in the files that play and in the source, and can miss others.
+// in the files that play and in the source, and can miss others. All that it knows is in the two tables, so that another
+// program can take them from here. No form needs more than named groups, `(?=`, `(?!` and `(?<!` with one character.
 import { PIECE } from './bytes.js';
 import { Sha256 } from './sha256.js';
 
@@ -10,50 +11,206 @@ export interface Finding {
   allow: string;
 }
 
-/** Files that say by their name what they are. A permission is for their content, and for a source map only for its name. */
-const NAMES: [kind: string, name: RegExp, sentence: string][] = [
-  [
-    'settings',
-    /^\.env(?!\.(example|sample|template)$)(\..*)?$/i,
-    'Settings like these often have passwords in them.',
-  ],
-  [
-    'key-file',
-    /^(id_(rsa|dsa|ecdsa|ed25519)|.*\.(p12|pfx|jks|keystore|ppk|kdbx))$/i,
-    'A file with this name usually has a private key or passwords in it.',
-  ],
-  [
-    'login-file',
-    /^(\.npmrc|\.pypirc|[._]netrc|\.git-credentials|\.htpasswd|export_credentials\.cfg)$/i,
-    'A file with this name usually has a password or a key in it.',
-  ],
-  ['source-map', /\.map$/i, 'A source map can have the whole source in it.'],
+export interface Name {
+  kind: string;
+  name: RegExp;
+  sentence: string;
+  /** The permission is for the name of the file, because the content changes with every build. Otherwise it is for the content. */
+  byName?: true;
+}
+
+/** Files that say by their name what they are. */
+export const NAMES: readonly Name[] = [
+  {
+    kind: 'settings',
+    name: /^\.env(?!\.(example|sample|template)$)(\..*)?$/i,
+    sentence: 'Settings like these often have passwords in them.',
+  },
+  {
+    kind: 'key-file',
+    name: /^(id_(rsa|dsa|ecdsa|ed25519)|.*\.(p12|pfx|jks|keystore|ppk|kdbx))$/i,
+    sentence: 'A file with this name usually has a private key or passwords in it.',
+  },
+  {
+    kind: 'login-file',
+    name: /^(\.npmrc|\.pypirc|[._]netrc|\.git-credentials|\.htpasswd|export_credentials\.cfg)$/i,
+    sentence: 'A file with this name usually has a password or a key in it.',
+  },
+  {
+    kind: 'source-map',
+    name: /\.map$/i,
+    sentence: 'A source map can have the whole source in it.',
+    byName: true,
+  },
 ];
 
-const PRIVATE_KEY = 'private-key';
-/** Keys that show by their form what they are. Each is taken to its end, because some begin with the number of an account. */
-const KEYS: [kind: string, form: RegExp, what: string][] = [
-  [PRIVATE_KEY, /-----BEGIN (?:[A-Z]+ ){0,2}PRIVATE KEY(?: BLOCK)?-----/g, 'a private key'],
-  ['aws-key', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, 'a key of Amazon Web Services'],
-  ['google-key', /\bAIza[\w-]{35}/g, 'a key of Google'],
-  [
-    'github-token',
-    /\b(?:gh[oprsu]_[A-Za-z0-9]{36,250}|github_pat_\w{60,250})/g,
-    'a token of GitHub',
-  ],
-  ['gitlab-token', /\bglpat-[\w-]{20,250}/g, 'a token of GitLab'],
-  ['npm-token', /\bnpm_[A-Za-z0-9]{36}/g, 'a token of npm'],
-  ['slack-token', /\bxox[abeoprs]-[\w-]{20,250}/g, 'a token of Slack'],
-  ['stripe-key', /\b[rs]k_live_[A-Za-z0-9]{16,250}/g, 'a key of Stripe'],
-  ['ai-key', /\bsk-(?:ant-|proj-)?[\w-]{32,250}/g, 'a key of an AI service'],
-];
+export interface Form {
+  kind: string;
+  /** The group `value` is what the permission is for, or everything when there is none. */
+  form: RegExp;
+  /** `{name}` is what the group `name` found. */
+  what: string;
+  /** Only files with such a name are searched for it. */
+  files?: RegExp;
+  byName?: true;
+}
 
-/** A text in quotes behind a name such as `apiKey` or `password`. */
-const NAMED =
-  /(?<name>api[_-]?key|access[_-]?key|private[_-]?key|secret(?:[_-]?key)?|auth[_-]?token|access[_-]?token|bearer|passwd|password)["']?\s*[:=]\s*(?<quote>["'`])(?<value>[^"'`\s]{8,200})\k<quote>/gi;
+/** Characters with a digit and a letter among them, as real keys have. A word in a story isn't one. */
+const mixed = (characters: string, least: number, most = 200) =>
+  `(?=${characters}{0,${most}}\\d)(?=${characters}{0,${most}}[a-z])(?<value>${characters}{${least},${most}})`;
+const KEY =
+  '(?<name>api[_-]?(?:key|token)|access[_-]?key|private[_-]?key|(?:encryption|signing|master)[_-]?key|secret(?:[_-]?key)?|(?:auth|access|refresh|bot)[_-]?token|bearer)';
+const PASSWORD = '(?<name>password|passwd|passphrase|pwd)';
+/** Between a name and its value in quotes, also with a type as in GDScript and TypeScript, and in a text inside a text. */
+const IS = `\\\\?["'\`]?\\]?\\s*(?::[\\w\\s&'.<>|]{0,40}=|=>|[:=])\\s*\\\\?(?<quote>["'\`])`;
+const QUOTED = `[^"'\`\\s\\\\]`;
+/** Not a text that gets its value only when it runs. */
+const FILLED = '(?![^"\'`\\s]{0,200}\\$\\{)';
+/** Settings with one value in a line, without quotes. */
+const SETTINGS =
+  /(^|\/)([^./]+|\.?[^/]*\.?env(\.[^/]*)?|[^/]*\.(ini|cfg|conf|config|properties|toml|ya?ml|txt))$/i;
+const VALUE = `[^\\s"'\`#;<>{}$]`;
+const LINE = '(?:^|\\n)[ \\t]*(?:export[ \\t]+|-[ \\t]+)?[\\w.-]{0,60}?';
+const END = '(?=[ \\t]*(?:[#;][^\\n]*)?(?:\\r?\\n|$))';
+
+/**
+ * What shows in a text. A known form comes before a name, so that a key behind the name `apiKey` is found once. Each is taken to
+ * its end, because some begin with the number of an account.
+ */
+export const FORMS: readonly Form[] = [
+  {
+    kind: 'private-key',
+    // Programs that read keys have the first line of one in them. A key has long lines behind it.
+    form: /-----BEGIN (?:[A-Z]+ ){0,2}PRIVATE KEY(?: BLOCK)?-----(?<value>(?:[^\0-]|-(?!----)){0,300}?[A-Za-z0-9+/=]{40}(?:[^\0-]|-(?!----)){0,16000})/g,
+    what: 'a private key',
+  },
+  { kind: 'aws-key', form: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, what: 'a key of Amazon Web Services' },
+  { kind: 'google-key', form: /\bAIza[\w-]{35}/g, what: 'a key of Google' },
+  { kind: 'google-secret', form: /\bGOCSPX-[\w-]{28}/g, what: 'a secret of Google' },
+  {
+    kind: 'azure-key',
+    form: /\bAccountKey=(?<value>[A-Za-z0-9+/]{86}==)/g,
+    what: 'a key of Microsoft Azure',
+  },
+  {
+    kind: 'github-token',
+    form: /\b(?:gh[oprsu]_[A-Za-z0-9]{36,250}|github_pat_\w{60,250})/g,
+    what: 'a token of GitHub',
+  },
+  { kind: 'gitlab-token', form: /\bglpat-[\w-]{20,250}/g, what: 'a token of GitLab' },
+  { kind: 'npm-token', form: /\bnpm_[A-Za-z0-9]{36,250}/g, what: 'a token of npm' },
+  { kind: 'slack-token', form: /\bxox[abeoprs]-[\w-]{20,250}/g, what: 'a token of Slack' },
+  {
+    kind: 'webhook',
+    form: /\bhttps:\/\/(?:hooks\.slack\.com\/(?:services|workflows|triggers)\/[\w/-]{20,250}|(?:\w{1,20}\.)?discord(?:app)?\.com\/api\/(?:v\d{1,2}\/)?webhooks\/\d{15,25}\/[\w-]{40,250})/g,
+    what: 'the address of a webhook',
+  },
+  {
+    kind: 'discord-token',
+    form: /\b[MNO][\w-]{23,27}\.[\w-]{6}\.[\w-]{27,60}(?![\w-])/g,
+    what: 'a token of a bot for Discord',
+  },
+  {
+    kind: 'telegram-token',
+    form: /(?<!\d)\d{8,10}:AA[\w-]{33}(?![\w-])/g,
+    what: 'a token of a bot for Telegram',
+  },
+  {
+    kind: 'stripe-key',
+    form: /\b(?:[rs]k_live_[A-Za-z0-9]{16,250}|whsec_[A-Za-z0-9+/=]{32,250})/g,
+    what: 'a key of Stripe',
+  },
+  {
+    kind: 'mail-key',
+    form: /\b(?:SG\.[\w-]{22}\.[\w-]{43}|key-[0-9a-f]{32})(?![\w-])/g,
+    what: 'a key of a service for e-mail',
+  },
+  {
+    kind: 'ai-key',
+    form: /\b(?:sk-(?:ant-|proj-)?[\w-]{32,250}|hf_[A-Za-z0-9]{34,250}|gsk_[A-Za-z0-9]{40,250}|xai-[A-Za-z0-9]{40,250}|r8_[A-Za-z0-9]{37,250}|sk_[0-9a-f]{48})(?![\w-])/g,
+    what: 'a key of an AI service',
+  },
+  {
+    kind: 'service-key',
+    // Many services put a name in front of 32 random bytes in Base64.
+    form: /\b[a-z]{2,12}_(?:[a-z]{2,8}_)?(?=[\w-]{0,40}\d)(?=[\w-]{0,40}[A-Z])(?=[\w-]{0,40}[a-z])[\w-]{40,64}(?![\w-])/g,
+    what: 'something that looks like a key of a service',
+  },
+  { kind: 'supabase-key', form: /\bsb_secret_[\w-]{20,250}/g, what: 'a secret key of Supabase' },
+  {
+    kind: 'signed-token',
+    form: /\beyJ[\w-]{10,500}\.eyJ[\w-]{10,4000}\.[\w-]{20,700}/g,
+    what: 'a signed token (JWT)',
+  },
+  {
+    kind: 'header',
+    form: new RegExp(
+      `(?<name>authorization)\\\\?["'\`]?\\s*[:=,\\]]\\s*(?:=\\s*)?\\\\?["'\`]?(?:basic|bearer|token)\\s+${mixed('[\\w.~+/=-]', 16, 2000)}`,
+      'gi'
+    ),
+    what: 'a login behind "{name}"',
+  },
+  {
+    kind: 'header',
+    form: new RegExp(
+      `\\b(?<name>(?:[a-z]{1,20}-){0,2}(?:api-key|auth-token|access-token))(?::|\\\\?["'\`]\\s*,)\\s*\\\\?["'\`]?${mixed('[\\w.~+/=-]', 16)}`,
+      'gi'
+    ),
+    what: 'a key behind "{name}"',
+  },
+  {
+    kind: 'password',
+    form: new RegExp(
+      `:\\/\\/[^\\s:/@"'\`<>]{0,100}:${mixed(`[^\\s:/@"'\`<>{}$]`, 6)}@(?=[\\w[])`,
+      'gi'
+    ),
+    what: 'an address with a password',
+  },
+  {
+    kind: 'named-key',
+    form: new RegExp(
+      `[?&](?<name>app_?id|(?:app|api)?_?key|(?:auth_|access_)?token|(?:client_)?secret)=${mixed('[\\w-]', 16)}`,
+      'gi'
+    ),
+    what: 'an address with a value named "{name}" that looks like a real one',
+  },
+  {
+    kind: 'named-key',
+    form: new RegExp(`${KEY}${IS}${FILLED}${mixed(QUOTED, 16)}\\\\?\\k<quote>`, 'gi'),
+    what: 'a value named "{name}" that looks like a real one',
+  },
+  {
+    kind: 'password',
+    // What begins like a path is the address of a page for passwords.
+    form: new RegExp(`${PASSWORD}${IS}${FILLED}(?!\\.?/)${mixed(QUOTED, 8)}\\\\?\\k<quote>`, 'gi'),
+    what: 'a value named "{name}" that looks like a real one',
+  },
+  {
+    kind: 'named-key',
+    form: new RegExp(`${LINE}${KEY}[\\w-]{0,30}[ \\t]*[:=][ \\t]*${mixed(VALUE, 16)}${END}`, 'gi'),
+    what: 'a value named "{name}" that looks like a real one',
+    files: SETTINGS,
+  },
+  {
+    kind: 'password',
+    // Here also words with something between them, such as correct-horse-battery.
+    form: new RegExp(
+      `${LINE}${PASSWORD}[ \\t]*[:=][ \\t]*(?!\\.?/)(?:${mixed(VALUE, 8)}|(?<words>[a-z]{2,30}(?:[-_!@$%^&*+][a-z]{2,30}){2,9}))${END}`,
+      'gi'
+    ),
+    what: 'a value named "{name}" that looks like a real one',
+    files: SETTINGS,
+  },
+  {
+    kind: 'source-map',
+    form: /(?:\/\/|\/\*)[#@]\s{0,9}sourceMappingURL=data:/g,
+    what: 'a source map, which can have the whole source in it,',
+    byName: true,
+  },
+];
 
 /** Longer than everything above, so that nothing is cut in two at the end of a piece. */
-const OVERLAP = 512;
+const OVERLAP = 2 ** 15;
 /** How many are named for a file. With more, somebody has to allow the whole of it, as it is. */
 const MOST = 20;
 
@@ -86,57 +243,45 @@ interface Seen {
   message(): string;
 }
 
-function* search(path: string, bytes: Uint8Array): Generator<Seen> {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  for (const [kind, is, sentence] of NAMES)
-    if (is.test(name))
-      yield { kind, ...(kind === 'source-map' && { value: path }), message: () => sentence };
+function* search(path: string, given: Uint8Array): Generator<Seen> {
+  const file = path.slice(path.lastIndexOf('/') + 1);
+  for (const { kind, name, sentence, byName } of NAMES)
+    if (name.test(file)) yield { kind, ...(byName && { value: path }), message: () => sentence };
 
+  const bytes = inUtf8(given);
+  const forms = FORMS.filter(({ files }) => !files || files.test(path));
   // All of them are ASCII, so every kind of file can be read in this way, piece by piece.
   const decoder = new TextDecoder('latin1');
   for (let start = 0; start < bytes.length; start += PIECE) {
     const text = decoder.decode(bytes.subarray(start, start + PIECE + OVERLAP));
-    const keys = new Set<string>();
-    for (const [kind, form, what] of KEYS)
-      for (const { 0: key, index } of text.matchAll(form)) {
+    const known = new Set<string>();
+    for (const { kind, form, what, byName } of forms)
+      for (const { 0: all, index, groups } of text.matchAll(form)) {
         // It belongs to the next piece, which has all of it.
         if (index >= PIECE) break;
-        const at = start + index;
-        let value = key;
-        if (kind === PRIVATE_KEY) {
-          const [from, to] = [index + key.length, text.indexOf('-----', index + key.length)];
-          value = inside(
-            to < 0
-              ? decoder.decode(bytes.subarray(start + from, start + from + 2 ** 16))
-              : text.slice(from, to)
-          );
-        }
-        keys.add(value);
-        yield { kind, value, message: () => `It has ${what} in it, ${placeOf(bytes, at)}.` };
-      }
-    for (const { groups, index } of text.matchAll(NAMED)) {
-      if (index >= PIECE) break;
-      const { name, value } = groups as { name: string; value: string };
-      const isPassword = /^pass/i.test(name);
-      if (isRandom(value, isPassword ? 8 : 16) && !keys.has(value))
+        const { name = '', value = groups?.['words'] ?? all } = groups ?? {};
+        if (known.has(value)) continue;
+        known.add(value);
+        const at = start + index + Math.max(0, all.indexOf(name));
         yield {
-          kind: isPassword ? 'password' : 'named-key',
-          value,
-          message: () =>
-            `It has a value named "${name}" that looks like a real one, ${placeOf(bytes, start + index)}.`,
+          kind,
+          value: byName ? path : value,
+          message: () => `There is ${what.replace('{name}', name)} ${placeOf(bytes, at)}.`,
         };
-    }
+      }
   }
 }
 
-/** Long enough, and with letters and digits, as real keys have. A word in a story isn't one. */
-const isRandom = (value: string, length: number) =>
-  value.length >= length && /\d/.test(value) && /[a-z]/i.test(value);
-
-/** What makes a private key this one: its long lines, or else what stands there. `text` is what comes behind its first line. */
-function inside(text: string): string {
-  const [key = ''] = text.split('-----', 1);
-  return key.match(/[A-Za-z0-9+/=]{40,}/g)?.join('') ?? text.slice(0, 100);
+/** A text in UTF-16, which some editors on Windows write, in the characters that everything here looks for. */
+function inUtf8(bytes: Uint8Array): Uint8Array {
+  const [first, second] = bytes;
+  const label =
+    first === 0xff && second === 0xfe
+      ? 'utf-16le'
+      : first === 0xfe && second === 0xff
+        ? 'utf-16be'
+        : null;
+  return label ? new TextEncoder().encode(new TextDecoder(label).decode(bytes)) : bytes;
 }
 
 /** Where a person finds it: the line, and also the byte when that line is long or when there are no lines. */

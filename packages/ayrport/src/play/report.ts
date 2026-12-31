@@ -108,7 +108,7 @@ export function summary(report: Report): string {
       const where = problem.file
         ? ` (${problem.file}${problem.line ? `:${problem.line}` : ''})`
         : '';
-      const often = problem.times > 1 ? `, ${problem.times} times` : '';
+      const often = problem.times > 1 ? ` (${problem.times} times)` : '';
       const rule = problem.rule ? ` [${problem.rule}]` : '';
       lines.push(`       ${problem.severity}: ${problem.text}${where}${often}${rule}`);
     }

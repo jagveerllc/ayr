@@ -195,12 +195,21 @@ export class Session {
 
   problem(kind: Kind, text: string, more: Partial<Problem> = {}) {
     const clean = text.replace(/\s+/g, ' ').trim().slice(0, 500);
+    // A page that is too wide on one screen often is on the next one too, by a few pixels more or less.
+    const width = / \d+ pixels wider /;
+    const like = clean.replace(width, '');
     const same = this.problems.find(
       (one) =>
-        one.kind === kind && one.text === clean && one.file === more.file && one.line === more.line
+        one.kind === kind &&
+        one.text.replace(width, '') === like &&
+        one.file === more.file &&
+        one.line === more.line
     );
-    if (same) same.times++;
-    else if (this.problems.length < 100)
+    if (same) {
+      same.times++;
+      if (Number(/\d+/.exec(clean)) > Number(/\d+/.exec(same.text)) && width.test(clean))
+        same.text = clean;
+    } else if (this.problems.length < 100)
       this.problems.push({ kind, severity: 'error', text: clean, ...more, at: this.at, times: 1 });
   }
 

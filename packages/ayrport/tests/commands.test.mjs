@@ -101,12 +101,30 @@ test('pack asks for a new version when something is different', async () => {
   assert.equal((await ayrport(path, 'pack', 'moon', '--replace')).code, 0);
   await change({ version: '1.0.1' });
   assert.equal((await ayrport(path, 'pack', 'moon')).code, 0);
+  // An older one, such as from another copy of the folder, doesn't take the place of a newer one.
+  const newer = await readFile(join(path, 'moon.ayr'));
+  await change({ version: '1.0.1-beta' });
+  const older = await ayrport(path, 'pack', 'moon');
+  assert.equal(older.code, 1);
+  assert.match(
+    older.said,
+    /is the newer version 1\.0\.1\. Use --replace to go back to 1\.0\.1-beta\./
+  );
+  assert.deepEqual(await readFile(join(path, 'moon.ayr')), newer);
   await change({ id: '3b1f8a52-7c4e-4d0a-9f26-5e8c1a7d4b91' });
   assert.match((await ayrport(path, 'pack', 'moon')).said, /is another work: "Moon"/);
-  await writeFile(join(path, 'notes.txt'), 'x');
-  const other = await ayrport(path, 'pack', 'moon', '--out', 'notes.txt');
+  await writeFile(join(path, 'notes.ayr'), 'x');
+  const other = await ayrport(path, 'pack', 'moon', '--out', 'notes.ayr');
   assert.match(other.said, /isn't an \.ayr file/);
-  assert.equal(await readFile(join(path, 'notes.txt'), 'utf8'), 'x');
+  assert.equal(await readFile(join(path, 'notes.ayr'), 'utf8'), 'x');
+  for (const [out, why] of [
+    ['notes.txt', /has to end with \.ayr/],
+    ['nowhere/moon.ayr', /There is no folder nowhere/],
+  ]) {
+    const { code, said } = await ayrport(path, 'pack', 'moon', '--out', out);
+    assert.equal(code, 2);
+    assert.match(said, why);
+  }
 });
 
 test('pack stops at keys, and says what it left out', async () => {

@@ -35,11 +35,14 @@ Something else to read from, such as a file on a disk, is an object with `size` 
 player that answers a request for a range. The first call compares all of the film, piece by piece, which takes about a second for
 100 MiB on a computer. The next ones only read what they give, so nobody else may be able to change the file in the meantime. What
 isn't `stored` (`work.entries.get(name).stored`) is unpacked as a whole each time: use `read` for that, and keep what it gives.
-Sounds and films are always stored.
+Sounds and films are always stored. A phone takes several times as long for the first call. So begin with it before the person presses
+play, or show that something is loading.
 
 **A picture outside of the work**, such as its cover in a list: `pictureOf(bytes)` gives the `type` that its first bytes say, its
 `width` and `height` in pixels, and whether it `moves`. It gives `null` for everything but a PNG, JPEG or WebP. Look at the size
 before you show the picture ([SEC-15](../../spec/security.md)).
+
+`compareVersions(a, b)` says which of two versions of a work is newer, for a sort or with `> 0`.
 
 What is in a file was written by a stranger. Show names and texts as text, never as HTML.
 

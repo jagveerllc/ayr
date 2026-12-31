@@ -73,12 +73,13 @@ It fills in what you don't need to write yourself:
 
 The same files always give the same `.ayr` file, on every computer.
 
-**What nobody wants to give away.** It stops at private keys, at values that look like passwords or keys of a service, and at source
-maps, and says where they are. It can miss some, so look yourself too.
+**What nobody wants to give away.** It stops at private keys, at values that look like passwords or keys of a service, at addresses with
+a password in them, and at source maps, and says where they are. It can miss some, and it can't see into what is compressed, so look
+yourself too.
 
 ```text
 FAIL Moon 1.0.0
-     error: index.pck: It has a key of Google in it, at byte 48213. [SEC-23] --allow google-key:1a2b3c4d
+     error: index.pck: There is a key of Google at byte 48213. [SEC-23] --allow google-key:1a2b3c4d
      Nothing was written.
      What is meant to be in the file goes in with the --allow that stands behind it.
 ```
@@ -90,14 +91,15 @@ also in the same file. A program finds the same text as `allow` in `--json`.
 The letters and digits at its end are a short hash. The key itself is never printed. But somebody could guess a weak password and
 compare, so don't show the message of a password to others.
 
-**What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, links and older `.ayr` files don't go
-in. The command names them. A file that `files` names goes in all the same.
+**What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, `__MACOSX`, links and older `.ayr` files
+don't go in. The command names them. A file that `files` names goes in all the same.
 
 **The source.** Everybody who gets the file can read what is in `source/`. `--without-source` leaves it out, and it is still the
 same version of the work. `ayrport pack moon.ayr --without-source --out moon-small.ayr` does that with a file that is there already.
 
 **A new version.** When `moon.ayr` is there already with the same `version` and something is different now, the command stops. Raise
-`version` when somebody has that file. When nobody has, write over it with `--replace`.
+`version` when somebody has that file. When nobody has, write over it with `--replace`. It also stops when `moon.ayr` is a newer
+version, or another work.
 
 ## Check
 
@@ -114,8 +116,9 @@ FAIL Moon 1.0.0 (moon.ayr)
 An `error` breaks a rule of the format, and other programs may not open the file. A `warning` is worth a look. In brackets is the
 number of the rule in the [specification](../../spec/README.md). A folder is checked as if it were packed.
 
-It reads everything in the file. It can't say whether the work runs, whether a description is right or whether something flashes.
-For the first, there is `test`.
+It reads everything in the file. In pages and style sheets it also looks for what they load from the internet, which a work can't, and
+for files that aren't in the work. It can't say what a script loads, whether the work runs, whether a description is right or whether
+something flashes. For the first two, there is `test`.
 
 ## Test
 

@@ -2,7 +2,15 @@ import { randomBytes } from 'node:crypto';
 import { open as openFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type DraftFile, LARGE, type Packed, Refused, open, pack } from '@jagveerllc/ayrport-file';
+import {
+  type DraftFile,
+  LARGE,
+  type Packed,
+  Refused,
+  compareVersions,
+  open,
+  pack,
+} from '@jagveerllc/ayrport-file';
 import { fileAt, filesIn } from '../disk.js';
 import { RULES, json, line, problemLines, say, sizeOf, some, titleOf } from '../print.js';
 
@@ -16,7 +24,7 @@ The same files always give the same .ayr file. It also takes an .ayr file, to pa
   --without-source    leave out source/, what the work was made from. Everybody who has the file can read what is in there
   --allow <finding>   let in one thing that looks like a password, a key or a source map. The command says what to write here.
                       May be repeated
-  --replace           write over a file that is another work, or the same version with something else in it
+  --replace           write over a file that is another work, a newer version, or the same version with something else in it
   --json              print the result as JSON`;
 
 export async function run(args: string[]): Promise<number> {
@@ -53,6 +61,10 @@ export async function run(args: string[]): Promise<number> {
   try {
     const out = values.out ?? (from.isFolder ? `${basename(resolve(path))}.ayr` : null);
     if (out === null) throw new Error('--out has to say where the new file goes.');
+    if (!/[^/\\]\.ayr$/i.test(out))
+      throw new Error(`The name of the file has to end with .ayr: ${out}`);
+    if (!(await stat(dirname(resolve(out))).catch(() => null)))
+      throw new Error(`There is no folder ${dirname(out)} for the file.`);
     const packed = await pack(from.files, {
       withoutSource: values['without-source'] ?? false,
       allow: values.allow ?? [],
@@ -118,6 +130,8 @@ async function isInTheWay(out: string, { contents, fingerprint }: Packed): Promi
     if (!old) return `${out} is there already, and isn't an .ayr file that is right.`;
     if (old.contents.id !== contents?.id)
       return `${out} is there already, and is another work: "${old.contents.title}".`;
+    if (compareVersions(old.contents.version, contents.version!) > 0)
+      return `${out} is there already, and is the newer version ${old.contents.version}. Use --replace to go back to ${contents.version}.`;
     if (old.contents.version === contents.version && old.fingerprint !== fingerprint)
       return `${out} is there already with the same version ${old.contents.version}, and something is different now. When somebody has that file, raise "version" in ayr.json. When nobody has, use --replace.`;
     return null;

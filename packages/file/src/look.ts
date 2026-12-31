@@ -1,6 +1,7 @@
 // What a program that checks a work looks for beyond the rules of a reader: the other rules for files, and advice.
 import { type Contents, member, objects, texts } from './contents.js';
 import { licenseProblem } from './license.js';
+import { type Links, isWaiting, linksOfPage, linksOfStyle, target } from './links.js';
 import {
   isCommon,
   isCompressed,
@@ -65,6 +66,8 @@ export function lookAtContents(contents: unknown): Problem[] {
   };
   const action = member(contents, 'action');
   const access = member(contents, 'accessibility');
+  if (Object.keys(ACCESS).every((name) => String(member(access, name)) === 'unknown'))
+    problems.push(warning('ACC-3', 'It says nothing about accessibility but "unknown".', LIST));
   const requires = texts(member(contents, 'requires'));
   const uses = texts(member(contents, 'uses'));
   words('action', typeof action === 'string' ? [action] : [], ACTIONS);
@@ -143,6 +146,9 @@ export class Look {
   readonly #common = new Set<string>();
   readonly #uncommon: string[] = [];
   readonly #names: string[] = [];
+  readonly #links = new Map<string, Links>();
+  /** Scripts that stop a page. In a worker they may, so it matters who loads them. */
+  readonly #waiting = new Set<string>();
 
   constructor(private readonly contents: unknown) {
     this.#cover = member(member(contents, 'cover'), 'file');
@@ -166,6 +172,7 @@ export class Look {
     if (isText(type) && !isUtf8(bytes)) say(error('LIST-12', "The text isn't in UTF-8.", path));
     if (deflated && isCompressed(type))
       say(warning('ZIP-4', 'It is compressed already, so it should be stored as it is.', path));
+    this.#lookAtText(path, type, bytes);
     if (path === this.#cover) this.#lookAtCover(path, type, bytes);
     else if (isPicture(type) && !listed.description)
       say(warning('ACC-4', "The picture has no description for people who don't see it.", path));
@@ -206,7 +213,61 @@ export class Look {
           LIST
         )
       );
+    this.#follow();
     return this.problems;
+  }
+
+  #lookAtText(path: string, type: string, bytes: Uint8Array) {
+    const text = () => new TextDecoder().decode(bytes);
+    if (type === 'text/html') {
+      const links = linksOfPage(text());
+      this.#links.set(path, links);
+      if (links.scripts.some(isWaiting)) this.#waiting.add(path);
+    } else if (type === 'text/css')
+      this.#links.set(path, { addresses: linksOfStyle(text()), base: '', scripts: [] });
+    else if (type === 'text/javascript' && isWaiting(text())) this.#waiting.add(path);
+  }
+
+  /** Says what a page loads that it can't have. A script can still load more, which only shows when the work runs. */
+  #follow() {
+    const names = new Set(this.#names);
+    const waiting = new Set([...this.#waiting].filter((path) => this.#links.has(path)));
+    for (const [path, { addresses, base }] of this.#links) {
+      const [far, gone] = [new Set<string>(), new Set<string>()];
+      for (const address of addresses) {
+        const { name, url } = target(address, path, base) ?? {};
+        if (url) far.add(url);
+        else if (name && !names.has(name)) gone.add(name);
+        else if (name && this.#waiting.has(name)) waiting.add(name);
+      }
+      if (far.size)
+        this.problems.push(
+          warning(
+            'SEC-5',
+            `It loads ${few(far)} from the internet. A work has no network, so put everything that it needs into it.`,
+            path
+          )
+        );
+      if (gone.size) {
+        const [first] = gone;
+        const other = this.#names.find((name) => name.toLowerCase() === first!.toLowerCase());
+        this.problems.push(
+          warning(
+            'RUN-6',
+            `It loads ${few(gone)}, and there is no such file in the work.${other ? ` There is ${quote(other)}.` : ''}`,
+            path
+          )
+        );
+      }
+    }
+    for (const path of waiting)
+      this.problems.push(
+        warning(
+          'RUN-24',
+          'It has a request that stops the page until the answer is there. In some browsers the answer never comes. Use fetch().',
+          path
+        )
+      );
   }
 
   #lookAtCover(path: string, type: string, bytes: Uint8Array) {
@@ -239,6 +300,10 @@ export class Look {
       );
   }
 }
+
+/** The first of these, and how many there are besides. */
+const few = ([first, ...others]: Iterable<string>) =>
+  `${quote(first)}${others.length ? ` and ${others.length} more` : ''}`;
 
 /** The name without its ending: two files with the same one are taken for two formats of one thing. */
 const stem = (path: string) => path.replace(/\.[^./]*$/, '');

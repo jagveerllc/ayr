@@ -8,11 +8,12 @@ import { build } from '../../../tests/make/work.mjs';
 import { licenseProblem } from '../dist/license.js';
 import { readJson } from '../dist/json.js';
 import { Checker } from '../dist/schema.js';
-import { secretsIn } from '../dist/secrets.js';
+import { isWaiting, linksOfPage, linksOfStyle, target } from '../dist/links.js';
+import { FORMS, secretsIn } from '../dist/secrets.js';
 import { Sha256 } from '../dist/sha256.js';
 import * as words from '../dist/words.js';
 import { COVER } from '../../../tests/make/picture.mjs';
-import { FORMAT, LIMITS, check, pictureOf, typeOf } from '../dist/index.js';
+import { FORMAT, LIMITS, check, compareVersions, pictureOf, typeOf } from '../dist/index.js';
 
 const text = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const schema = JSON.parse(text('spec/ayr.schema.json'));
@@ -151,19 +152,215 @@ test('takes a word in a story for no secret', () => {
   assert.equal(found(' '.repeat(2 ** 20 - 20) + key), true);
 });
 
+test('finds the usual mistakes with passwords and keys', () => {
+  // Every value is made here from its length, so that this file has nothing that looks like one.
+  const fill = (length, from = 'k7Qw2ZpX9mLt4Rb') => from.repeat(9).slice(0, length);
+  const [digits, hex] = [
+    (length) => fill(length, '5820461937'),
+    (length) => fill(length, '9c4e07ab1f'),
+  ];
+  const lines = `${fill(64)}\n${fill(64)}`;
+  const mistakes = {
+    'private-key': [
+      `-----BEGIN ${'PRIVATE'} KEY-----\n${lines}\n-----END`,
+      `"-----BEGIN RSA ${'PRIVATE'} KEY-----\\nProc-Type: 4,ENCRYPTED\\n\\n${fill(64)}\\n`,
+    ],
+    'aws-key': [['AK', 'IA', fill(16, 'Q7ZX2M')].join('')],
+    'google-secret': [`GOCSPX-${fill(28)}`],
+    'azure-key': [`AccountName=x;AccountKey=${fill(86)}==;`],
+    'github-token': [`ghp_${fill(36)}`],
+    'npm-token': [`npm_${fill(36)}`],
+    webhook: [
+      `https://hooks.slack.com/services/${fill(40)}`,
+      `https://discord.com/api/webhooks/${digits(18)}/${fill(68)}`,
+    ],
+    'discord-token': [`"M${fill(23)}.${fill(6)}.${fill(38)}"`],
+    'telegram-token': [`https://api.telegram.org/bot${digits(10)}:AA${fill(33)}/x`],
+    'stripe-key': [`sk_live_${fill(24)}`, `whsec_${fill(32)}`],
+    'mail-key': [`SG.${fill(22)}.${fill(43)}`, `key-${hex(32)}`],
+    'ai-key': [`sk-${fill(48)}`, `hf_${fill(34)}`, `sk_${hex(48)}`],
+    'service-key': [`example_key_${fill(43)}`],
+    'signed-token': [`ey${'J'}${fill(20)}.ey${'J'}${fill(700)}.${fill(43)}`],
+    header: [
+      `{"Authorization": "Bearer ${fill(40)}"}`,
+      `["Authorization: Basic ${fill(24)}"]`,
+      `xhr.setRequestHeader('X-Api-Key', '${fill(20)}')`,
+      `["x-api-key: ${fill(20)}"]`,
+    ],
+    password: [
+      `postgres://app:${fill(20)}@db.example.com/app`,
+      `https://ada:${fill(9)}@example.com`,
+      `const db = { password: "${fill(12)}" };`,
+      `var PASSWORD := "${fill(12)}"`,
+    ],
+    'named-key': [
+      `https://api.example.com/?appid=${hex(32)}`,
+      `const API_KEY := "${fill(32)}"`,
+      `const API_KEY: String = "${fill(32)}"`,
+      `const apiKey: string | undefined = '${fill(32)}'`,
+      `'api_key' => '${fill(32)}'`,
+      `headers["access_token"] = "${fill(32)}"`,
+      `"{\\"apiKey\\": \\"${fill(32)}\\"}"`,
+    ],
+    'source-map': ['x = 1;\n//# sourceMappingURL=data:application/json;base64,e30='],
+  };
+  const kinds = (text, name = 'a.js') =>
+    secretsIn(name, Buffer.from(text)).map(({ allow }) => allow.split(':')[0]);
+  for (const [kind, texts] of Object.entries(mistakes))
+    for (const text of texts) assert.deepEqual(kinds(text), [kind], text);
+  assert.deepEqual(kinds(Buffer.from(`\ufeff${mistakes['private-key'][0]}`, 'utf16le')), [
+    'private-key',
+  ]);
+
+  // Without quotes only in files for settings, because in a script that is a name for something else.
+  const settings = {
+    'env.txt': `DB_PASSWORD=${fill(12)}\n`,
+    'a.ini': `[default]\r\naws_secret_access_key = ${fill(40)}\r\n`,
+    'a.yml': 'database:\n  password: correct-horse-battery # mine\n',
+    'config/env': `export SECRET_KEY_BASE=${hex(128)}`,
+  };
+  for (const [name, text] of Object.entries(settings)) {
+    assert.equal(kinds(text, name).length, 1, name);
+    assert.deepEqual(kinds(text), [], name);
+  }
+
+  for (const quiet of [
+    // What reads a key has its first line, and TLS in the engine of a game does too.
+    `if (text.startsWith("-----BEGIN ${'PRIVATE'} KEY-----")) return read(text);`,
+    `-----BEGIN ${'PRIVATE'} KEY-----\0-----BEGIN EC ${'PRIVATE'} KEY-----\0${lines}`,
+    'RESET_PASSWORD = "/v1/accounts:resetPassword"',
+    'password: `test-${run}-1`',
+    'https://user:password@example.com and https://example.com:8080/a@2',
+    'Authorization: "Bearer " + token1',
+    '"a11y_accesskey","a11y_aria_activedescendant_has_tabindex_1"',
+    '//# sourceMappingURL=index.js.map',
+    'const vue_type_template_id_7ba5bd90_scoped_true_lang_js = 1',
+  ])
+    assert.deepEqual(kinds(quiet), [], quiet);
+});
+
+test('has forms for secrets that other programs can use', () => {
+  for (const { kind, form, what } of FORMS) {
+    assert.match(form.flags, /^gi?$/, kind);
+    assert.doesNotMatch(form.source, /\(\?<=|\\p\{/, kind);
+    assert.equal(what.includes('{name}'), form.source.includes('(?<name>'), kind);
+  }
+});
+
+test('finds what a page and a style sheet load', () => {
+  const page = `<!doctype html><BASE href="a/"><!-- <img src="no.png"> --><title><img src="no.png"></title>
+    <link rel="stylesheet" href=one.css><link rel="canonical" href="no.html"><a href="no.html">
+    <script>const html = '<img src="no.png">';</script><script type="module" src='two.js?v=1&amp;w'></script>
+    <img alt="a > b" srcset="three.png 1x, four.png 2x" src="data:image/png;base64,AAAA">
+    <p style="background: url(&quot;five.png&quot;)"><style>@import "six.css"; p { cursor: url( seven.png ) }</style>
+    <video poster="eight.png"><source src="nine.webm">`;
+  const { addresses, base, scripts } = linksOfPage(page);
+  assert.equal(base, 'a/');
+  assert.deepEqual(scripts, [`const html = '<img src="no.png">';`]);
+  assert.deepEqual(addresses, [
+    'one.css',
+    'two.js?v=1&w',
+    'data:image/png;base64,AAAA',
+    'three.png',
+    'four.png',
+    'five.png',
+    'six.css',
+    'seven.png',
+    'eight.png',
+    'nine.webm',
+  ]);
+  assert.deepEqual(
+    linksOfStyle('/* url(no.png) */@namespace url(http://no.example/);@import url("a.css");'),
+    ['a.css']
+  );
+  // Pages that never end anything take no longer than others.
+  for (const piece of [
+    '<a ',
+    '<!--',
+    '<a x="',
+    '<script>',
+    '<title></titl',
+    '<a = ',
+    '/*',
+    'url( ',
+  ])
+    for (const look of [linksOfPage, linksOfStyle]) look(piece.repeat(2 ** 18));
+
+  const to = (address, from = 'pages/one.html', base) => target(address, from, base);
+  assert.deepEqual(to('../media/a%20b.png?x#y'), { name: 'media/a b.png' });
+  assert.deepEqual(to('/b.png', 'ä/#.html'), { name: 'b.png' });
+  assert.deepEqual(to('b.png', 'one.html', 'media/'), { name: 'media/b.png' });
+  assert.deepEqual(to('#moon'), { name: 'pages/one.html' });
+  for (const far of [
+    'https://cdn.example.com/a.js',
+    '//cdn.example.com/a.js',
+    'http://localhost/a',
+  ])
+    assert.deepEqual(to(far), { url: far });
+  assert.deepEqual(to('b.png', 'one.html', 'https://cdn.example.com/'), { url: 'b.png' });
+  for (const none of [
+    'data:,x',
+    'blob:x',
+    'about:blank',
+    'javascript:0',
+    '{{picture}}',
+    '%ff',
+    'https://',
+  ])
+    assert.equal(to(none), null, none);
+});
+
+test('knows a request that stops a page (RUN-24)', () => {
+  for (const [script, expected] of [
+    ['r.open("GET", new URL("a", b), false);', true],
+    ["r.open('GET',u,!1),r.send()", true],
+    ['r.open("GET", u); go(a, false);', false],
+    ['r.open("GET",u),r.send(),go(a,!1)', false],
+    ['r.open("GET", u, true)', false],
+    // What Emscripten writes into every program. It only does this in a worker.
+    ['if (typeof WorkerGlobalScope != "undefined") r.open("GET", u, false);', false],
+  ])
+    assert.equal(isWaiting(script), expected, script);
+});
+
+test('knows which version of a work is newer', () => {
+  const order = [
+    '0.9.0',
+    '1.0.0-alpha',
+    '1.0.0-alpha.1',
+    '1.0.0-alpha.beta',
+    '1.0.0-beta',
+    '1.0.0-beta.2',
+    '1.0.0-beta.11',
+    '1.0.0-rc.1',
+    '1.0.0-rc-1',
+    '1.0.0',
+    '1.0.1-1',
+    '1.0.1-99999999999999999998',
+    '1.0.1-99999999999999999999',
+    '1.0.1',
+    '1.10.0',
+    '2.9.0',
+    '2.10.0',
+  ];
+  for (const [i, a] of order.entries())
+    for (const [j, b] of order.entries())
+      assert.equal(Math.sign(compareVersions(a, b)), Math.sign(i - j), `${a} and ${b}`);
+});
+
 test('names each thing that looks like a key by itself, with its place and never with its value', () => {
   const key = (end) => ['AIza', 'x'.repeat(34), end].join('');
   const seen = (text, name = 'a.js') => secretsIn(name, Buffer.from(text));
   const [one, two, ...others] = seen(`a\n"${key(1)}" "${key(1)}"\n${' '.repeat(300)}${key(2)}`);
   assert.deepEqual(others, []);
-  assert.equal(one.message, 'It has a key of Google in it, in line 2.');
-  assert.equal(two.message, 'It has a key of Google in it, in line 3 at byte 300.');
+  assert.equal(one.message, 'There is a key of Google in line 2.');
+  assert.equal(two.message, 'There is a key of Google in line 3 at byte 300.');
   assert.match(one.allow, /^google-key:[0-9a-f]{8}$/);
   assert.notEqual(one.allow, two.allow);
   // The same key is the same wherever it is, also behind a name and in a file that has no lines.
   const [moved, ...none] = seen(`\0\n const apiKey = "${key(1)}";`, 'index.pck');
   assert.deepEqual([moved.allow, none], [one.allow, []]);
-  assert.equal(moved.message, 'It has a key of Google in it, at byte 19.');
+  assert.equal(moved.message, 'There is a key of Google at byte 19.');
 
   // A private key begins like every other, and a token of a service often with the number of the account.
   const pem = (letter) =>

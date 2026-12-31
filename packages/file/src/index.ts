@@ -11,4 +11,5 @@ export type { Picture } from './media.js';
 export { Refused } from './problem.js';
 export type { Answer, Problem } from './problem.js';
 export type { Source } from './bytes.js';
+export { compareVersions } from './versions.js';
 export type { Entry } from './zip.js';

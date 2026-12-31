@@ -27,7 +27,8 @@ async function main([name, ...args]: string[]): Promise<number> {
 }
 
 main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
+  // Not before everything is written: a pipe can still be busy with it.
+  (code) => process.stdout.write('', () => process.exit(code)),
   (error) => {
     console.error(line((error as Error).message));
     process.exit(2);

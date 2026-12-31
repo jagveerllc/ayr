@@ -17,7 +17,7 @@ import { readJson } from './json.js';
 import { Look, lookAtContents } from './look.js';
 import { isCompressed, isPicture, isStored, typeOf } from './media.js';
 import { nameProblem, namesProblems } from './names.js';
-import { type Problem, error, quote, warning } from './problem.js';
+import { type Problem, error, quote } from './problem.js';
 import { SOURCE_TYPES } from './words.js';
 import { MEDIA_TYPE } from './zip.js';
 
@@ -109,7 +109,7 @@ const MOST_BYTES = 2 ** 32 - 2;
 
 /** Whether this is something that the systems and tools of a maker leave in a folder, and that isn't for the work. */
 export const isLeftOver = (name: string) =>
-  /(^|\/)(\.[^/]*|node_modules|Thumbs\.db|desktop\.ini)(\/|$)/i.test(name) ||
+  /(^|\/)(\.[^/]*|node_modules|__MACOSX|Thumbs\.db|desktop\.ini)(\/|$)/i.test(name) ||
   // The packed work itself, from the last time.
   /^[^/]*\.ayr$/i.test(name);
 
@@ -199,6 +199,8 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
   problems.push(...namesProblems(packed));
 
   const look = new Look(contents.value);
+  look.file(LIST, contents.bytes, null);
+  if (source && !options.withoutSource) look.file(SOURCE, source.bytes, null);
   const sizes = new Map<string, number>();
   const kept: { size: number }[] = [];
   const add = (name: string, bytes: Uint8Array, type?: string) => {
@@ -216,7 +218,10 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
     const found = typeOf(name, bytes);
     const type = typeof before?.['type'] === 'string' ? before['type'] : found;
     // What was said about the same bytes before stays as it was, so that a finished work doesn't change (SRC-5).
-    const isNew = before?.['sha256'] !== hash && before?.['digitalSourceType'] === undefined;
+    // What was said about others only gives way to what the new ones say themselves.
+    const isNew =
+      before?.['sha256'] !== hash &&
+      (before?.['sha256'] !== undefined || before?.['digitalSourceType'] === undefined);
     const listed = {
       ...before,
       path: name,
@@ -308,10 +313,6 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
       );
     else if (!said.test(problem.message)) problems.push(problem);
   problems.push(...lookAtContents(value), ...look.end());
-  if (contents.value['accessibility'] === undefined)
-    problems.push(
-      warning('ACC-3', 'It says nothing about accessibility, so the file says "unknown".', LIST)
-    );
   problems.push(...sizeWarnings(0, kept));
   if (kept.length > MOST_ENTRIES - 2)
     problems.push(

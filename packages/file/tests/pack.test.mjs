@@ -103,6 +103,13 @@ test('says that a picture was made by a model when the picture does (made-by-a-m
   assert.equal(typeOf(file, 'media/cover.png'), undefined);
   const other = await right({}, { 'media/moon.png': says('madeUpByNobody') });
   assert.equal(typeOf(other.file, 'media/moon.png'), undefined);
+  // Another picture under the same name says for itself what it is. What the maker wrote about a picture stays.
+  const list = { files: file.contents.files };
+  const next = await right(list, { 'media/moon.png': says('digitalCapture') });
+  assert.equal(typeOf(next.file, 'media/moon.png'), 'digitalCapture');
+  const mine = { files: [{ path: 'media/moon.png', digitalSourceType: 'digitalArt' }] };
+  const said = await right(mine, { 'media/moon.png': says('digitalCapture') });
+  assert.equal(typeOf(said.file, 'media/moon.png'), 'digitalArt');
 });
 
 test('makes the same bytes from the same files, in whatever order they come', async () => {
@@ -211,7 +218,7 @@ test('lists the source part, and leaves all of it out when asked to', async () =
 });
 
 test('stops at what nobody wants to give away, in the work and in its source (left-inside)', async () => {
-  const lines = (kind) => `-----BEGIN ${kind}-----\nAAAA\n-----END ${kind}-----`;
+  const lines = (kind) => `-----BEGIN ${kind}-----\n${'A'.repeat(64)}\n-----END ${kind}-----`;
   const given = {
     '.env': 'A=1',
     'key.pem': lines('PRIVATE KEY'),
@@ -234,7 +241,7 @@ test('stops at what nobody wants to give away, in the work and in its source (le
     assert.equal(options.allow.length, 3);
     assert.deepEqual(errors(await pack(work({}, files), options)), []);
     // It is for these three, and not for what is added to the same file later.
-    const added = `${given['service.js']}\n${given['key.pem'].replace('AAAA', 'BBBB')}`;
+    const added = `${given['service.js']}\n${given['key.pem'].replaceAll('AAAA', 'BBBB')}`;
     const more = await pack(work({}, { ...files, [`${inside}service.js`]: added }), options);
     assert.deepEqual(errors(more), [`SEC-23 ${inside}service.js`]);
     assert.deepEqual(
@@ -248,12 +255,53 @@ test('stops at what nobody wants to give away, in the work and in its source (le
   assert.deepEqual([named.leftOut, errors(named)], [[], ['SEC-23 .env']]);
 });
 
+test('looks for secrets in the two lists as well', async () => {
+  const homepage = `https://ada:${KEY}@example.com/`;
+  const files = {
+    'source/source.json': JSON.stringify({ kind: 'web', 'example.com:x': homepage }),
+  };
+  files['source/a.txt'] = 'a';
+  const packed = await pack(work({ homepage }, files));
+  assert.deepEqual(errors(packed), ['SEC-23 ayr.json', 'SEC-23 source/source.json']);
+  const { parts, problems } = await pack(
+    work({ homepage }, files),
+    await allowed(work({ homepage }, files))
+  );
+  const said = (all) => all.filter(({ rule }) => rule === 'SEC-23').map(({ entry }) => entry);
+  assert.deepEqual(said(problems), ['ayr.json', 'source/source.json']);
+  assert.deepEqual(said((await check(bytesOf({ parts }))).problems), said(problems));
+});
+
+test('warns of what a page loads and can not have, for a draft and for a file', async () => {
+  const files = {
+    'index.html': `<!doctype html><title>A work</title><script src="https://cdn.example.com/a.js"></script>
+      <img alt="" src="Media/Cover.png"><script src="wait.js"></script><link rel="stylesheet" href="style/a.css">`,
+    'style/a.css': '@font-face { src: url(a.woff2) } p { background: url(../media/cover.png) }',
+    'wait.js': 'const r = new XMLHttpRequest(); r.open("GET", "a.txt", false);',
+    'worker.js': 'const r = new XMLHttpRequest(); r.open("GET", "a.txt", false);',
+  };
+  const packed = await pack(work({}, files));
+  assert.ok(packed.ok, errors(packed));
+  const { problems } = await check(bytesOf(packed));
+  for (const all of [packed.problems, problems]) {
+    const said = all.filter(({ rule }) => ['SEC-5', 'RUN-6', 'RUN-24'].includes(rule));
+    assert.deepEqual(
+      said.map(({ rule, entry }) => `${rule} ${entry}`),
+      ['SEC-5 index.html', 'RUN-6 index.html', 'RUN-6 style/a.css', 'RUN-24 wait.js']
+    );
+    assert.match(said[0].message, /"https:\/\/cdn\.example\.com\/a\.js"/);
+    assert.match(said[1].message, /"Media\/Cover\.png".* There is "media\/cover\.png"\./);
+    assert.match(said[2].message, /"style\/a\.woff2"/);
+  }
+});
+
 test('leaves out what systems and tools put into a folder', () => {
   const all = [
     '.DS_Store',
     'a/.git/config',
     'node_modules/a.js',
     'Thumbs.db',
+    '__MACOSX/a.js',
     'a/desktop.ini',
     'old.ayr',
   ];
