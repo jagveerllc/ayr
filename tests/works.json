@@ -11,6 +11,7 @@
     {"id":"sound-first","rules":["RUN-3"],"about":"Waits for its sound to start by itself, and shows nothing before.","file":"works/sound-first.ayr","right":false,"steps":[{"open":true}]},
     {"id":"origin-name","rules":["RUN-8"],"about":"Runs only at an address with the name that it knows.","file":"works/origin-name.ayr","right":false,"steps":[{"open":true}]},
     {"id":"origin-address","rules":["RUN-8","SEC-5"],"about":"Asks for its second page with the name of the address where its maker tried it.","file":"works/origin-address.ayr","right":false,"steps":[{"open":true}]},
+    {"id":"waits-for-a-file","rules":["RUN-24"],"about":"Asks for its second page with a request that stops the first until the answer is there.","file":"works/waits-for-a-file.ayr","right":false,"steps":[{"open":true}]},
     {"id":"frame-only","rules":["RUN-9"],"about":"Runs only in a frame.","file":"works/frame-only.ayr","right":false,"steps":[{"page":"index.html"}]},
     {"id":"frame-never","rules":["RUN-9"],"about":"Doesn’t run in a frame.","file":"works/frame-never.ayr","right":false,"steps":[{"open":true}]},
     {"id":"player-needed","rules":["MSG-6","RUN-9"],"about":"Waits for the welcome of a player without end.","file":"works/player-needed.ayr","right":false,"steps":[{"page":"index.html"}]},

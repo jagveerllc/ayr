@@ -141,6 +141,12 @@ describe('plays', { concurrency: 4, skip }, () => {
     ],
     ['a cookie', "document.cookie = 'a=1'", /^message: The work left cookies: a/, 'RUN-12'],
     [
+      'a request that stops the page',
+      "try { const asked = new XMLHttpRequest(); asked.open('GET', 'index.html', false); asked.send() } catch {}",
+      /^blocked: A page of the work used a synchronous XMLHttpRequest/,
+      'RUN-24',
+    ],
+    [
       'a service that is not named',
       "await ask('settings.load')",
       /^message: The work uses settings/,

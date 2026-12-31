@@ -81,6 +81,8 @@ const headers = (player: string) => ({
     'publickey-credentials-create',
     'clipboard-read',
     'picture-in-picture',
+    // Not for safety: in some browsers such a request never reaches a player that is a web page (RUN-24).
+    'sync-xhr',
   ]
     .map((name) => `${name}=()`)
     .join(', '),

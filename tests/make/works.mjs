@@ -170,6 +170,15 @@ const wrong = [
     { start: "fetch('http://localhost:8080/second.html').catch(() => {});" },
   ],
   [
+    'waits-for-a-file',
+    'RUN-24',
+    'Asks for its second page with a request that stops the first until the answer is there.',
+    {
+      start:
+        "try {\n  const asked = new XMLHttpRequest();\n  asked.open('GET', 'second.html', false);\n  asked.send();\n} catch {}",
+    },
+  ],
+  [
     'frame-only',
     'RUN-9',
     'Runs only in a frame.',

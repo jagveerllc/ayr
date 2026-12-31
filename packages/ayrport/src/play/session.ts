@@ -401,7 +401,12 @@ export class Session {
     const place = url.startsWith(this.site.origin)
       ? { file: url.slice(this.site.origin.length + 1), line: lineNumber + 1 }
       : {};
-    if (/sandbox|Permissions policy|Connection-Allowlist|service ?worker/i.test(text))
+    if (text.includes('Synchronous requests are disabled'))
+      this.problem('blocked', 'A page of the work used a synchronous XMLHttpRequest.', {
+        rule: 'RUN-24',
+        ...place,
+      });
+    else if (/sandbox|Permissions policy|Connection-Allowlist|service ?worker/i.test(text))
       this.problem('blocked', text, { rule: 'SEC-25', ...place });
     else this.problem('script', text, place);
   }
@@ -463,13 +468,14 @@ export class Session {
     try {
       png = await shoot();
       this.#last = await this.eye.look(png);
-      // A work that waits for its save or a large file draws a moment later.
+      // A work that waits for its save or a large file draws a moment later, perhaps just before the picture.
+      const early = this.#last.empty || (!screen.text && !screen.controls.length);
       for (let times = 0; this.#last.empty && times < 8; times++) {
         await wait(SETTLE);
         png = await shoot();
         this.#last = await this.eye.look(png);
-        if (!this.#last.empty) screen = await this.look();
       }
+      if (early && !this.#last.empty) screen = await this.look();
     } catch {
       this.problem('picture', `No picture could be made of ${name}.`);
       return null;

@@ -53,6 +53,10 @@ answer a request for several ranges with the whole file.
 **RUN-8** (work) A work MUST ask for its files with addresses that are relative to the page or begin with `/`. It MUST
 NOT depend on the name of its origin, which can be another one each time.
 
+**RUN-24** (work) A page of a work MUST NOT use a synchronous `XMLHttpRequest`. In a worker it can.
+
+In some browsers such a request of a page goes past a player that is a web page itself, and the file isn't there.
+
 **RUN-9** (work) A work MUST run in a frame and as a page of its own.
 
 The first is what players do. The second keeps a work playable with nothing but an ordinary web server.
