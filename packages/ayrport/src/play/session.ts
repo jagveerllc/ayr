@@ -451,10 +451,20 @@ export class Session {
   }
 
   async picture(name: string, given?: Survey): Promise<Seen | null> {
-    const screen = given ?? (await this.look());
+    let screen = given ?? (await this.look());
+    const shoot = () =>
+      this.#answer(this.page.screenshot({ scale: 'css', timeout: this.#most * 2 }));
     let png: Buffer;
     try {
-      png = await this.#answer(this.page.screenshot({ scale: 'css', timeout: this.#most * 2 }));
+      png = await shoot();
+      this.#last = await this.eye.look(png);
+      // A work that waits for its save or a large file draws a moment later.
+      for (let times = 0; this.#last.empty && times < 8; times++) {
+        await wait(SETTLE);
+        png = await shoot();
+        this.#last = await this.eye.look(png);
+        if (!this.#last.empty) screen = await this.look();
+      }
     } catch {
       this.problem('picture', `No picture could be made of ${name}.`);
       return null;
@@ -467,8 +477,7 @@ export class Session {
     const { page, text, controls } = screen;
     this.pictures.push({ name, file, at: this.at, page, text, controls });
     this.#judge(screen, file);
-    this.#last = await this.eye.look(png);
-    if (this.#last.empty) this.problem('picture', 'The screen is empty.', { picture: file });
+    if (this.#last!.empty) this.problem('picture', 'The screen is empty.', { picture: file });
     return this.#last;
   }
 

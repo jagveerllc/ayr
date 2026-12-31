@@ -59,6 +59,17 @@ describe('plays', { concurrency: 4, skip }, () => {
     assert.equal(report.ok, true);
   });
 
+  test('a work may draw its first picture a second after it has loaded', async () => {
+    const late =
+      "setTimeout(() => (document.querySelector('main').textContent = 'Here I am.'), 1000)";
+    const report = await tester.test(await folder({ 'index.html': page('<main></main>', late) }));
+    assert.deepEqual(
+      report.runs.flatMap((run) => run.problems.filter(({ kind }) => kind === 'picture')),
+      []
+    );
+    for (const { pictures } of report.runs) assert.match(pictures[0].text, /Here I am/);
+  });
+
   const wrong = [
     [
       'a script that fails',
