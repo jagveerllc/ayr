@@ -61,7 +61,8 @@ and `MAY` are used only in rules, and mean what [RFC 2119](https://www.rfc-edito
 | player | A reader that also runs the work, on a device or as part of a website |
 | tool | A program that makes or changes files |
 
-A number is never used again for something else. A rule that goes leaves a gap.
+A number is never used again for something else. A rule that goes leaves a gap, and a new one gets the next free number,
+wherever on the page it belongs.
 
 ## Compatible programs
 

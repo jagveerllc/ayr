@@ -23,17 +23,24 @@ key.
 ## Addresses
 
 **RUN-4** (player) The work's files MUST be at the root of an [origin of its own](security.md#an-origin-of-its-own) that
-the browser treats as secure. A file `media/a b.png` has the path `/media/a%20b.png`.
+the browser treats as secure. The path of a request, without its first `/` and decoded once from its percent signs as
+UTF-8, MUST be compared with the names in `files` exactly, character by character.
+
+`/media/a%20b.png` and `/m%65dia%2Fa%20b.png` both are the file `media/a b.png`. No name has a `%`, so there is only one
+way to read an address.
 
 **RUN-5** (player) A request with `GET` or `HEAD` for a file in `files` MUST be answered with status 200, the bytes of
-the file, its `type` as `Content-Type`, with `charset=utf-8` for the types that [LIST-12](contents.md#the-files) names,
-and its `size` as `Content-Length`. A query changes nothing.
+the file, its `type` as `Content-Type` ([SEC-11](security.md#the-player-protects-itself) has an exception), with
+`charset=utf-8` for the types that [LIST-12](contents.md#the-files) names, and its `size` as `Content-Length`. A query
+changes nothing.
 
-**RUN-6** (player) A request for anything else at that origin MUST be answered with status 404. There are no pages for
-folders, and `/` isn't `index.html`.
+**RUN-6** (player) A request for anything else at that origin MUST be answered with status 404, except for the player's
+own addresses under `/__ayr/`. There are no pages for folders, and `/` isn't `index.html`.
 
-**RUN-7** (player) A request for one range of bytes MUST be answered with status 206 and that range, and answers MUST
-have `Accept-Ranges: bytes`.
+**RUN-7** (player) A request for one range of bytes MUST be answered as [RFC
+9110](https://www.rfc-editor.org/rfc/rfc9110#name-range-requests) says: with status 206 and that range, cut at the end
+of the file, or with 416 when nothing of it is in the file. Answers MUST have `Accept-Ranges: bytes`. A player MAY
+answer a request for several ranges with the whole file.
 
 **RUN-8** (work) A work MUST ask for its files with addresses that are relative to the page or begin with `/`. It MUST
 NOT depend on the name of its origin, which can be another one each time.
@@ -54,8 +61,8 @@ the player](messages.md#saves).
 ## Features
 
 Every player runs works in a current browser engine. The base is what Chrome and Edge 120, Firefox 128 and Safari 18.4
-have in common: HTML, CSS, JavaScript modules, 2D canvas, Web Audio, SVG, dedicated workers. A work can use all of it
-without a word, as far as [Security](security.md) allows.
+have in common: HTML, CSS, JavaScript modules, 2D canvas, Web Audio, SVG, dedicated workers from files of the work. A
+work can use all of it without a word, as far as [Security](security.md) allows.
 
 What a device or a player may lack has a name. A work puts it into `requires` or `uses`:
 
@@ -67,7 +74,7 @@ What a device or a player may lack has a name. A work puts it into `requires` or
 | `gamepad` | Gamepads | Where the browser has it |
 | `pointer-lock` | Catching the mouse pointer | Where the browser has it |
 | `fullscreen` | The work asks for the full screen itself | Where the browser has it |
-| `threads` | Shared memory (`crossOriginIsolated` is true) | Optional. No player has to offer it in 1.0 |
+| `threads` | Shared memory (`crossOriginIsolated` is true) | Optional. No player has to offer it in 1.0, and only one that runs each work in a process of its own should: shared memory is a precise clock, and that helps to read the memory of others |
 
 **RUN-13** (player) A player MUST make the features `wasm`, `webgl2`, `gamepad`, `pointer-lock` and `fullscreen`
 available to a work when the browser has them.
@@ -99,6 +106,14 @@ that isn't in RUN-16.
 ## Loading
 
 **RUN-20** (player) A player MUST show that the work is loading until the work says
-[`ready`](messages.md#loading-and-errors) or, when it says nothing, until its first page has loaded.
+[`ready`](messages.md#loading-and-errors). When the work has said neither `loading` nor `ready` by the time its first
+page has loaded, the player MUST take that as `ready`.
 
-**RUN-21** (player) A player MUST always have a way to leave the work that the work can't hide, cover or block.
+**RUN-21** (player) A player MUST always have a way to leave the work that the work can't hide, cover or block. In the
+full screen, and when a browser runs the work and the player's page in one process and the work keeps it busy, the
+browser's own way out is enough.
+
+## Chapters
+
+**RUN-22** (player) A player that starts a work at a [chapter](contents.md#ways-into-the-work) MUST open the `entry` of
+the chapter and say its `id` in the [welcome](messages.md#the-greeting).

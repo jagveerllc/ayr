@@ -14,17 +14,17 @@ This is version 1.
 The work speaks first, because only it knows when it can listen. Each of its pages does so again.
 
 **MSG-1** (work) A page of a work that wants to talk to its player MUST send this to `window.parent` with the target
-origin `*`, and nothing else:
+origin `*`, once and with nothing else in it:
 
 ```json
 { "ayr": "hello", "versions": [1] }
 ```
 
-It has nothing in it that another page may not read. A page whose `window.parent` is itself has no player.
+Another page may read it without harm. A page whose `window.parent` is itself has no player.
 
-**MSG-2** (player) A player MUST answer a greeting only when it comes from the window of the work's frame and has the
-work's origin. It MUST send the answer to that window with the work's origin as target, and with one end of a new
-`MessageChannel`:
+**MSG-2** (player) A player MUST listen for the greeting before it opens the work. It MUST answer only when the greeting
+comes from the window of the work's frame and has the work's origin. It MUST send the answer to that window with the
+work's origin as target, and with one end of a new `MessageChannel`:
 
 ```json
 {
@@ -35,6 +35,7 @@ work's origin. It MUST send the answer to that window with the work's origin as 
   "preview": null,
   "chapter": null,
   "sound": true,
+  "paused": false,
   "reducedMotion": false,
   "services": ["saves", "settings", "scores", "achievements"]
 }
@@ -45,21 +46,25 @@ work's origin. It MUST send the answer to that window with the work's origin as 
 | `version` | The highest version that both know |
 | `language` | What the person reads, by BCP 47 |
 | `preview` | The ID of the [preview](previews.md) that is open, or `null` |
-| `chapter` | The ID of the chapter to start at, or `null` |
+| `chapter` | The ID of the [chapter](playing.md#chapters) to start at, or `null`. Only the first page after the start gets it |
 | `sound` | `false` when the person turned the sound off in the player |
+| `paused` | `true` when the work begins paused, as after [`pause`](#what-the-player-says) |
 | `reducedMotion` | `true` when the person wants less motion |
 | `services` | The [services](#services) that answer now |
 
-**MSG-3** (work) A page MUST accept a welcome only from `window.parent`, only once, and only with a port. Everything
-after it goes through that port.
+**MSG-3** (work) A page MUST accept a welcome only from `window.parent`, and only the first. Everything after it goes
+through the port that comes with it.
 
-**MSG-4** (player) Each greeting gets a new channel. The player MUST close the one before it.
+**MSG-4** (player) Each greeting gets a new channel. The player MUST close the one before it. Requests that are still
+open there get no answer.
 
-**MSG-5** (player) A player MUST support every published version of the messages that begins with the versions it knows
-of, from 1 on. When there is none in common, it MUST answer with `"version": null` and without a port.
+**MSG-5** (player) A player MUST support every version of the messages that was published before it, from 1 on. When a
+page knows none of them, the player MUST answer with a welcome that has only `ayr`, `"version": null` and `player`, and
+no port.
 
-**MSG-6** (work) A work that got no welcome after 2 seconds MUST go on without a player: without progress, or with what
-the browser keeps. A work that has the service in `requires` says that it can't be saved here.
+**MSG-6** (work) A page that gets `"version": null`, or no welcome within 2 seconds, MUST go on without a player:
+without progress, or with what the browser keeps. A welcome that comes later still counts. A work that has the service
+in `requires` says that it can't be saved here.
 
 ## Requests, answers and events
 
@@ -82,24 +87,34 @@ no other ports.
 { "event": "pause", "with": {} }
 ```
 
-**MSG-7** (work) `id` MUST be a whole number that this page hasn't used on this channel before.
+**MSG-7** (work) `id` MUST be a whole number from 0 to 2⁵³ − 1 that this page hasn't used on this channel before. A
+request without anything to say can leave out `with`.
 
 **MSG-8** (player) A player MUST answer every request exactly once, with `result` or with `error`. It MUST answer a
-request that it doesn't know at once with the error `unsupported`.
+request that it doesn't know at once with the error `unsupported`. A request with an `id` that breaks MSG-7 gets no
+answer.
+
+**MSG-26** (player) A player MUST handle the requests of a channel as if it did one after the other, in the order in
+which they came.
 
 **MSG-9** (player) A player MUST take every message as untrusted: it checks the form, the types and the sizes, and
-answers `invalid` when something is wrong. A message without an `id` that it doesn't understand is ignored.
+answers `invalid` when something is wrong. It ignores a message without an `id` that it doesn't understand, and members
+of a request that it doesn't know.
 
 **MSG-10** (work) A work MUST ignore events, members and error codes that it doesn't know. An unknown error is a failed
 request.
 
-**MSG-11** (player) A player MUST accept 32 open requests and messages of up to 1,200,000 characters as JSON. For more
-it MAY answer `busy` or `too-large`.
+**MSG-11** (player) A player MUST accept 32 open requests and messages of up to 1,200,000 bytes of JSON. For more it MAY
+answer `busy` or `too-large`.
+
+The size of a JSON value is that of its shortest form in UTF-8, as `JSON.stringify` writes it. Characters are counted as
+Unicode counts them, so 😀 is one. Letters and digits in names of slots and settings are those of ASCII. A time is in UTC
+in the form of `2026-12-31T12:00:00Z`, with a fraction of the second or without.
 
 | Code | Meaning |
 | --- | --- |
 | `unsupported` | This player doesn't know the request |
-| `unavailable` | The player knows the request and can't do it now: no space for storage, a preview, nobody signed in |
+| `unavailable` | The player knows the request and can't do it now: no space for storage, or a preview |
 | `invalid` | The request has a wrong form |
 | `not-found` | There is no board or achievement with this ID |
 | `conflict` | The save changed in between |
@@ -141,17 +156,21 @@ A save is any JSON value in a slot with a name. A revision keeps two windows fro
 | `saves.save` | `{ "slot", "data", "revision" }` | `{ "slot", "revision", "savedAt", "savedBy" }` |
 | `saves.delete` | `{ "slot", "revision" }` | `null` |
 
-`slot` has 1 to 64 letters, digits, `_` or `-`. `revision` is a whole number from 1 on that grows with each save.
-`savedBy` is the `version` of the work that wrote it.
+`slot` has 1 to 64 letters, digits, `_` or `-` and begins with a letter or a digit. `revision` is a whole number from 1
+on. `savedBy` is the `version` of the work that wrote it.
 
 **MSG-13** (player) `saves.save` MUST store `data` only when `revision` is that of the stored save, or `null` for an
-empty slot, and otherwise answer `conflict`. The same goes for `saves.delete`.
+empty slot, and otherwise answer `conflict`. The same goes for `saves.delete`, but deleting an empty slot always answers
+`null`. A new revision MUST be larger than every earlier one of the slot, also after a delete.
+
+If revisions began again after a delete, a window that still has the first save open could overwrite the new one.
 
 **MSG-14** (player) A player MUST keep at least 10 slots for each work with up to 1 MiB of JSON each, nested up to 60
-deep, and give the data back unchanged. It MUST answer only after the data is stored.
+deep, and give back the same value. It MUST answer only after the data is stored. A text with half of a surrogate pair
+is `invalid`. Every other text is not, also one with U+0000.
 
-**MSG-15** (player) When the data of a `saves.save` is the same as what is stored and `revision` is the one before the
-stored one, the player MUST answer as if it had just stored it.
+**MSG-15** (player) When the data of a `saves.save` is the same JSON value as what is stored, and `revision` is the one
+that was sent when the stored save was made, the player MUST answer as if it had just stored it.
 
 A work whose answer got lost can therefore send the same request again.
 
@@ -168,7 +187,7 @@ Settings are small values, such as the volume, that all windows and devices shar
 | `settings.update` | `{ "changes": { "musicVolume": 0.4, "muted": null } }` | `{ "settings": { "musicVolume": 0.4 } }` |
 
 A key begins with a letter and has up to 32 letters, digits, `_` or `-`. A value is `true`, `false`, a finite number or
-a text of up to 128 characters. `null` removes a key.
+a text of up to 128 characters. `null` removes a key. What another window changed is there at the next `settings.load`.
 
 **MSG-17** (player) A player MUST keep at least 32 settings with 4 KiB of JSON for each work. An update MUST change only
 the keys it names, all of them or none.
@@ -185,8 +204,10 @@ milliseconds. `order` says which is better, the `highest` or the `lowest`.
 | `scores.mine` | `{ "board" }` | `{ "best", "rank" }`, both `null` without a score |
 | `scores.top` | `{ "board" }` | `{ "entries": [{ "name", "score", "rank", "me" }] }`, the best first, at most 50 |
 
-**MSG-18** (player) A player MUST keep a person's best score for each board and never replace it with a worse one. The
-same score has the same rank. A player without other people's scores answers with the person's own.
+**MSG-18** (player) A player MUST keep a person's best score for each board and never replace it with a worse one.
+`improved` is `true` for the first score and for a better one. The same score has the same rank, and the next one counts
+all before it: 1, 1, 3. A player without other people's scores answers with the person's own. `name` is `null` where
+nobody has one.
 
 A score is what the work says. Nobody has checked it.
 
@@ -205,10 +226,13 @@ description of a hidden one before.
 
 ### Person
 
-`person.get` with `{}` answers `{ "name" }`: the name that the person wants to show to works, or `null`.
+`person.get` with `{}` answers `{ "name": "Mara" }`: the name that the person wants to show to this work, or `null` when
+nobody is signed in or the person didn't agree.
 
-**MSG-21** (player) A player MUST give a name only when the person agreed to be named to works. It MUST NOT give a work
+**MSG-21** (player) A player MUST give a name only when the person agreed to it for this work. It MUST NOT give a work
 anything else about the person that it could recognize them by in another work.
+
+A name is enough to recognize somebody. So a yes for one work is none for the next.
 
 ## What the player says
 
@@ -219,10 +243,11 @@ anything else about the person that it could recognize them by in another work.
 | `sound` | `{ "on": false }` | The person turned the sound off or on in the player |
 | `closing` | `{}` | Save now. The work goes away |
 
-**MSG-22** (player) Before a player closes a work, it SHOULD send `closing` and then wait up to 2 seconds until the open
-requests are answered.
+**MSG-22** (player) Before a player closes a work that greeted it, it SHOULD send `closing` and wait until the work says
+[`closed`](#the-end), at most 2 seconds.
 
-**MSG-23** (work) A work SHOULD follow these events. It MUST NOT make sound after `pause`, or while `sound` is off.
+**MSG-23** (work) A work SHOULD follow these events, and after `closing` SHOULD say `closed` as soon as everything is
+saved. It MUST NOT make sound after `pause`, or while `sound` is off.
 
 ## What the work says
 
@@ -241,6 +266,7 @@ requests are answered.
 | Event | `with` | Meaning |
 | --- | --- | --- |
 | `finished` | `{ "result": "won" }` | The work or the preview came to an end: `won`, `lost` or `completed` |
+| `closed` | `{}` | After `closing`: everything is saved |
 
 A story that is read to its end is `completed`. `finished` can have `details`, a JSON value of up to 4 KiB, which tests
 and editors can read.

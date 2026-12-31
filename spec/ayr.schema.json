@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ayrport.org/format/0.9/ayr.schema.json",
   "title": "The contents list of an .ayr file",
-  "description": "The form of ayr.json. What the members mean, and what a schema can't check, is in contents.md.",
+  "description": "The form of ayr.json. What the members mean, and what a schema can't check, is in contents.md. The form of source/source.json is in $defs/sourceList.",
   "type": "object",
   "required": [
     "format",
@@ -220,14 +220,14 @@
   },
   "$defs": {
     "line": {
-      "description": "One line of text for people, not only spaces.",
+      "description": "One line of text for people, with something to see and without hidden characters.",
       "type": "string",
-      "pattern": "^(?=.*[^ \\n\\u00a0\\u1680\\u2000-\\u200d\\u202f\\u205f\\u2060\\u3000])[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff\\ufffe\\uffff]+$"
+      "pattern": "^(?=.*[^ \\n\\u00a0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u1680\\u17b4\\u17b5\\u180b-\\u180f\\u2000-\\u200f\\u202f\\u205f-\\u206f\\u2800\\u3000\\u3164\\ufe00-\\ufe0f\\uffa0])[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff\\ufff0-\\ufffb\\ufffe\\uffff\udb40\udc00-\udb40\udc7f]+$"
     },
     "text": {
-      "description": "Plain text for people with line breaks (U+000A), not only spaces.",
+      "description": "Plain text for people with line breaks (U+000A), with something to see and without hidden characters.",
       "type": "string",
-      "pattern": "^(?=[\\s\\S]*[^ \\n\\u00a0\\u1680\\u2000-\\u200d\\u202f\\u205f\\u2060\\u3000])[^\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff\\ufffe\\uffff]+$"
+      "pattern": "^(?=[\\s\\S]*[^ \\n\\u00a0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u1680\\u17b4\\u17b5\\u180b-\\u180f\\u2000-\\u200f\\u202f\\u205f-\\u206f\\u2800\\u3000\\u3164\\ufe00-\\ufe0f\\uffa0])[^\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff\\ufff0-\\ufffb\\ufffe\\uffff\udb40\udc00-\udb40\udc7f]+$"
     },
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$" },
     "name": {
@@ -253,6 +253,35 @@
       "pattern": "^https?://[^\\u0000-\\u0020\\u007f-\\u00a0\\\\\"<>^`{|}]+$"
     },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "sourceList": {
+      "description": "The form of source/source.json (source.md).",
+      "type": "object",
+      "required": ["kind", "files"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/name" },
+        "tool": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "$ref": "#/$defs/line", "maxLength": 200 },
+            "version": { "$ref": "#/$defs/line", "maxLength": 100 }
+          }
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["path", "size", "sha256"],
+            "properties": {
+              "path": { "$ref": "#/$defs/path" },
+              "size": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "sha256": { "$ref": "#/$defs/sha256" }
+            }
+          }
+        }
+      }
+    },
     "path": {
       "description": "The name of an entry. container.md has the rules for names.",
       "type": "string",

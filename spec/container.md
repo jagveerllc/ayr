@@ -30,28 +30,34 @@ A player can then answer a jump inside a film with a slice of the file.
 **ZIP-4** (file) Pictures, fonts and archives that are compressed already SHOULD be stored.
 
 **ZIP-5** (file) Every entry MUST be a regular file. The one exception is an empty entry named `META-INF/`, which some
-signing programs write. The upper 16 bits of an entry's external attributes, when they aren't 0, MUST have the Unix file
-type of a regular file (or of a directory for that exception).
+signing programs write. The Unix file type in an entry's external attributes (its upper four bits) MUST be 0 or that of
+a regular file, or that of a directory for the exception.
 
 ## One reading
 
 **ZIP-6** (file) The file MUST begin with the header of its first entry. Each following entry MUST begin where the data
 of the one before it ends. The central directory MUST begin where the data of the last entry ends, and list the same
-entries in the same order. The end records follow it directly, and the file MUST end with the last of them.
+entries in the same order. The end records follow it directly, and the file MUST end with the last of them. Every
+offset, size and number in the central directory and in the end records MUST be the one of this layout.
 
 There is nothing before, between or after them. Because there is no comment either, the end record is always the last 22
-bytes.
+bytes. A program that reads from the start and one that reads from the end find the same.
 
 **ZIP-7** (file) The file MUST NOT be encrypted, split into parts, or have a digital signature of ZIP's own, a comment
-(of the file or of an entry), or a data descriptor. In the general purpose flags only bit 11 can be set, and it MUST be
-set when the name has a character outside ASCII.
+(of the file or of an entry), or a data descriptor. In the general purpose flags only the bits 1, 2 and 11 can be set.
+Bit 11 MUST be set when the name has a character outside ASCII.
+
+The bits 1 and 2 say how hard a tool tried to compress. They change nothing.
 
 **ZIP-8** (file) The local header and the central directory MUST agree on an entry's name, flags, method, CRC-32,
-compressed size and size.
+compressed size and size. Where a value is in a ZIP64 field, that value counts.
 
-**ZIP-9** (file) Entries MUST NOT have extra fields, except the ZIP64 field (0x0001). ZIP64 fields and records MUST be
-there when a size or an offset doesn't fit into 32 bits or the number of entries into 16, and MUST NOT be there
-otherwise. A classic field whose value is in ZIP64 has its largest value.
+**ZIP-9** (file) Entries MUST NOT have extra fields, except the ZIP64 field (0x0001). It MUST be there, with what
+APPNOTE 4.5.3 says, when a size or an offset is 0xFFFFFFFF or more. The ZIP64 end records MUST be there when that is so
+for the central directory, or when there are 65,535 entries or more. Otherwise they MUST NOT be there.
+
+A classic field that is too small for its value has its largest value. In the classic end record the other fields can
+have it too when there are ZIP64 end records. All of this matters only for files far above the [limits](#limits).
 
 **ZIP-10** (file) The Deflate data of an entry MUST end with the last byte of its compressed size and give exactly its
 size in bytes with its CRC-32. For a stored entry both sizes are equal.
@@ -64,30 +70,34 @@ The name of an entry is its address inside the work. The same name has to work o
 address.
 
 **ZIP-11** (file) A name MUST be a relative path of at most 240 bytes in UTF-8, whose parts are separated by `/`. No
-part is empty, `.` or `..`.
+part is empty, `.` or `..`. Only `META-INF/` ends with a `/`.
 
-**ZIP-12** (file) A name MUST be in Unicode's normal form C and MUST NOT have any of these characters:
+**ZIP-12** (file) A name MUST be in Unicode's normal form C, MUST have only characters that are assigned in Unicode
+15.1, and MUST NOT have any of these:
 
 | Characters | Reason |
 | --- | --- |
 | `\` `:` `*` `?` `"` `<` `>` `\|` `#` `%` | Not possible on Windows, or with a meaning in an address |
 | U+0000 to U+001F, U+007F to U+00A0, U+00AD | Controls, the space that doesn't break, the soft hyphen |
-| U+061C, U+1680, U+180E, U+2000 to U+200F, U+2028 to U+202F, U+205F to U+206F, U+3000 | Other spaces, invisible characters and marks of direction |
+| U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180F, U+2800, U+3164, U+FFA0, U+1BCA0 to U+1BCA3, U+1D173 to U+1D17A | Characters that nobody sees |
+| U+061C, U+1680, U+2000 to U+200F, U+2028 to U+202F, U+205F to U+206F, U+3000 | Other spaces, invisible characters and marks of direction |
 | U+D800 to U+F8FF | Halves of characters, and private use |
 | U+FDD0 to U+FDEF, U+FE00 to U+FE0F, U+FEFF, U+FFF0 to U+FFFF, and U+E0000 and higher | No characters, or invisible ones |
 
-**ZIP-13** (file) A part of a name MUST NOT begin or end with a space or end with a dot. What is before its first dot
-MUST NOT be, in any case, `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, or `COM` or `LPT` followed by one of `0` to
-`9`, `¹`, `²`, `³`.
+A program whose tables are of a later version of Unicode can also accept the characters that came later.
+
+**ZIP-13** (file) A part of a name MUST NOT begin or end with a space or end with a dot. What is before its first dot,
+without spaces at the end, MUST NOT be, in any case, `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, or `COM` or `LPT`
+followed by one of `0` to `9`, `¹`, `²`, `³`.
 
 **ZIP-14** (file) Two names MUST NOT be equal after Unicode's simple case folding (status C and S in
-[CaseFolding.txt](https://www.unicode.org/Public/UCD/latest/ucd/CaseFolding.txt)), and none can be equal to a folder of
-another name in this way.
+[CaseFolding.txt](https://www.unicode.org/Public/15.1.0/ucd/CaseFolding.txt) of version 15.1), and none can be equal to
+a folder of another name in this way.
 
 `Media/a.png` and `media/b.png` are both allowed. `a.png` and `A.png` aren't, and neither are `a` and `a/b.png`.
 
-**ZIP-15** (file) These names at the root have a meaning. A file MUST NOT use them for anything else, or in another
-case:
+**ZIP-15** (file) These names at the root have a meaning. The first part of any other name MUST NOT be equal to one of
+them after the case folding of ZIP-14, with or without a `/` behind it:
 
 | Name | For |
 | --- | --- |
@@ -98,10 +108,11 @@ case:
 
 ## Limits
 
-**ZIP-16** (reader) A reader MUST open files of up to 256 MiB, with up to 2,000 entries and up to 512 MiB in all after
-unpacking.
+**ZIP-16** (reader) A reader MUST open files of up to 256 MiB, with up to 2,000 entries, each of up to 256 MiB and all
+together of up to 512 MiB after unpacking.
 
-These numbers are provisional until they have been measured on phones.
+These numbers are provisional until they have been measured on phones. There it matters most how much a work loads at
+once.
 
 **ZIP-17** (reader) A reader MAY decline a larger file. It MUST then say that the size is the reason, and MUST NOT call
 the file damaged.
@@ -111,15 +122,22 @@ before it unpacks anything, and MUST stop unpacking an entry that gives more tha
 
 ## Checking
 
-**ZIP-19** (reader) A reader MUST refuse a file that breaks a rule for files in this chapter or in [Contents
-list](contents.md) as far as these rules can be checked without unpacking the entries, before it uses anything of it. It
-MUST NOT repair the file or guess what was meant.
+**ZIP-19** (reader) Before a reader uses anything of a file, it MUST check these rules, and refuse the file when it
+breaks one of them: ZIP-1 to ZIP-3, ZIP-5 to ZIP-9, ZIP-11 to ZIP-15, LIST-1 to LIST-6, LIST-14, SRC-1, SRC-2, PRE-1,
+PRE-9, ACC-1, and ZIP-10 for `mimetype` and `ayr.json`. It MUST NOT repair the file or guess what was meant.
+
+All of them can be seen in the records of the ZIP, `mimetype`, `ayr.json` and `source/source.json`, so a large file is
+checked as quickly as a small one. The [version of the format](versions.md#the-version-of-the-format) comes before the
+rules for the contents list. The other rules for files are for tools and people who check a work.
 
 **ZIP-20** (reader) A reader MUST NOT pass on any byte of an entry before it has compared the whole entry with the size
-and SHA-256 in the contents list. When they differ, it MUST stop and say that the file is damaged.
+and SHA-256 in the contents list, and with ZIP-10. When something differs, it MUST stop and say that the file is
+damaged.
 
-A player can do this when the work first asks for the entry, so a large file starts quickly. A program that accepts
-files for others checks all of them at once. Entries of `source/` are compared with [their own list](source.md).
+A player can do this when the work first asks for the entry, so a large file starts quickly. It needn't do it again as
+long as nobody else can change what it has checked. To check a large film without holding all of it in memory, a player
+reads it piece by piece. A program that accepts files for others checks all entries at once. Entries of `source/` are
+compared with [their own list](source.md).
 
 ## Writing
 
@@ -129,3 +147,14 @@ attribute to 0, and puts `source/` and `META-INF/` last.
 
 Deflate data differs between libraries. Two files are the same version of a work when their [contents lists are
 equal](identity.md#what-identifies-a-file), not when all their bytes are.
+
+Common programs can write a right file when they are told to leave out what they add. This one is right as long as all
+names are in ASCII:
+
+```sh
+zip -X -0 four-moons.ayr mimetype ayr.json
+zip -X -D -r -9 -n .webp:.png:.jpg:.mp3:.wav:.webm:.woff2 four-moons.ayr . -x mimetype ayr.json '*.ayr'
+```
+
+With Python's `zipfile`, `ZipFile.writestr` for one entry after the other is enough. Programs that write a ZIP to a
+stream set the size of an entry behind its data, in a data descriptor, which ZIP-7 doesn't allow.

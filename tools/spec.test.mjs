@@ -33,7 +33,11 @@ for (const [name, body, expected] of [
     '**ZIP-1** (file) It MUST.\n\n**ZIP-1** (file) It MAY.',
     /ZIP-1/,
   ],
-  ['numbers out of order', '**ZIP-2** (file) It MUST.\n\n**ZIP-1** (file) It MAY.', /comes after/],
+  [
+    'two kinds of rules on a page',
+    '**ZIP-2** (file) It MUST.\n\n**SEC-1** (file) It MAY.',
+    /page of ZIP rules/,
+  ],
   ['a rule for nobody we know', '**ZIP-1** (server) It MUST.', /is for "server"/],
   ['a rule that is not there', 'See ZIP-9.', /no rule ZIP-9/],
   ['HTML', 'A <b>name</b>.', /HTML/],

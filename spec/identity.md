@@ -34,13 +34,23 @@ belongs to the person, and the player keeps it.
 
 **ID-6** (player) A player MUST NOT write progress, or anything else about a person, into the file.
 
-A file is the same for everybody. It can be given on without giving away who played it or how far they came.
+A file never changes after it was made. So its fingerprint always means the same version, a signature stays valid, and a
+file that somebody gives on doesn't tell who played it or how far they came.
 
 **ID-7** (player) A player MUST keep the progress of each fingerprint apart, and MUST give a work only that of its own.
 
 **ID-8** (player) When a file has no progress yet and there is some of another file with the same `id`, the player MUST
-ask the person whether to go on with it, before the work runs. The question MUST show the title, the makers and the
-version of both.
+ask the person whether to go on with it, before the work runs. When there are several, it asks about the one that was
+used last. The question MUST show the title, the makers and the version of both and the day of the last progress, and
+MUST say that nobody has checked whether both are by the same maker.
+
+**ID-13** (player) The question MUST be on a page of the player's own, outside the frame of the work and not in full
+screen. Starting fresh MUST be as easy to choose as going on. The player MUST NOT ask before a preview, or on a page
+that stands in a frame of another website: there the work starts fresh. After an answer it doesn't ask again for that
+file.
+
+A copied file can look exactly like an update. Only the person can know whether they expect one, so nothing may hurry
+them or click for them.
 
 **ID-9** (player) After a yes, the player MUST start the new version with a copy. It MUST NOT change or delete the
 original until the person says so.
@@ -53,5 +63,8 @@ for makers, MAY give the new version the progress without asking.
 
 **ID-11** (player) When the progress comes from a newer version than the file, the player MUST say so in the question.
 
-**ID-12** (player) A player SHOULD let a person see for which works it keeps progress, take it out as a file, and delete
-it.
+**ID-12** (player) A player SHOULD let a person see for which works it keeps progress, take it out as a file, take it
+over into another version, and delete it.
+
+**ID-14** (player) A player that keeps progress in a browser SHOULD ask the browser to keep it for good. When the
+browser doesn't promise that, the player MUST say that the progress can be lost.
