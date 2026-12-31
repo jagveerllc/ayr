@@ -505,11 +505,12 @@ function navigate(step) {
 
 // --- The voice and the clock ---
 
+/** Whether the person wants the voice. */
 let narrates = Boolean(preview) || address.has('listen');
 let voicePlaying = false;
 let voiceEnded = false;
 let voiceOffset = 0;
-/** The browser didn't let it sound. */
+/** The browser didn't let this scene sound. */
 let blocked = false;
 let turn = 0;
 let rate = 1;
@@ -521,9 +522,11 @@ function voiceTime() {
   return voicePlaying ? audio.getTime() : voiceOffset;
 }
 
+const isVoiceOn = () => narrates && player.sound && !voiceEnded && !blocked;
+
 function renderVoice() {
   const button = get('listen');
-  const on = narrates && player.sound && !voiceEnded;
+  const on = isVoiceOn();
   let words = WORDS.listen;
   if (on) words = WORDS.voiceOn;
   else if (blocked) words = WORDS.playVoice;
@@ -536,8 +539,7 @@ function renderVoice() {
 
 function playVoice() {
   renderVoice();
-  const can = active && narrates && player.sound && audio && current.audio;
-  if (can && !voicePlaying && !voiceEnded) {
+  if (active && isVoiceOn() && audio && current.audio && !voicePlaying) {
     const mine = ++turn;
     voicePlaying = true;
     Promise.resolve(audio.play(current, voiceOffset, rate)).catch(() => {
@@ -574,7 +576,7 @@ function onEnded() {
 }
 
 function onError() {
-  voicePlaying = narrates = false;
+  voicePlaying = false;
   blocked = true;
   updateClock();
   renderVoice();
@@ -719,7 +721,7 @@ press('adopt', () => {
   save();
 });
 press('listen', () => {
-  if (narrates && player.sound && !voiceEnded) {
+  if (isVoiceOn()) {
     narrates = false;
     pauseVoice();
     save();
@@ -782,6 +784,13 @@ async function begin() {
 await begin();
 player.ready();
 player.follow(update);
+// The first press can be on the player's own buttons. All browsers but Safari count it for the voice too.
+for (const event of ['sound', 'resume'])
+  player.on(event, () => {
+    if (!blocked) return;
+    blocked = false;
+    update();
+  });
 player.on('closing', save);
 // A player that answers late has a place of its own.
 player.on('welcome', async () => {
