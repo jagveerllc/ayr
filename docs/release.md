@@ -27,10 +27,14 @@ version of each, and run the job again: it finds the same content. Then let npm 
 stage a version:
 
 ```sh
-npm trust github <package> --repo jagveerllc/ayr --file release.yml --env release --allow-publish
+for name in ayrport @jagveerllc/ayrport-file @jagveerllc/ayrport-player @jagveerllc/ayrport-sdk; do
+  npx npm@12 trust github "$name" --repo jagveerllc/ayr --file release.yml --env release --allow-publish --yes
+  sleep 2
+done
 ```
 
-npm forgets this again when the workflow hasn't published the package within two days, so do it shortly before the next version.
+npm forgets this again when the workflow hasn't published the package within two days, so do it shortly before the tag of the
+next version.
 
 ## Signatures of the app
 

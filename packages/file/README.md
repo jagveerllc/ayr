@@ -6,6 +6,10 @@ what the command [`ayrport`](../ayrport/README.md) works with. For a person who 
 It sends nothing anywhere and makes no code from text, so it runs on a page with a strict policy. In a browser the page has to come
 from `https:` or `localhost`, because only there SHA-256 is offered.
 
+```sh
+npm install @jagveerllc/ayrport-file@next
+```
+
 ## Read a file
 
 ```js
