@@ -276,6 +276,8 @@ addEventListener('error', ({ error }) => {
 let hasBegun = false;
 
 function loading(part) {
+  // The engine tells its last progress only after the first picture, and by then the game may be further.
+  if (part < progress.value) return;
   progress.value = part;
   player.loading(part);
 }

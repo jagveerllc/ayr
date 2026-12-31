@@ -563,6 +563,14 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         assert.deepEqual(scripts, ['ayrport.js', 'index.js', 'play.js']);
       });
 
+      test('says how much is loaded, and never less than before', async () => {
+        // This game says for itself that a half is there, before the engine tells of its own progress.
+        await open({ entry: 'index.html?chapter=ends', before: drawLate });
+        const parts = await call('every', 'loading');
+        assert.deepEqual(parts, parts.toSorted());
+        assert.deepEqual([parts[0], parts.at(-1)], [0, 0.95]);
+      });
+
       test('hears the very first key', async () => {
         await open({ before: focusAsInWebKit });
         await page.evaluate(() => document.querySelector('iframe').focus());
@@ -731,6 +739,7 @@ window.player = {
     waiting.push({ name, done });
     setTimeout(() => fail(new Error('no ' + name + ' after ' + JSON.stringify(all.slice(-5)))), 20_000);
   }),
+  every: (name) => all.filter(([other]) => other === name).map(([, value]) => value),
   last: (name) => all.findLast(([other]) => other === name)?.[1],
   open({ origin, contents, entry, kept, preview = null, ...more }) {
     const frame = document.createElement('iframe');
@@ -783,6 +792,26 @@ function focusAsInWebKit() {
   HTMLElement.prototype.focus = function (...options) {
     if (isUsed) focus.apply(this, options);
   };
+}
+
+/** Draws nothing until the game says how much is there, like a page that is too busy with a large game. */
+function drawLate() {
+  const draw = requestAnimationFrame.bind(window);
+  let waiting = [];
+  window.requestAnimationFrame = (step) => (waiting ? waiting.push(step) : draw(step));
+  let given;
+  Object.defineProperty(window, 'ayrportGodot', {
+    get: () => given,
+    set(page) {
+      const { loading } = page;
+      page.loading = (part) => {
+        loading(part);
+        waiting?.forEach(draw);
+        waiting = null;
+      };
+      given = page;
+    },
+  });
 }
 
 /** Keeps how many pictures the game had drawn when it said that it is there. The game counts them. */

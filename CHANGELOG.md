@@ -12,6 +12,7 @@ changes for people who have files, and for people who have programs.
   again to have it.
 - The export of the Godot add-on warns when a cover or a sound says more than it shows or plays, such as the place of a photo, a name or
   a folder on somebody's computer. It takes nothing out.
+- While a Godot game loads, its progress bar never goes back.
 - A Godot game asks for its three scripts at once and not one after another. On a phone's network it starts about half a second sooner when
   the browser still has the large files.
 - The templates `track` and `story` sound also when the first press is on the player's sound or pause button and not in the work. Safari
