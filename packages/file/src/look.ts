@@ -1,7 +1,14 @@
 // What a program that checks a work looks for beyond the rules of a reader: the other rules for files, and advice.
 import { type Contents, member, objects, texts } from './contents.js';
 import { licenseProblem } from './license.js';
-import { type Links, isWaiting, linksOfPage, linksOfStyle, target } from './links.js';
+import {
+  type Links,
+  isWaiting,
+  linksOfPage,
+  linksOfScript,
+  linksOfStyle,
+  target,
+} from './links.js';
 import {
   isCommon,
   isCompressed,
@@ -146,9 +153,9 @@ export class Look {
   readonly #common = new Set<string>();
   readonly #uncommon: string[] = [];
   readonly #names: string[] = [];
-  readonly #links = new Map<string, Links>();
-  /** Scripts that stop a page. In a worker they may, so it matters who loads them. */
-  readonly #waiting = new Set<string>();
+  readonly #links = new Map<string, Pick<Links, 'addresses' | 'base'>>();
+  /** Pages with a script that stops them, and files with such a script. In a worker it may, so it matters who loads the file. */
+  readonly #waiting = { pages: new Set<string>(), scripts: new Set<string>() };
 
   constructor(private readonly contents: unknown) {
     this.#cover = member(member(contents, 'cover'), 'file');
@@ -222,23 +229,27 @@ export class Look {
     if (type === 'text/html') {
       const links = linksOfPage(text());
       this.#links.set(path, links);
-      if (links.scripts.some(isWaiting)) this.#waiting.add(path);
+      if (links.scripts.some(isWaiting)) this.#waiting.pages.add(path);
     } else if (type === 'text/css')
-      this.#links.set(path, { addresses: linksOfStyle(text()), base: '', scripts: [] });
-    else if (type === 'text/javascript' && isWaiting(text())) this.#waiting.add(path);
+      this.#links.set(path, { addresses: [...linksOfStyle(text())], base: '' });
+    else if (type === 'text/javascript') {
+      const script = text();
+      this.#links.set(path, { addresses: [...linksOfScript(script)], base: '' });
+      if (isWaiting(script)) this.#waiting.scripts.add(path);
+    }
   }
 
   /** Says what a page loads that it can't have. A script can still load more, which only shows when the work runs. */
   #follow() {
     const names = new Set(this.#names);
-    const waiting = new Set([...this.#waiting].filter((path) => this.#links.has(path)));
+    const waiting = new Set(this.#waiting.pages);
     for (const [path, { addresses, base }] of this.#links) {
       const [far, gone] = [new Set<string>(), new Set<string>()];
       for (const address of addresses) {
         const { name, url } = target(address, path, base) ?? {};
         if (url) far.add(url);
         else if (name && !names.has(name)) gone.add(name);
-        else if (name && this.#waiting.has(name)) waiting.add(name);
+        else if (name && this.#waiting.scripts.has(name)) waiting.add(name);
       }
       if (far.size)
         this.problems.push(

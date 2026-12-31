@@ -8,7 +8,7 @@ import { build } from '../../../tests/make/work.mjs';
 import { licenseProblem } from '../dist/license.js';
 import { readJson } from '../dist/json.js';
 import { Checker } from '../dist/schema.js';
-import { isWaiting, linksOfPage, linksOfStyle, target } from '../dist/links.js';
+import { isWaiting, linksOfPage, linksOfScript, linksOfStyle, target } from '../dist/links.js';
 import { FORMS, secretsIn } from '../dist/secrets.js';
 import { Sha256 } from '../dist/sha256.js';
 import * as words from '../dist/words.js';
@@ -179,7 +179,11 @@ test('finds the usual mistakes with passwords and keys', () => {
     'stripe-key': [`sk_live_${fill(24)}`, `whsec_${fill(32)}`],
     'mail-key': [`SG.${fill(22)}.${fill(43)}`, `key-${hex(32)}`],
     'ai-key': [`sk-${fill(48)}`, `hf_${fill(34)}`, `sk_${hex(48)}`],
-    'service-key': [`example_key_${fill(43)}`],
+    'service-key': [
+      `example_key_${fill(43)}`,
+      `figd_${fill(40)}`,
+      `sk.ey${'J'}${fill(40)}.${fill(22)}`,
+    ],
     'signed-token': [`ey${'J'}${fill(20)}.ey${'J'}${fill(700)}.${fill(43)}`],
     header: [
       `{"Authorization": "Bearer ${fill(40)}"}`,
@@ -192,6 +196,7 @@ test('finds the usual mistakes with passwords and keys', () => {
       `https://ada:${fill(9)}@example.com`,
       `const db = { password: "${fill(12)}" };`,
       `var PASSWORD := "${fill(12)}"`,
+      `auth: { user: "ada", pass: "${fill(12)}" }`,
     ],
     'named-key': [
       `https://api.example.com/?appid=${hex(32)}`,
@@ -199,6 +204,9 @@ test('finds the usual mistakes with passwords and keys', () => {
       `const API_KEY: String = "${fill(32)}"`,
       `const apiKey: string | undefined = '${fill(32)}'`,
       `'api_key' => '${fill(32)}'`,
+      `const API_KEY := &"${fill(32)}"`,
+      `const apiKey = process.env["KEY"] || "${fill(32)}";`,
+      `const token = "${fill(24)}";`,
       `headers["access_token"] = "${fill(32)}"`,
       `"{\\"apiKey\\": \\"${fill(32)}\\"}"`,
     ],
@@ -218,6 +226,8 @@ test('finds the usual mistakes with passwords and keys', () => {
     'a.ini': `[default]\r\naws_secret_access_key = ${fill(40)}\r\n`,
     'a.yml': 'database:\n  password: correct-horse-battery # mine\n',
     'config/env': `export SECRET_KEY_BASE=${hex(128)}`,
+    'publish.sh': `export API_KEY=${fill(32)}\n`,
+    'publish.bat': `set API_KEY=${fill(32)}\r\n`,
   };
   for (const [name, text] of Object.entries(settings)) {
     assert.equal(kinds(text, name).length, 1, name);
@@ -235,6 +245,8 @@ test('finds the usual mistakes with passwords and keys', () => {
     '"a11y_accesskey","a11y_aria_activedescendant_has_tabindex_1"',
     '//# sourceMappingURL=index.js.map',
     'const vue_type_template_id_7ba5bd90_scoped_true_lang_js = 1',
+    'export_Everything_does_not_export_a_default_1195',
+    'const token = "keyword.operator.new2"; const pass = "shadow1"; TOKEN = "/v1/accounts:signInWithCustomToken"',
   ])
     assert.deepEqual(kinds(quiet), [], quiet);
 });
@@ -270,9 +282,72 @@ test('finds what a page and a style sheet load', () => {
     'nine.webm',
   ]);
   assert.deepEqual(
-    linksOfStyle('/* url(no.png) */@namespace url(http://no.example/);@import url("a.css");'),
-    ['a.css']
+    [
+      ...linksOfStyle(
+        `/* url(no.png) */@namespace url(http://no.example/);@import"a.css";@import url("b.css") print;
+        p::before { content: "\\"url(no.png)" } p { background: url("c/*.png") } b { background: image-set('d.png' 1x) }`
+      ),
+    ],
+    ['a.css', 'b.css', 'c/*.png', 'd.png']
   );
+
+  // As a browser reads them, although something is wrong or unusual.
+  for (const [page, expected] of [
+    ['<img src=><img src=a.png>', ['a.png']],
+    ['<p = "x"><p a = b><img src = "a.png">', ['a.png']],
+    ['<p title="a""><img/src=a.png>', ['a.png']],
+    ['<img src="a.png"><p title="b><img src=no.png>', ['a.png']],
+    [
+      '<!--><img src=a.png><!---><img src=b.png><!-- <img src=no.png> --!><img src=c.png>',
+      ['a.png', 'b.png', 'c.png'],
+    ],
+    ['<!x <img src=no.png><?x <img src=no.png></p <img src=no.png>', []],
+    [
+      '<style></styles>p { background: url(a.png) }</style><noscript><img src=no.png></noscript>',
+      ['a.png'],
+    ],
+    [
+      '<img src="it&#x27;s&#47;a.png"><img src="b.png?c=1&copy=2&amp;d">',
+      ["it's/a.png", 'b.png?c=1&copy=2&d'],
+    ],
+    [
+      '<img srcset="w_1,h_2/a.png 1x,b.png 2x, c.png,, data:image/png;base64,AA== 3x">',
+      ['w_1,h_2/a.png', 'b.png', 'c.png', 'data:image/png;base64,AA=='],
+    ],
+    [
+      `<iframe src="no.html" srcdoc="<img src='a.png'>"></iframe><body background=b.png>`,
+      ['a.png', 'b.png'],
+    ],
+    [
+      '<script type="text/template" src="no.js">import "https://no.example/"</script><script nomodule src="no.js"></script>',
+      [],
+    ],
+    [
+      `<script type="importmap">{"imports": {"three": "https://cdn.example/three.js", "own": "./own.js", "own/": "./own/"},
+        "scopes": {"/a/": {"b/": "https://cdn.example/b/"}}}</script><script type="importmap">{</script>`,
+      ['https://cdn.example/three.js', './own.js', 'https://cdn.example/b/'],
+    ],
+    [
+      '<script type="module">import * as THREE from "https://cdn.example/three.js"; import "three"</script>',
+      ['https://cdn.example/three.js'],
+    ],
+  ])
+    assert.deepEqual(linksOfPage(page).addresses, expected, page);
+  assert.equal(linksOfPage('<base target="_blank"><base href=""><base href="/no/">').base, '');
+
+  assert.deepEqual(
+    [
+      ...linksOfScript(`/*! A tool */import"https://cdn.example/1.js";import{a}from'https://cdn.example/2.js'
+        // import "https://no.example/"
+        /**
+         * import "https://no.example/"
+         */ export * from "//cdn.example/3.js"
+        await import(/* webpackIgnore: true */ \`https://cdn.example/4.js\`); importScripts("https://cdn.example/5.js");
+        import "three"; import("./own.js"); const from = "https://no.example/"; fetch("https://no.example/")`),
+    ],
+    [1, 2, 3, 4, 5].map((i) => `${i === 3 ? '' : 'https:'}//cdn.example/${i}.js`)
+  );
+
   // Pages that never end anything take no longer than others.
   for (const piece of [
     '<a ',
@@ -283,8 +358,15 @@ test('finds what a page and a style sheet load', () => {
     '<a = ',
     '/*',
     'url( ',
+    '\\"',
+    ' ',
+    '\n/*',
+    'import(/*',
+    ',',
   ])
-    for (const look of [linksOfPage, linksOfStyle]) look(piece.repeat(2 ** 18));
+    for (const before of ['', '<img srcset="', '"', 'import'])
+      for (const look of [linksOfPage, linksOfStyle, linksOfScript])
+        for (const _ of [look(before + piece.repeat(2 ** 18))].flat());
 
   const to = (address, from = 'pages/one.html', base) => target(address, from, base);
   assert.deepEqual(to('../media/a%20b.png?x#y'), { name: 'media/a b.png' });
@@ -296,8 +378,10 @@ test('finds what a page and a style sheet load', () => {
     '//cdn.example.com/a.js',
     'http://localhost/a',
   ])
-    assert.deepEqual(to(far), { url: far });
-  assert.deepEqual(to('b.png', 'one.html', 'https://cdn.example.com/'), { url: 'b.png' });
+    assert.deepEqual(to(far), { url: far.replace(/^\/\//, 'https://') });
+  assert.deepEqual(to('b.png', 'one.html', 'https://cdn.example.com/'), {
+    url: 'https://cdn.example.com/b.png',
+  });
   for (const none of [
     'data:,x',
     'blob:x',

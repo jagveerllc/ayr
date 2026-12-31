@@ -279,6 +279,7 @@ test('warns of what a page loads and can not have, for a draft and for a file', 
     'style/a.css': '@font-face { src: url(a.woff2) } p { background: url(../media/cover.png) }',
     'wait.js': 'const r = new XMLHttpRequest(); r.open("GET", "a.txt", false);',
     'worker.js': 'const r = new XMLHttpRequest(); r.open("GET", "a.txt", false);',
+    'main.js': 'import * as THREE from "https://cdn.example.com/three.js";',
   };
   const packed = await pack(work({}, files));
   assert.ok(packed.ok, errors(packed));
@@ -287,11 +288,17 @@ test('warns of what a page loads and can not have, for a draft and for a file', 
     const said = all.filter(({ rule }) => ['SEC-5', 'RUN-6', 'RUN-24'].includes(rule));
     assert.deepEqual(
       said.map(({ rule, entry }) => `${rule} ${entry}`),
-      ['SEC-5 index.html', 'RUN-6 index.html', 'RUN-6 style/a.css', 'RUN-24 wait.js']
+      [
+        'SEC-5 index.html',
+        'RUN-6 index.html',
+        'SEC-5 main.js',
+        'RUN-6 style/a.css',
+        'RUN-24 wait.js',
+      ]
     );
     assert.match(said[0].message, /"https:\/\/cdn\.example\.com\/a\.js"/);
     assert.match(said[1].message, /"Media\/Cover\.png".* There is "media\/cover\.png"\./);
-    assert.match(said[2].message, /"style\/a\.woff2"/);
+    assert.match(said[3].message, /"style\/a\.woff2"/);
   }
 });
 

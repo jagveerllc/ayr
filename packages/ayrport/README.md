@@ -121,8 +121,8 @@ An `error` breaks a rule of the format, and other programs may not open the file
 number of the rule in the [specification](../../spec/README.md). A folder is checked as if it were packed.
 
 It reads everything in the file. In pages and style sheets it also looks for what they load from the internet, which a work can't, and
-for files that aren't in the work. It can't say what a script loads, whether the work runs, whether a description is right or whether
-something flashes. For the first two, there is `test`.
+for files that aren't in the work. In scripts it only looks for modules from the internet. It can't say what else a script loads,
+whether the work runs, whether a description is right or whether something flashes. For the first two, there is `test`.
 
 ## Play
 

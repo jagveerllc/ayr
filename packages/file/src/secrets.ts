@@ -61,16 +61,26 @@ const mixed = (characters: string, least: number, most = 200) =>
 const KEY =
   '(?<name>api[_-]?(?:key|token)|access[_-]?key|private[_-]?key|(?:encryption|signing|master)[_-]?key|secret(?:[_-]?key)?|(?:auth|access|refresh|bot)[_-]?token|bearer)';
 const PASSWORD = '(?<name>password|passwd|passphrase|pwd)';
-/** Between a name and its value in quotes, also with a type as in GDScript and TypeScript, and in a text inside a text. */
-const IS = `\\\\?["'\`]?\\]?\\s*(?::[\\w\\s&'.<>|]{0,40}=|=>|[:=])\\s*\\\\?(?<quote>["'\`])`;
+/** Short names that also stand for other things, so their values have to look more like real ones. */
+const [TOKEN, PASS] = [
+  '(?<name>[Tt]oken|TOKEN)',
+  '(?<![\\w-])(?<name>(?:\\w{1,20}_)?(?:pass|PASS))',
+];
+const random = (least: number) =>
+  `(?=${QUOTED}{0,200}\\d)(?=${QUOTED}{0,200}[a-z])(?=${QUOTED}{0,200}[A-Z])(?<value>${QUOTED}{${least},200})`;
+/**
+ * Between a name and its value in quotes, also with a type as in GDScript and TypeScript, with something that comes first when it is
+ * set, and in a text inside a text.
+ */
+const IS = `\\\\?["'\`]?\\]?\\s*(?::[\\w\\s&'.<>|]{0,40}=|=>|[:=])\\s*(?:[\\w.?["'\\]]{1,80}\\s{0,9}(?:\\|\\||\\?\\?)\\s*)?[&^@]?\\\\?(?<quote>["'\`])`;
 const QUOTED = `[^"'\`\\s\\\\]`;
 /** Not a text that gets its value only when it runs. */
 const FILLED = '(?![^"\'`\\s]{0,200}\\$\\{)';
 /** Settings with one value in a line, without quotes. */
 const SETTINGS =
-  /(^|\/)([^./]+|\.?[^/]*\.?env(\.[^/]*)?|[^/]*\.(ini|cfg|conf|config|properties|toml|ya?ml|txt))$/i;
+  /(^|\/)([^./]+|\.?[^/]*\.?env(\.[^/]*)?|[^/]*\.(ini|cfg|conf|config|properties|toml|ya?ml|txt|sh|bat|cmd))$/i;
 const VALUE = `[^\\s"'\`#;<>{}$]`;
-const LINE = '(?:^|\\n)[ \\t]*(?:export[ \\t]+|-[ \\t]+)?[\\w.-]{0,60}?';
+const LINE = '(?:^|\\n)[ \\t]*(?:(?:export|set)[ \\t]+|-[ \\t]+)?[\\w.-]{0,60}?';
 const END = '(?=[ \\t]*(?:[#;][^\\n]*)?(?:\\r?\\n|$))';
 
 /**
@@ -133,8 +143,14 @@ export const FORMS: readonly Form[] = [
   {
     kind: 'service-key',
     // Many services put a name in front of 32 random bytes in Base64.
-    form: /\b[a-z]{2,12}_(?:[a-z]{2,8}_)?(?=[\w-]{0,40}\d)(?=[\w-]{0,40}[A-Z])(?=[\w-]{0,40}[a-z])[\w-]{40,64}(?![\w-])/g,
+    // A sentence that a program has made a name of has more words than they have.
+    form: /\b[a-z]{2,12}_(?:[a-z]{2,8}_)?(?!(?:[A-Za-z0-9]{0,20}_){4})(?=(?:[\w-]{0,40}?\d){2})(?=[\w-]{0,40}[A-Z])(?=[\w-]{0,40}[a-z])[\w-]{40,64}(?![\w-])/g,
     what: 'something that looks like a key of a service',
+  },
+  {
+    kind: 'service-key',
+    form: /\b(?:shp(?:at|ca|pa|ss)_[0-9a-f]{32}|dop_v1_[0-9a-f]{64}|dckr_pat_[\w-]{27}|figd_[\w-]{40}|pypi-[\w-]{60,250}|sk\.eyJ[\w-]{20,250}\.[\w-]{20,40})(?![\w-])/g,
+    what: 'a key of a service',
   },
   { kind: 'supabase-key', form: /\bsb_secret_[\w-]{20,250}/g, what: 'a secret key of Supabase' },
   {
@@ -187,7 +203,20 @@ export const FORMS: readonly Form[] = [
   },
   {
     kind: 'named-key',
-    form: new RegExp(`${LINE}${KEY}[\\w-]{0,30}[ \\t]*[:=][ \\t]*${mixed(VALUE, 16)}${END}`, 'gi'),
+    form: new RegExp(`${TOKEN}${IS}${FILLED}(?!\\.?/)${random(20)}\\\\?\\k<quote>`, 'g'),
+    what: 'a value named "{name}" that looks like a real one',
+  },
+  {
+    kind: 'password',
+    form: new RegExp(`${PASS}${IS}${FILLED}(?!\\.?/)${random(8)}\\\\?\\k<quote>`, 'g'),
+    what: 'a value named "{name}" that looks like a real one',
+  },
+  {
+    kind: 'named-key',
+    form: new RegExp(
+      `${LINE}${KEY}[\\w-]{0,30}[ \\t]*[:=][ \\t]*(?!\\.{0,2}/)${mixed(VALUE, 16)}${END}`,
+      'gi'
+    ),
     what: 'a value named "{name}" that looks like a real one',
     files: SETTINGS,
   },
