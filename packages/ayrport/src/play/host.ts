@@ -155,7 +155,6 @@ function start(given: Start) {
 
   document.body.append(frame);
   frame.src = new URL(given.entry, given.origin).href;
-  frame.addEventListener('load', () => frame.focus(), { once: true });
   // The next page of the work greets on its own.
   frame.addEventListener('load', () => (greeted = false));
 }

@@ -53,12 +53,22 @@ await check('SEC-20', 'the policy has the limits of the sandbox', () => {
   const more = sandbox.filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
   that(!more.length, `the sandbox allows ${more}`);
 });
-await check('SEC-20', 'the policy says who can put this page into a frame', () => {
-  const around = own.find((policy) => policy.has('frame-ancestors'))?.get('frame-ancestors');
-  that(around, 'the policy has no frame-ancestors');
-  const everybody = around.filter((source) => /^([a-z]+:|([a-z]+:\/\/)?\*(:.*)?)$/i.test(source));
-  that(!everybody.length, `frame-ancestors allows ${everybody}`);
-});
+const around = own.find((policy) => policy.has('frame-ancestors'))?.get('frame-ancestors');
+await check('SEC-20', 'the policy says who can put this page into a frame', () =>
+  that(around, 'the policy has no frame-ancestors')
+);
+// A player that every website may put into a frame can't name them.
+await check(
+  'SEC-20',
+  'not every website can put this page into a frame',
+  () => {
+    const everybody = around?.filter((source) =>
+      /^([a-z]+:|([a-z]+:\/\/)?\*(:.*)?)$/i.test(source)
+    );
+    that(!everybody?.length, `frame-ancestors allows ${everybody}`);
+  },
+  { advice: true }
+);
 const left = [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(
   Boolean
 );
@@ -310,7 +320,8 @@ const dataAddress = (file) =>
 const sounds = (src) =>
   new Promise((done, fail) => {
     const sound = new Audio(src);
-    sound.oncanplaythrough = done;
+    // WebKit never says canplaythrough for a data: address.
+    sound.oncanplay = done;
     sound.onerror = () => fail(new Error(sound.error?.message || 'it doesn’t play'));
     sound.load();
   });

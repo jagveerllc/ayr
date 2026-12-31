@@ -783,6 +783,12 @@ export const contents = [
     { list: { format: '2.0' }, ...member('"format": "2.0"') }
   ),
   wrong(
+    'ver-2-after',
+    ['VER-2', 'ZIP-6'],
+    'The file says that it follows version 2.0 of the format, and one byte follows the end record.',
+    { list: { format: '2.0' }, zip: { after: 'A' } }
+  ),
+  wrong(
     'ver-2-cut',
     ['VER-2', 'ZIP-6'],
     'The file says that it follows version 2.0 of the format, and its last 100 bytes are missing.',

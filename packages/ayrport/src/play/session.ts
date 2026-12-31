@@ -265,6 +265,9 @@ export class Session {
     const loadedAt = this.at;
     // What the work said while it loaded can still be on its way here.
     await wait(SETTLE);
+    // Not when the frame loads: a browser with a lot to do then sometimes sends the keys nowhere, although both pages say that
+    // the frame has the focus.
+    await this.page.evaluate(() => document.querySelector('iframe')!.focus());
     // Its page has loaded, and that is all there is when it said neither `loading` nor `ready` (RUN-20). One that has
     // greeted the player gets a moment more.
     const waiting = () =>

@@ -134,7 +134,7 @@ else is true of it:
 
 | `do` | What to do | What is true of the new file |
 | --- | --- | --- |
-| `change` | Give the members in `change` these values, as a version for others | `id` is the same, and `version` is higher ([ID-4](../spec/identity.md)). The members in `kept` are there with the same values. A new member that the specification doesn't know has a prefix |
+| `change` | Give the members in `change` these values, as a version for others | `id` is the same, and `version` is higher ([ID-4](../spec/identity.md)). The members in `kept` are there with the same values, and those in `keptInSource` are in `source/source.json`. A new member that the specification doesn't know has a prefix |
 | `leave out the source` | Make a copy without its source | It has the `entries`, and those in `same` have the same bytes |
 | `pack twice` | Unpack it, and pack its files two times | It has the `entries` in this order, every time is 1980-01-01 00:00:00, and both files have the same bytes |
 

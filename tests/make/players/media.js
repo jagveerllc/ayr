@@ -19,6 +19,9 @@ const plays = (tag, path) => async () => {
     element.onerror = () => fail(new Error(element.error?.message || 'it doesn’t play'));
     element.load();
   });
+  // WebKit sometimes says that it can play before it knows how long.
+  for (let times = 0; !(element.duration > 0) && times < 50; times++)
+    await new Promise((done) => setTimeout(done, 100));
   that(element.duration > 0.5, `it is ${element.duration} seconds long`);
   if (tag === 'video') that(element.videoWidth > 0, 'it has no picture');
   // Jumping needs ranges in a large file, and works in a small one anyway.
