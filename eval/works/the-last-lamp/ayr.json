@@ -1,0 +1,22 @@
+{
+  "format": "0.9",
+  "id": "7f1d3c52-0a4e-4b6f-9d21-5c8e3a7b9f10",
+  "version": "1.0.0",
+  "title": "The Last Lamp",
+  "description": "Marta keeps the last lighthouse that still burns oil. Tonight there is not enough of it. A short story with two endings.",
+  "language": "en",
+  "creators": [{ "name": "Noor Example" }],
+  "license": { "spdx": "Apache-2.0" },
+  "cover": { "file": "cover.webp", "alt": "A lighthouse with a yellow light above a dark sea" },
+  "color": "#17324d",
+  "action": "read",
+  "categories": ["story"],
+  "entry": "index.html",
+  "content": { "audience": "everyone", "notes": [] },
+  "accessibility": {
+    "features": ["alternativeText"],
+    "hazards": ["noFlashingHazard"],
+    "controls": ["fullKeyboardControl", "fullTouchControl"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "none" }
+}

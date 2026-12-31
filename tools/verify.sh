@@ -1,9 +1,22 @@
 #!/usr/bin/env bash
 # What CI and a release run: the checks, and the archives of the packages with a list of their hashes in artifacts/.
+# With `browser`, the tests that play works in a real Chromium instead: the one in CHROME, or that of the Playwright image.
 set -euo pipefail
 cd "$(dirname "$0")"/..
-SOURCE_REVISION="${SOURCE_REVISION:-$(git rev-parse HEAD)}"
 npm ci --ignore-scripts --no-audit --no-fund
-npm audit --omit=dev --audit-level=high
-npm test
-node tools/release.mjs --revision "$SOURCE_REVISION" --build "${BUILD_ID:-local}" ${TAG_NAME:+--tag "$TAG_NAME"}
+case "${1:-checks}" in
+  checks)
+    SOURCE_REVISION="${SOURCE_REVISION:-$(git rev-parse HEAD)}"
+    npm audit --omit=dev --audit-level=high
+    npm test
+    node tools/release.mjs --revision "$SOURCE_REVISION" --build "${BUILD_ID:-local}" ${TAG_NAME:+--tag "$TAG_NAME"}
+    ;;
+  browser)
+    CHROME=${CHROME:-$(find /ms-playwright -path '*/chromium-*/chrome-linux*/chrome' | head -1)}
+    [[ -x "$CHROME" ]] || { echo "set CHROME to the path of Chromium" >&2; exit 1; }
+    export CHROME
+    npm run build
+    node --test packages/*/tests/*.test.mjs eval/*.test.mjs
+    ;;
+  *) echo "usage: tools/verify.sh [checks|browser]" >&2; exit 2 ;;
+esac

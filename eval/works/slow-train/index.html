@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slow Train</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Slow Train</h1>
+      <p class="by">Words and music by Noor Example</p>
+      <div class="controls">
+        <button id="play">Play</button>
+        <input
+          id="place"
+          type="range"
+          min="0"
+          max="12"
+          step="0.1"
+          value="0"
+          aria-label="Place in the tune"
+        />
+        <span id="time">0:00</span>
+      </div>
+      <ol id="words"></ol>
+    </main>
+    <audio id="tune" src="tune.wav" preload="auto"></audio>
+  </body>
+</html>

@@ -17,7 +17,8 @@ the format: nothing here may need it.
 ```text
 spec/          the specification: a page per subject, and ayr.schema.json for the contents list
 tests/         the test collection: every rule has a test. files/, players/ and works/ are made by make.mjs from make/
-packages/      the npm packages, in TypeScript without a framework
+packages/      the npm packages, in TypeScript without a framework: ayrport (the command and its test player)
+eval/          how usable the works of an AI model are: 20 ideas, 20 changes and what scores them
 tools/         spec.mjs (checks the pages and links), release.mjs (packs), verify.sh (everything CI runs)
 cloudbuild/    CI; .github/workflows/ has the release and the checks of pull requests
 ```
@@ -30,7 +31,7 @@ npm test                       # format, specification, links, unit tests
 npm run format
 node tests/make.mjs            # after a change in tests/make/, limits.json, lists.json or messages.json
 node tools/spec.mjs --list     # every rule as JSON
-bash tools/verify.sh           # what CI runs
+bash tools/verify.sh           # what CI runs, and with CHROME set `bash tools/verify.sh browser`
 ```
 
 ## Rules

@@ -14,7 +14,7 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | --- | --- | --- |
 | [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
 | [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
-| `ayrport` | The command that packs, checks and plays files, and the library behind it | Planned |
+| [`ayrport`](packages/ayrport/README.md) | The command that packs, checks and plays files, and the library behind it | Plays works for a test. Packing and checking are next |
 | SDK | What a work calls to save progress, keep scores or say that it is finished | Planned |
 | Player | Opens files in a browser, also offline | Planned |
 | Godot add-on and templates | Export a game straight to `.ayr`, or start from a poem, a gallery, a track or a story | Planned |
@@ -35,6 +35,7 @@ Node 22.22.3+ (22.x) or 24.15+ (24.x). Everything comes from npm's public regist
 npm ci
 npm test              # what CI runs, but for the scripts' lint and the search for secrets
 npm run format        # after a change of a script or a JSON file
+CHROME=/path/to/chrome bash tools/verify.sh browser    # plays the test works in a browser
 ```
 
 ## License

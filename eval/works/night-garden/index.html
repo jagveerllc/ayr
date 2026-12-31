@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Garden</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <header>
+      <span>Steps left <output id="steps" aria-label="Steps left">22</output></span>
+      <span>Seeds <output id="seeds" aria-label="Seeds">0</output> of 5</span>
+    </header>
+    <canvas id="garden" aria-label="The garden"></canvas>
+    <section id="card">
+      <h1 id="title">Night Garden</h1>
+      <p id="text">
+        Collect the five seeds. You have 22 steps. Use the arrow keys, swipe, or press the place
+        next to you.
+      </p>
+      <button id="begin">Begin</button>
+    </section>
+  </body>
+</html>

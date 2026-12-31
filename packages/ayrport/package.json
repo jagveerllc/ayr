@@ -1,0 +1,45 @@
+{
+  "name": "@jagveerllc/ayrport",
+  "version": "0.9.0",
+  "description": "The command for .ayr files of the Ayrport format. For now it plays a work and says what goes wrong.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagveerllc/ayr.git",
+    "directory": "packages/ayrport"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0"
+  },
+  "bin": {
+    "ayrport": "dist/cli.js"
+  },
+  "exports": {
+    "./test": "./dist/play/index.js"
+  },
+  "files": [
+    "dist",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.60.0 <2"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
