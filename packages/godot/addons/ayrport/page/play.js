@@ -121,7 +121,7 @@ for (const type of ['keydown', 'keyup'])
 addEventListener(
   'keydown',
   (event) => {
-    if (document.activeElement !== document.body || dialog.open) return;
+    if (!event.isTrusted || document.activeElement !== document.body || dialog.open) return;
     canvas.focus();
     event.stopImmediatePropagation();
     if (!canvas.dispatchEvent(new KeyboardEvent('keydown', event))) event.preventDefault();
