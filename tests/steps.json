@@ -144,6 +144,14 @@
     {"id": "loading-and-ready", "rules": ["MSG-28", "RUN-20"], "for": "work", "about": "A work that says how much of it is loaded.", "steps": [
       {"do": "Open a work that says `loading`, on a slow device or with a slowed-down browser."},
       {"see": "The player shows that it loads. The sign goes away when the first picture is there, because the work says `ready`, also when loading a part failed and the work goes on without it."}
+    ]},
+    {"id": "keys-at-once", "rules": ["RUN-2"], "for": "player", "about": "Keys right after the start.", "steps": [
+      {"do": "Start a work that follows the keyboard, and press a key before you click or tap in it."},
+      {"see": "The work gets the key."}
+    ]},
+    {"id": "same-speed", "rules": ["RUN-23"], "for": "work", "about": "A work that moves, on a fast and on a slow screen.", "steps": [
+      {"do": "Open a work that moves on a screen with 60 pictures a second and on one with 120, or in a browser that is slowed down. In Safari, watch it before and after the first tap."},
+      {"see": "Everything moves as fast in each of them. Only how smooth it looks may differ."}
     ]}
   ]
 }

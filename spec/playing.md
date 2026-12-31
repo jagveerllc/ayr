@@ -15,10 +15,15 @@ player MUST wait until the person agrees.
 A website that shows the same on its own page about the work has done this.
 
 **RUN-2** (player) A player SHOULD start a work after a click, a tap or a key, and pass that on to the work's frame,
-because browsers allow sound only then.
+because browsers allow sound only then. It SHOULD give that frame the focus, so that keys reach the work at once.
 
 **RUN-3** (work) A work MUST NOT depend on sound starting by itself. It starts its sound with the first click, tap or
 key.
+
+**RUN-23** (work) A work SHOULD go by the time that has passed, and not by how many pictures the browser has drawn.
+
+One screen shows 60 pictures a second and another 120. Safari shows about half as many until the person has tapped or
+pressed a key inside the work, and a tap on the player's own page doesn't count.
 
 ## Addresses
 
@@ -108,6 +113,8 @@ that isn't in RUN-16.
 **RUN-20** (player) A player MUST show that the work is loading until the work says
 [`ready`](messages.md#loading-and-errors). When the work has said neither `loading` nor `ready` by the time its first
 page has loaded, the player MUST take that as `ready`.
+
+A large work can take 15 seconds to its first picture, also on a good device.
 
 **RUN-21** (player) A player MUST always have a way to leave the work that the work can't hide, cover or block. In the
 full screen, and when a browser runs the work and the player's page in one process and the work keeps it busy, the
