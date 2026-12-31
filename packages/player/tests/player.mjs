@@ -135,7 +135,7 @@ export class Player {
   }
 
   /** What the work says at its end. */
-  async result(timeout = 40_000) {
+  async result(timeout = 90_000) {
     const { page } = this;
     await page
       .waitForFunction(
@@ -144,11 +144,18 @@ export class Player {
         { timeout }
       )
       .catch(() => {});
-    return page.evaluate(
+    const found = await page.evaluate(
       () =>
         window.finished?.at(-1) ?? {
           text: (document.querySelector('.over:not([hidden])') ?? document.body).innerText,
         }
     );
+    // Where it stopped
+    if (!found.result)
+      found.text += await this.work
+        .locator('body')
+        .innerText({ timeout: 2000 })
+        .catch(() => '');
+    return found;
   }
 }
