@@ -35,6 +35,7 @@ export const page = (title, text) => `<!doctype html>
 
 const TYPES = {
   html: 'text/html',
+  css: 'text/css',
   js: 'text/javascript',
   txt: 'text/plain',
   json: 'application/json',
@@ -116,7 +117,7 @@ export function work(test, change = {}) {
     ...all.map(([name, { data, zip: more }]) => ({
       name,
       data,
-      method: /\.(html|js|txt|json|svg)$/.test(name) ? 8 : 0,
+      method: /\.(html|css|js|txt|json|svg|wasm)$/.test(name) ? 8 : 0,
       ...more,
     })),
   ];

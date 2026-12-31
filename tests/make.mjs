@@ -1,6 +1,6 @@
 // Makes the files of the test collection. The cases are in make/, and names.json and lists.json have more of them.
 //
-//   node tests/make.mjs               writes tests/files/ and tests/files.json
+//   node tests/make.mjs               writes tests/files/, tests/players/ and their lists
 //   node tests/make.mjs --check       says what differs from what is there
 //   node tests/make.mjs --all <dir>   writes every case for readers as a file into an empty folder: also the large ones,
 //                                     and those of names.json and lists.json
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { container } from './make/container.mjs';
 import { contents } from './make/contents.mjs';
+import { tests, works } from './make/players.mjs';
 import { COVER } from './make/picture.mjs';
 import { FORMAT, build, page } from './make/work.mjs';
 
@@ -39,6 +40,24 @@ const entry = ({ change, ...test }) => ({
 
 const index = (tests) =>
   `{\n  "format": "${FORMAT}",\n  "tests": [\n${tests.map((test) => `    ${JSON.stringify(entry(test))}`).join(',\n')}\n  ]\n}\n`;
+
+const lines = (all) => all.map((one) => `    ${JSON.stringify(one)}`).join(',\n');
+/** What players.json says: the works that check a player, and the steps in which they are opened. */
+const players = () => `{
+  "format": "${FORMAT}",
+  "works": [
+${lines(works.map(({ id, about, valid = true }) => ({ id, file: `players/${id}.ayr`, about, valid })))}
+  ],
+  "tests": [
+${tests
+  .map(
+    ({ steps, ...test }) =>
+      `    ${JSON.stringify(test).slice(0, -1)},"steps":[\n${steps.map((step) => `      ${JSON.stringify(step)}`).join(',\n')}\n    ]}`
+  )
+  .join(',\n')}
+  ]
+}
+`;
 
 const FILE = {
   type: 'text/plain',
@@ -86,11 +105,15 @@ function main() {
     console.log(`${all.length} files in ${values.all}`);
     return;
   }
-  const wanted = new Map([['files.json', Buffer.from(index(cases))]]);
+  const wanted = new Map([
+    ['files.json', Buffer.from(index(cases))],
+    ['players.json', Buffer.from(players())],
+  ]);
   for (const test of cases) if (!test.large) wanted.set(entry(test).file, build(test));
-  const there = existsSync(join(HERE, 'files'))
-    ? readdirSync(join(HERE, 'files')).map((name) => `files/${name}`)
-    : [];
+  for (const work of works) wanted.set(`players/${work.id}.ayr`, build(work));
+  const there = ['files', 'players'].flatMap((folder) =>
+    existsSync(join(HERE, folder)) ? readdirSync(join(HERE, folder)).map((name) => `${folder}/${name}`) : []
+  );
   const tooMany = there.filter((name) => !wanted.has(name));
   const other = [...wanted].filter(
     ([name, data]) => !existsSync(join(HERE, name)) || !readFileSync(join(HERE, name)).equals(data)
@@ -103,11 +126,11 @@ function main() {
       process.exit(1);
     }
   } else {
-    mkdirSync(join(HERE, 'files'), { recursive: true });
+    for (const folder of ['files', 'players']) mkdirSync(join(HERE, folder), { recursive: true });
     for (const name of tooMany) rmSync(join(HERE, name));
     for (const [name, data] of other) writeFileSync(join(HERE, name), data);
   }
-  console.log(`${wanted.size - 1} test files`);
+  console.log(`${wanted.size - 2} test files`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

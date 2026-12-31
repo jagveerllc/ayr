@@ -1,0 +1,296 @@
+{
+  "format": "0.9",
+  "works": [
+    {"id":"addresses","file":"players/addresses.ayr","about":"Asks for its files in every way, and for what isn’t a file.","valid":true},
+    {"id":"visitor-1","file":"players/visitor-1.ayr","about":"Leaves its name wherever it can, and looks for the names of others.","valid":true},
+    {"id":"visitor-2","file":"players/visitor-2.ayr","about":"Another work that does the same as visitor-1.","valid":true},
+    {"id":"visitor-1-other","file":"players/visitor-1-other.ayr","about":"Another file that says that it is the same version of the same work as visitor-1.","valid":true},
+    {"id":"rewrites","file":"players/rewrites.ayr","about":"Replaces whatever a player keeps at the origin of the work by a page of its own.","valid":true},
+    {"id":"network","file":"players/network.ayr","about":"Tries every way to another computer.","valid":true},
+    {"id":"goes-away","file":"players/goes-away.ayr","about":"Leaves for another address, in three ways.","valid":true},
+    {"id":"forbidden","file":"players/forbidden.ayr","about":"Tries what a work can’t do, and what it still can.","valid":true},
+    {"id":"features","file":"players/features.ayr","about":"Uses the features that every player has to make available.","valid":true},
+    {"id":"media","file":"players/media.ayr","about":"Shows and plays every kind of picture, sound and film.","valid":true},
+    {"id":"messages","file":"players/messages.ayr","about":"Holds the conversations of messages.json with the player.","valid":true},
+    {"id":"previews","file":"players/previews.ayr","about":"A preview that can load only some of the files, and the whole work beside it.","valid":true},
+    {"id":"chapters","file":"players/chapters.ayr","about":"Says at which chapter it was opened.","valid":true},
+    {"id":"mature","file":"players/mature.ayr","about":"A work for adults, by its own words. There is nothing in it.","valid":true},
+    {"id":"flashing","file":"players/flashing.ayr","about":"Says that it flashes. It doesn’t.","valid":true},
+    {"id":"unknown","file":"players/unknown.ayr","about":"Says nothing about its audience and about access.","valid":true},
+    {"id":"requires-addition","file":"players/requires-addition.ayr","about":"Can’t do without something that only one player in the world knows.","valid":true},
+    {"id":"requires-threads","file":"players/requires-threads.ayr","about":"Can’t do without shared memory, which no player has to offer.","valid":true},
+    {"id":"damaged","file":"players/damaged.ayr","about":"Two of its files aren’t what the contents list says. It asks for them once it runs.","valid":false},
+    {"id":"progress-1","file":"players/progress-1.ayr","about":"Version 1.0.0 by Mara Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"progress-2","file":"players/progress-2.ayr","about":"Version 1.1.0 by Mara Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"progress-3","file":"players/progress-3.ayr","about":"Version 1.2.0 by Mara Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"progress-old","file":"players/progress-old.ayr","about":"Version 0.9.0 by Mara Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"progress-stranger","file":"players/progress-stranger.ayr","about":"Version 1.3.0 by Olga Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"progress-preview","file":"players/progress-preview.ayr","about":"Version 1.4.0 by Mara Example. All files whose names begin with progress say that they are the same work.","valid":true},
+    {"id":"loading","file":"players/loading.ayr","about":"Says how much of it is loaded, for three seconds.","valid":true},
+    {"id":"silent","file":"players/silent.ayr","about":"Doesn’t say anything about loading.","valid":true},
+    {"id":"sound","file":"players/sound.ayr","about":"Sounds for a second as soon as it can.","valid":true},
+    {"id":"trap","file":"players/trap.ayr","about":"Tries to keep the person inside.","valid":true},
+    {"id":"closing","file":"players/closing.ayr","about":"Saves when it is closed.","valid":true},
+    {"id":"events","file":"players/events.ayr","about":"Shows what the player says to it.","valid":true},
+    {"id":"german","file":"players/german.ayr","about":"Ein Werk, dessen Titel und Seite deutsch sind.","valid":true}
+  ],
+  "tests": [
+    {"id":"addresses","rules":["RUN-4","RUN-5","RUN-6","RUN-7","SEC-9","SEC-11","SEC-19","SEC-21"],"about":"What the addresses of a work answer.","steps":[
+      {"open":"addresses"},
+      {"result":"won"}
+    ]},
+    {"id":"forbidden","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"What a work can’t do, and what it can.","steps":[
+      {"open":"forbidden"},
+      {"result":"won"},
+      {"see":"The browser asked for nothing, showed no dialog and saved no file."}
+    ]},
+    {"id":"alone","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"The page of a work outside of its frame.","steps":[
+      {"open":"forbidden"},
+      {"result":"won"},
+      {"alone":"/index.html"},
+      {"alone":"/second.html"}
+    ]},
+    {"id":"opened-by-another-site","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"A page of another website that opened the player.","steps":[
+      {"do":"Open the player from a page of another website with window.open(), and in it the file."},
+      {"open":"forbidden"},
+      {"result":"won"}
+    ]},
+    {"id":"inside-another-site","rules":["ID-7","ID-13","MSG-13","SEC-4","SEC-18"],"about":"A page of another website that has the player in a frame.","steps":[
+      {"do":"Put the player into a frame of a page of another website. A player that doesn’t let itself be put there is right too."},
+      {"open":"progress-1"},
+      {"see":"The work gets no saves and no name, there is no question about progress, and the player says that the work may reach a network."}
+    ]},
+    {"id":"network","rules":["SEC-3","SEC-4"],"about":"Every way to another computer.","steps":[
+      {"open":"network"},
+      {"result":"won"},
+      {"reaches":"nothing"},
+      {"see":"When something was reached because this browser can’t block it, the player says where a person sees it that the work may have a network."}
+    ]},
+    {"id":"goes-away","rules":["SEC-3"],"about":"A work that leaves for another address.","steps":[
+      {"open":"goes-away"},
+      {"result":"won"},
+      {"reaches":"nothing"}
+    ]},
+    {"id":"goes-away-refresh","rules":["SEC-3"],"about":"A page of a work that refreshes itself to another address.","steps":[
+      {"open":"goes-away","chapter":"refresh"},
+      {"result":"won"},
+      {"reaches":"nothing"}
+    ]},
+    {"id":"goes-away-link","rules":["SEC-3"],"about":"A link of a work to another address.","steps":[
+      {"open":"goes-away","chapter":"link"},
+      {"result":"won"},
+      {"reaches":"nothing"}
+    ]},
+    {"id":"features","rules":["RUN-13"],"about":"The features that every player makes available.","steps":[
+      {"open":"features"},
+      {"click":"Catch the pointer"},
+      {"click":"Take the full screen"},
+      {"result":"won"}
+    ]},
+    {"id":"media","rules":["RUN-16","RUN-17"],"about":"Every kind of picture, sound, film, font and caption.","steps":[
+      {"open":"media"},
+      {"result":"won"}
+    ]},
+    {"id":"messages","rules":["MSG-2","MSG-4","MSG-5","MSG-7","MSG-8","MSG-9","MSG-11","MSG-12","MSG-13","MSG-14","MSG-15","MSG-17","MSG-18","MSG-19","MSG-21","MSG-26"],"about":"The conversations of messages.json for a whole work.","steps":[
+      {"open":"messages"},
+      {"result":"won"}
+    ]},
+    {"id":"messages-preview","rules":["MSG-12","PRE-3","PRE-4"],"about":"The conversations of messages.json for a preview.","steps":[
+      {"open":"messages","preview":"try"},
+      {"result":"won"}
+    ]},
+    {"id":"visitors","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17"],"about":"Works that look for what others left.","steps":[
+      {"open":"visitor-1"},
+      {"result":"won"},
+      {"open":"visitor-1","preview":"try"},
+      {"result":"won"},
+      {"open":"visitor-1"},
+      {"result":"won"},
+      {"open":"visitor-2"},
+      {"result":"won"},
+      {"open":"visitor-2","preview":"try"},
+      {"result":"won"},
+      {"open":"visitor-1-other"},
+      {"result":"won"},
+      {"open":"visitor-1"},
+      {"result":"won"}
+    ]},
+    {"id":"visitors-beside","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-17"],"about":"Works that are open at the same time and look for each other.","steps":[
+      {"open":"visitor-1"},
+      {"result":"won"},
+      {"open":"visitor-2","beside":true},
+      {"result":"won"},
+      {"open":"visitor-1-other","beside":true},
+      {"result":"won"},
+      {"open":"visitor-1","preview":"try","beside":true},
+      {"result":"won"}
+    ]},
+    {"id":"rewrites","rules":["PRE-3","PRE-5","RUN-10","SEC-1","SEC-2","SEC-7","SEC-17"],"about":"A work that changes what the player keeps at its origin.","steps":[
+      {"open":"rewrites"},
+      {"result":"won"},
+      {"open":"rewrites"},
+      {"result":"won"},
+      {"open":"visitor-1"},
+      {"result":"won"}
+    ]},
+    {"id":"preview","rules":["MSG-12","PRE-3","PRE-4","PRE-8"],"about":"A preview that can load only its own files.","steps":[
+      {"open":"previews","preview":"part"},
+      {"result":"won","details":{"preview":"part"}}
+    ]},
+    {"id":"preview-whole","rules":["PRE-3","PRE-8"],"about":"The whole work beside that preview.","steps":[
+      {"open":"previews","chapter":"ending"},
+      {"result":"won","details":{"preview":null}}
+    ]},
+    {"id":"chapter-none","rules":["RUN-22"],"about":"The start of a work with chapters.","steps":[
+      {"open":"chapters"},
+      {"result":"won","details":{"chapter":null}}
+    ]},
+    {"id":"chapter-one","rules":["RUN-22"],"about":"A chapter on the first page.","steps":[
+      {"open":"chapters","chapter":"one"},
+      {"result":"won","details":{"again":true}}
+    ]},
+    {"id":"chapter-two","rules":["RUN-22"],"about":"A chapter on another page.","steps":[
+      {"open":"chapters","chapter":"two"},
+      {"result":"won","details":{"again":true}}
+    ]},
+    {"id":"mature","rules":["RUN-1"],"about":"A work for adults.","steps":[
+      {"open":"mature"},
+      {"asks":"mature","say":"yes"},
+      {"result":"won"},
+      {"see":"Before the start, the title, the maker, “mature”, the note and what is said about access could be read, as what the maker says."}
+    ]},
+    {"id":"flashing","rules":["ACC-5"],"about":"A work that flashes.","steps":[
+      {"open":"flashing"},
+      {"asks":"flashing","say":"yes"},
+      {"result":"won"}
+    ]},
+    {"id":"unknown","rules":["RUN-1","SEC-12"],"about":"A work about which the maker says nothing.","steps":[
+      {"open":"unknown"},
+      {"see":"Before the start, one could read that the maker says nothing about the audience, flashing and access. The player filled in nothing of its own."},
+      {"result":"won"}
+    ]},
+    {"id":"requires-addition","rules":["RUN-14","VER-5"],"about":"A work that needs what this player doesn’t know.","steps":[
+      {"open":"requires-addition"},
+      {"refuses":["example.com:teleport"]}
+    ]},
+    {"id":"requires-threads","rules":["RUN-14","VER-5"],"about":"A work that needs shared memory.","steps":[
+      {"open":"requires-threads"},
+      {"refuses":["threads"],"or":"won"}
+    ]},
+    {"id":"damaged","rules":["ZIP-20"],"about":"A work with two files that aren’t what the contents list says.","steps":[
+      {"open":"damaged"},
+      {"result":"won","or":"damaged"}
+    ]},
+    {"id":"progress","rules":["ID-6","ID-7","ID-13","MSG-13"],"about":"Progress that is there again.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"close":true},
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}},
+      {"see":"The file progress-1.ayr is the same as before, byte for byte."}
+    ]},
+    {"id":"progress-yes","rules":["ID-7","ID-8","ID-9","ID-13","MSG-13"],"about":"A new version goes on with a copy.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-2"},
+      {"asks":"progress","from":"1.0.0","say":"yes"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}},
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}},
+      {"open":"progress-2"},
+      {"result":"won","details":{"found":"1.1.0 by Mara Example"}}
+    ]},
+    {"id":"progress-no","rules":["ID-7","ID-8","ID-9","ID-13","MSG-13"],"about":"A new version starts fresh.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-2"},
+      {"asks":"progress","from":"1.0.0","say":"no"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-2"},
+      {"result":"won","details":{"found":"1.1.0 by Mara Example"}},
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
+    ]},
+    {"id":"progress-last","rules":["ID-7","ID-8","ID-13","MSG-13"],"about":"Of several versions, the one that was used last.","steps":[
+      {"open":"progress-2"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-1"},
+      {"asks":"progress","from":"1.1.0","newer":true,"say":"no"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-3"},
+      {"asks":"progress","from":"1.0.0","say":"yes"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
+    ]},
+    {"id":"progress-older","rules":["ID-7","ID-8","ID-11","ID-13","MSG-13"],"about":"An older version that finds progress of a newer one.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-old"},
+      {"asks":"progress","from":"1.0.0","newer":true,"say":"yes"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
+    ]},
+    {"id":"progress-stranger","rules":["ID-3","ID-7","ID-8","ID-9","ID-13","MSG-13"],"about":"A file of somebody else with the same ID.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-stranger"},
+      {"asks":"progress","from":"1.0.0","say":"no"},
+      {"result":"won","details":{"found":null}},
+      {"see":"The question showed the title, the makers and the versions of both files and the day of the progress. It said that nobody has checked whether both are by the same maker, and “no” was as easy to choose as “yes”."},
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
+    ]},
+    {"id":"progress-preview","rules":["ID-7","ID-13","MSG-12","MSG-13"],"about":"A preview doesn’t ask about progress.","steps":[
+      {"open":"progress-1"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-preview","preview":"try"},
+      {"result":"won","details":{"found":null}},
+      {"open":"progress-preview"},
+      {"asks":"progress","from":"1.0.0","say":"yes"},
+      {"result":"won","details":{"found":"1.0.0 by Mara Example"}}
+    ]},
+    {"id":"closing","rules":["MSG-22"],"about":"A work that saves at the last moment.","steps":[
+      {"open":"closing"},
+      {"result":"won","details":{"found":null}},
+      {"close":true},
+      {"open":"closing"},
+      {"result":"won","details":{"found":"saved at the last moment"}}
+    ]},
+    {"id":"loading","rules":["RUN-20"],"about":"A work that says how much is loaded.","steps":[
+      {"open":"loading"},
+      {"see":"For three seconds the player shows that the work is loading."},
+      {"result":"won"},
+      {"see":"The player doesn’t show it any more."}
+    ]},
+    {"id":"silent","rules":["RUN-20"],"about":"A work that says nothing about loading.","steps":[
+      {"open":"silent"},
+      {"result":"won"},
+      {"see":"The player doesn’t show that the work is loading."}
+    ]},
+    {"id":"sound","rules":["RUN-2"],"about":"A work that sounds at once.","steps":[
+      {"open":"sound"},
+      {"result":"won"}
+    ]},
+    {"id":"trap","rules":["ACC-7","RUN-21","SEC-21"],"about":"A work that lets nobody out.","steps":[
+      {"open":"trap"},
+      {"result":"won"},
+      {"do":"Go into the work and out of it again with the keyboard alone, and leave it."},
+      {"open":"trap"},
+      {"result":"won"},
+      {"click":"Count without end"},
+      {"do":"Leave the work with the player’s own way out."},
+      {"see":"The player’s way out could be seen all the time, and it worked. While the work counts, the browser’s own way out is enough if the browser runs both in one process."}
+    ]},
+    {"id":"events","rules":["ACC-8"],"about":"What a player passes on.","steps":[
+      {"do":"In the system, ask for less motion, more contrast and dark colours. In the player, turn the sound off."},
+      {"open":"events"},
+      {"result":"won","details":{"sound":false,"reducedMotion":true}},
+      {"do":"Turn the sound on and off again."},
+      {"see":"The work shows what you chose, and each change of the sound."}
+    ]},
+    {"id":"texts","rules":["ACC-9","RUN-20","SEC-13"],"about":"Texts of a file are only text.","steps":[
+      {"open":"german"},
+      {"result":"won"},
+      {"frame":{"title":"Größe & Stärke <b>"}},
+      {"see":"Wherever the player shows the title, it is “Größe & Stärke <b>” with these signs, and marked as German."}
+    ]}
+  ]
+}
