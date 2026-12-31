@@ -289,6 +289,17 @@ svg {
 .notes p {
   max-width: 44rem;
 }
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+}
+.more a {
+  display: inline-block;
+  padding: 0.35rem 0;
+}
 summary {
   width: fit-content;
   padding: 0.5rem 0;
@@ -394,6 +405,11 @@ dialog {
   border-radius: var(--round);
   background: var(--raised);
   color: inherit;
+}
+.long {
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 dialog::backdrop {
   background: rgb(0 0 0 / 70%);

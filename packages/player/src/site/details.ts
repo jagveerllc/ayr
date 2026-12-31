@@ -1,6 +1,11 @@
 // What a work is, before anything of it runs (RUN-1): all of it is what the maker says. From here it starts, as a whole, at a
 // chapter or as a preview.
-import { type Contents, type Preview, compareVersions } from '@jagveerllc/ayrport-file';
+import {
+  type Contents,
+  type License,
+  type Preview,
+  compareVersions,
+} from '@jagveerllc/ayrport-file';
 import type { Kept, Owner } from '../messages/index.js';
 import {
   type App,
@@ -22,7 +27,6 @@ import {
   audienceOf,
   dayOf,
   lengthOf,
-  licenseOf,
   momentOf,
   nameOf,
   sizeOf,
@@ -82,7 +86,38 @@ function linkTo(address: string | undefined): Node | null {
   );
 }
 
-function statements(contents: Contents): HTMLElement {
+/** A license by its name, with the way to its text: in the file itself, or where the names of SPDX come from. */
+function licenseParts(app: App, license: License | undefined): (Node | string | false)[] {
+  const { name, file, spdx } = license ?? {};
+  return [
+    ...(name ? [theirs(name, null, 200), ' '] : []),
+    file && button('Read it', () => showText(app, name ?? 'License', file), 'quiet'),
+    ...(spdx ?? '').split(/([\s()]+)/).map((word) =>
+      /^(|AND|OR|WITH|[\s()]+)$/.test(word)
+        ? word
+        : h(
+            'a',
+            {
+              href: `https://spdx.org/licenses/${encodeURIComponent(word.replace(/\+$/, ''))}.html`,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+            word
+          )
+    ),
+  ].filter((part) => part !== undefined);
+}
+
+async function showText(app: App, title: string, path: string) {
+  const text = await app.reader.text(path).catch(() => 'This part of the file can’t be read.');
+  await ask(
+    title.slice(0, 200),
+    [h('div', { class: 'long', tabindex: '0' }, theirs(text, null, 2 ** 18))],
+    {}
+  );
+}
+
+function statements(app: App, contents: Contents): HTMLElement {
   const {
     content,
     accessibility: access,
@@ -115,7 +150,7 @@ function statements(contents: Contents): HTMLElement {
       'License',
       [
         // Without one, nobody may do anything with it that the law doesn't allow anyway (LIST-10).
-        licenseOf(license) ? theirs(licenseOf(license), null, 200) : NOT_STATED,
+        ...(license ? licenseParts(app, license) : [NOT_STATED]),
       ],
     ],
     ['Copyright', [contents.copyright && theirs(contents.copyright, null, 300)]],
@@ -125,9 +160,18 @@ function statements(contents: Contents): HTMLElement {
         h(
           'ul',
           null,
-          basedOn.map(({ title, creators }) =>
-            h('li', null, theirs(title, null, 200), ' by ', makersOf(creators))
-          )
+          basedOn.map(({ title, creators, license, homepage }) => {
+            const address = linkTo(homepage);
+            return h(
+              'li',
+              null,
+              theirs(title, null, 200),
+              ' by ',
+              makersOf(creators),
+              license && h('div', null, 'License: ', licenseParts(app, license)),
+              address && h('div', null, address)
+            );
+          })
         ),
       ],
     ],
@@ -285,7 +329,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
         )
       ),
     progress,
-    statements(contents),
+    statements(app, contents),
     h(
       'section',
       { 'aria-labelledby': 'file-part' },
@@ -345,7 +389,8 @@ function progressPart(
         { class: 'row' },
         button('Save it as a file', () => saveProgress(shelves, own)),
         button('Delete it', async () => {
-          if (await deleteProgress(shelves, fingerprint)) await again('The progress is deleted.');
+          const said = await deleteProgress(shelves, fingerprint);
+          if (said) await again(said);
         })
       ),
     others.length > 0 && [

@@ -14,6 +14,44 @@ const file = (name) =>
 const example = (name) =>
   fileURLToPath(new URL(`../dist/site/player/examples/${name}.ayr`, import.meta.url));
 
+/** A small work with this page, as a file to choose. `list` is what its contents list has besides. */
+async function workOf(list, page, more = {}) {
+  const files = {
+    'ayr.json': JSON.stringify({
+      format: '0.9',
+      id: '00000000-0000-4000-8000-5072657669aa',
+      version: '1.0.0',
+      title: 'A small work',
+      description: 'A work of a test.',
+      language: 'en',
+      creators: [{ name: 'Mara Example' }],
+      cover: { file: 'cover.webp', alt: 'A lamp' },
+      entry: 'index.html',
+      ...list,
+    }),
+    'index.html': `<!doctype html><html lang="en"><meta charset="utf-8"><title>A small work</title>${page}</html>`,
+    'ayrport.js': await readFile(new URL('../../sdk/dist/ayrport.js', import.meta.url)),
+    'cover.webp': await readFile(example('the-last-lamp').replace(/ayr$/, 'webp')),
+    ...more,
+  };
+  const { parts, problems } = await pack(
+    Object.entries(files).map(([name, all]) => ({ name, read: () => Buffer.from(all) }))
+  );
+  assert.ok(parts, JSON.stringify(problems));
+  return { name: 'small.ayr', mimeType: '', buffer: Buffer.concat(parts) };
+}
+
+/** What the player's own database says about the addresses of works. */
+const slots = ({ page }) =>
+  page.evaluate(async () => {
+    const request = indexedDB.open('ayrport-player', 1);
+    await new Promise((done) => (request.onsuccess = done));
+    const all = request.result.transaction('slots').objectStore('slots').getAll();
+    await new Promise((done) => (all.onsuccess = done));
+    request.result.close();
+    return all.result.filter(({ key }) => key);
+  });
+
 const found = async ({ page }) => (await page.locator('.card strong').allInnerTexts()).join();
 
 /** What axe finds wrong on the page now, and whether it has to be moved sideways. The work itself isn't part of it. */
@@ -322,17 +360,8 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
   });
 
   test('starts a preview again that has ended', async () => {
-    const text = {
-      'ayr.json': JSON.stringify({
-        format: '0.9',
-        id: '00000000-0000-4000-8000-5072657669aa',
-        version: '1.0.0',
-        title: 'Two buttons',
-        description: 'A work of a test.',
-        language: 'en',
-        creators: [{ name: 'Mara Example' }],
-        cover: { file: 'cover.webp', alt: 'A lamp' },
-        entry: 'index.html',
+    const work = await workOf(
+      {
         previews: [
           {
             id: 'press',
@@ -343,26 +372,18 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
             entry: 'index.html?preview=press',
           },
         ],
-      }),
-      'index.html': `<!doctype html><html lang="en"><meta charset="utf-8"><title>Two buttons</title><button>won</button><button>lost</button>
+      },
+      `<button>won</button><button>lost</button>
 <script type="module">
 import { connect } from './ayrport.js';
 const player = await connect();
 for (const button of document.querySelectorAll('button')) button.onclick = () => player.finished(button.textContent);
 document.body.append('ready');
-</script></html>`,
-      'ayrport.js': await readFile(new URL('../../sdk/dist/ayrport.js', import.meta.url)),
-      'cover.webp': await readFile(example('the-last-lamp').replace(/ayr$/, 'webp')),
-    };
-    const files = Object.entries(text).map(([name, all]) => ({
-      name,
-      read: () => Buffer.from(all),
-    }));
-    const { parts, problems } = await pack(files);
-    assert.ok(parts, JSON.stringify(problems));
+</script>`
+    );
     const [player, context] = await person();
     const { page } = player;
-    await player.choose({ name: 'two.ayr', mimeType: '', buffer: Buffer.concat(parts) });
+    await player.choose(work);
     await player.start({ preview: 'press' });
     for (const [end, heading, again] of [
       ['lost', 'Not this time', 'Try again'],
@@ -550,6 +571,190 @@ document.body.append('ready');
       await look(player, 'a dialog');
       await context.close();
     });
+
+  test('leaves nothing of a work that is removed', async () => {
+    const work = await workOf(
+      {
+        uses: ['saves'],
+        previews: [
+          {
+            id: 'part',
+            mode: 'excerpt',
+            title: 'A part',
+            seconds: 20,
+            entry: 'index.html?preview=part',
+          },
+        ],
+      },
+      `<script type="module">
+import { connect } from './ayrport.js';
+const before = localStorage.getItem('diary');
+localStorage.setItem('diary', 'what a person wrote');
+await new Promise((done) => (indexedDB.open('diary').onsuccess = done));
+const player = await connect();
+if (!location.search) await player.saves.save('main', { page: 1 }).catch(() => {});
+document.body.append('before: ' + before);
+</script>`
+    );
+    const [player, context] = await person();
+    const { page } = player;
+    const left = async () => {
+      const { origins } = await context.storageState({ indexedDB: true });
+      return origins
+        .filter(({ origin }) => /\/\/s\d+\./.test(origin))
+        .filter((one) => one.localStorage.length || one.indexedDB?.length);
+    };
+    const play = async (before, way) => {
+      await player.start(way);
+      await player.work.getByText(`before: ${before}`).waitFor();
+      await page.getByRole('button', { name: 'Close' }).first().click();
+      await page.locator('#start').waitFor();
+    };
+    const press = async (name, answer) => {
+      await page.getByRole('button', { name }).click();
+      await page.getByRole('dialog').getByRole('button', { name: answer }).click();
+    };
+
+    await player.choose(work);
+    await play(null);
+    assert.equal((await left()).length, 1);
+    await play('what a person wrote');
+    await press('Delete it', 'Delete progress');
+    await page.getByText(/^The progress is deleted\.$/).waitFor();
+    assert.deepEqual([await left(), await slots(player)], [[], []], 'without its progress');
+
+    await play(null);
+    await press('Remove from this device', 'Remove both');
+    await page.getByText(/^The work is removed\.$/).waitFor();
+    assert.deepEqual([await left(), await slots(player)], [[], []], 'removed');
+
+    // Nothing stays of a preview, also when nobody removes it.
+    await player.choose(work);
+    await play(null, { preview: 'part' });
+    const start = Date.now();
+    while ((await slots(player)).length && Date.now() - start < 20_000)
+      await page.waitForTimeout(200);
+    assert.deepEqual([await left(), await slots(player)], [[], []], 'after a preview');
+
+    // Another window has it.
+    await player.start();
+    await player.work.getByText('before: null').waitFor();
+    const other = await browser.page(context);
+    await other.page.locator('.card').first().click();
+    await other.page.getByRole('button', { name: 'Remove from this device' }).click();
+    await other.page.getByRole('dialog').getByRole('button', { name: 'Remove both' }).click();
+    await other.page.getByText(/^The work is removed\. A part/).waitFor();
+    assert.deepEqual(
+      (await slots(player)).map(({ key, usedAt }) => [key, usedAt]),
+      [['gone', '']]
+    );
+    await player.close();
+    await page.waitForFunction(() => document.querySelector('.more'));
+    const again = Date.now();
+    while ((await slots(player)).length && Date.now() - again < 20_000)
+      await page.waitForTimeout(200);
+    assert.deepEqual([await left(), await slots(player)], [[], []], 'later');
+    await other.page.close();
+
+    await player.choose(work);
+    await play(null);
+    await player.choose(file('progress-1'));
+    await player.start();
+    await player.result();
+    await player.close();
+    assert.equal((await page.locator('.card strong').count()) > 2, true);
+    await page.getByText('About this player').click();
+    await look(player, 'about the player');
+    await press('Remove everything from this device', 'Remove everything');
+    await page.getByText(/^Everything is removed\.$/).waitFor();
+    assert.deepEqual([await left(), await slots(player)], [[], []], 'everything');
+    assert.equal(await page.getByRole('heading', { name: 'On this device' }).count(), 0);
+    assert.equal(await page.getByRole('heading', { name: 'Progress of works' }).count(), 0);
+    assert.deepEqual(
+      await page.evaluate(async () => [
+        localStorage.length,
+        (await caches.keys()).filter((name) => name.startsWith('work-')),
+      ]),
+      [0, []]
+    );
+    await context.close();
+  });
+
+  test('names the Privacy Policy and the terms of whoever hosts it', async () => {
+    const [player, context] = await person({ serviceWorkers: 'block' });
+    const { page } = player;
+    const links = () => page.locator('.more a').evaluateAll((all) => all.map(({ href }) => href));
+    const licenses = new URL('/licenses.txt', page.url()).href;
+    const [body, headers] = await page.evaluate(async () => {
+      const response = await fetch('/');
+      return [await response.text(), Object.fromEntries(response.headers)];
+    });
+    // A player on a server can have its own.
+    const bare = body.replace(/<link rel="(privacy-policy|terms-of-service)"[^>]*>/g, '');
+    const given = [
+      ['privacy-policy', 'https://player.example/privacy'],
+      ['terms-of-service', 'https://player.example/terms'],
+    ];
+    for (const own of [[], given]) {
+      const all = own.map(([rel, href]) => `<link rel="${rel}" href="${href}" />`);
+      await page.route(page.url(), (route) =>
+        route.fulfill({ headers, body: bare.replace('</head>', `${all.join('')}</head>`) })
+      );
+      await page.reload();
+      await page.locator('.more').waitFor();
+      assert.deepEqual(await links(), [...own.map(([, href]) => href), licenses]);
+    }
+    assert.equal(await page.evaluate(async (from) => (await fetch(from)).status, licenses), 200);
+    await context.close();
+  });
+
+  test('says whose a work is and what it is made from, also in a saved page', async () => {
+    const [player, context] = await person();
+    const { page } = player;
+    await player.choose(
+      await workOf(
+        {
+          copyright: '© 2026 Mara Example',
+          license: { name: 'House rules', file: 'rules.txt' },
+          basedOn: [
+            {
+              title: 'The older one',
+              creators: [{ name: 'Ed "Q" Example' }],
+              license: { spdx: 'MIT OR CC-BY-4.0' },
+              homepage: 'https://example.com/older',
+            },
+          ],
+        },
+        '<p>Here it is.</p>',
+        { 'rules.txt': 'Be kind.\n<b>Always.</b>' }
+      )
+    );
+    await page.getByRole('button', { name: 'Read it' }).click();
+    const text = page.getByRole('dialog').getByText('Be kind.');
+    assert.equal(await text.innerText(), 'Be kind.\n<b>Always.</b>');
+    await look(player, 'the text of a license');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    const addresses = await page.locator('dd a').evaluateAll((all) => all.map(({ href }) => href));
+    assert.deepEqual(addresses, [
+      'https://spdx.org/licenses/MIT.html',
+      'https://spdx.org/licenses/CC-BY-4.0.html',
+      'https://example.com/older',
+    ]);
+    await page.getByRole('button', { name: 'Save as a web page' }).click();
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save the page' }).click(),
+    ]);
+    const saved = await readFile(await file.path(), 'utf8');
+    for (const part of [
+      '<meta name="copyright" content="© 2026 Mara Example">',
+      '<meta name="license" content="House rules">',
+      '<meta name="based-on" content="The older one by Ed &#34;Q&#34; Example; MIT OR CC-BY-4.0; https://example.com/older">',
+      'Licensed under the Apache License, Version 2.0',
+    ])
+      assert.ok(saved.includes(part), part);
+    await context.close();
+  });
 
   test('saves a work as a web page that plays without a player', async () => {
     const [player, context] = await person();

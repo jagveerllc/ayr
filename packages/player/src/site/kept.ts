@@ -24,9 +24,13 @@ export interface KeptWork {
   usedAt: string;
 }
 
+/** Stands in the place of a work, or of a preview, of which nothing stays, until its address is empty. */
+export const GONE = 'gone';
+
 /** What ran at the address of a slot, so that the same work finds there what it left. */
 export interface SlotRecord {
   n: number;
+  /** The fingerprint of the work, `GONE`, or `null` when nothing is there. */
   key: string | null;
   usedAt: string;
   /** The protocol that was there when it was last seen. Then it also starts without a network. */
@@ -46,6 +50,8 @@ export interface Records {
   deleteWork(fingerprint: string): Promise<unknown>;
   slots(): Promise<SlotRecord[]>;
   putSlot(slot: SlotRecord): Promise<unknown>;
+  /** From now on, nobody finds here where this work ran, or any of them. */
+  giveUpSlots(fingerprint?: string): Promise<void>;
 }
 
 /** Fails when the browser keeps nothing here. */
@@ -66,6 +72,12 @@ export async function openRecords(): Promise<Records> {
     deleteWork: (fingerprint) => done(store('works', 'readwrite').delete(fingerprint)),
     slots: () => done(store('slots').getAll()),
     putSlot: (slot) => done(store('slots', 'readwrite').put(slot)),
+    async giveUpSlots(fingerprint) {
+      const slots = store('slots', 'readwrite');
+      for (const slot of (await done(slots.getAll())) as SlotRecord[])
+        if (slot.key && (slot.key === fingerprint || !fingerprint))
+          slots.put({ ...slot, key: GONE, usedAt: '' });
+    },
   };
 }
 

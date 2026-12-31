@@ -11,7 +11,7 @@ import {
   type ToKeeper,
   slotOrigin,
 } from '../works/protocol.js';
-import type { Records } from './kept.js';
+import { GONE, type Records, type SlotRecord } from './kept.js';
 
 const wait = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
@@ -101,31 +101,60 @@ class Keeper {
   }
 }
 
-/** Holds a slot against all other windows of the player, or gives `null` when one of them has it. */
-const hold = (n: number): Promise<(() => void) | null> =>
+/** Holds a slot against all other windows of the player, or gives `null` when one of them has it, for longer than `patience`. */
+const hold = (n: number, patience = 0): Promise<(() => void) | null> =>
   new Promise((result) => {
     navigator.locks
       .request(
         `slot/${n}`,
-        { ifAvailable: true },
+        patience ? { signal: AbortSignal.timeout(patience) } : { ifAvailable: true },
         (lock) => lock && new Promise<void>((release) => result(release))
       )
-      .then(() => result(null));
+      .then(
+        () => result(null),
+        () => result(null)
+      );
   });
+
+/** Takes away what the job names, at the address of a work and at the player's own. Gives what is left. */
+async function take(keeper: Keeper, job: 'cookies' | 'clear'): Promise<string[]> {
+  const left = await keeper.do(job);
+  await askServer(CLEAR);
+  return left;
+}
+
+/** Is done when no page and no worker of the last work runs there. They can take a moment to go. */
+async function alone(keeper: Keeper): Promise<void> {
+  for (let round = 0; (await keeper.do('alone')).length; round++) {
+    if (round === 20) throw new NotEmpty('It still runs.');
+    await wait(150);
+  }
+}
+
+/** Removes everything that was left there. */
+async function empty(keeper: Keeper): Promise<void> {
+  const left = (await take(keeper, 'clear')).length && (await take(keeper, 'clear'));
+  if (left && left.length) throw new NotEmpty(left.join(', '));
+}
 
 export interface Slot {
   origin: string;
   release(): Promise<void>;
 }
 
-/** Finds a slot for a work, or for a preview of one: `key` says which. It is empty, or has what the same work left there. */
+/**
+ * Finds a slot for the work with this fingerprint, or with `null` for a preview, of which nothing stays. The slot is empty, or
+ * has what the same work left there.
+ */
 export async function takeSlot(
-  key: string,
+  fingerprint: string | null,
   records: Records | null,
   onLine: (port: MessagePort) => void
 ): Promise<Slot> {
-  const known = new Map((await records?.slots().catch(() => []))?.map((slot) => [slot.n, slot]));
+  const list = async () => (await records?.slots().catch(() => [])) ?? [];
+  const known = new Map((await list()).map((slot) => [slot.n, slot]));
   const last = (n: number) => known.get(n);
+  const key = fingerprint ?? GONE;
   // First its own, then those that also start without a network, and of these the one that wasn't used for the longest time.
   const order = Array.from({ length: SLOTS }, (_, n) => n).sort(
     (a, b) =>
@@ -140,33 +169,25 @@ export async function takeSlot(
     const release = await hold(n);
     if (!release) continue;
     const keeper = new Keeper(slotOrigin(location.origin, n), onLine);
-    const without = async (job: 'cookies' | 'clear') => {
-      const left = await keeper.do(job);
-      await askServer(CLEAR);
-      return left;
-    };
     try {
       await keeper.open(until);
-      // The last work's workers can take a moment to go.
-      for (let round = 0; (await keeper.do('alone')).length; round++) {
-        if (round === 20) throw new NotEmpty('It still runs.');
-        await wait(150);
-      }
-      if (last(n)?.key !== key) {
-        const left = (await without('clear')).length && (await without('clear'));
-        if (left && left.length) {
+      await alone(keeper);
+      // Another window can have had it since the list was read.
+      const before = (await list()).find((slot) => slot.n === n);
+      if (fingerprint && before?.key === fingerprint) await take(keeper, 'cookies');
+      else
+        await empty(keeper).catch(async (error) => {
           // Another one is better the next time too.
-          const before = { key: null, protocol: PROTOCOL, ...last(n) };
-          await records?.putSlot({ ...before, n, usedAt: new Date().toISOString() });
-          throw new NotEmpty(left.join(', '));
-        }
-      } else await without('cookies');
+          const usedAt = new Date().toISOString();
+          await records?.putSlot({ key: null, protocol: PROTOCOL, ...before, n, usedAt });
+          throw error;
+        });
       await records?.putSlot({ n, key, usedAt: new Date().toISOString(), protocol: PROTOCOL });
       return {
         origin: keeper.origin,
         async release() {
           // Too many cookies for the domain would keep the next page of the player from loading. This takes long only with many.
-          await Promise.race([without('cookies'), wait(5000)]);
+          await Promise.race([take(keeper, 'cookies'), wait(5000)]);
           keeper.remove();
           release();
         },
@@ -182,6 +203,53 @@ export async function takeSlot(
   throw why;
 }
 
+/** Does something at the address of a slot when no window has it. Says whether that went well. */
+async function visit(
+  n: number,
+  records: Records,
+  job: (keeper: Keeper, before: SlotRecord | undefined) => Promise<void>
+): Promise<boolean> {
+  const release = await hold(n, 5000);
+  if (!release) return false;
+  const keeper = new Keeper(slotOrigin(location.origin, n), () => {});
+  try {
+    // The list can be older than what another window did here.
+    await job(
+      keeper,
+      (await records.slots()).find((slot) => slot.n === n)
+    );
+    return true;
+  } catch {
+    // It is tried again with the next visit, or when a work needs it.
+    return false;
+  } finally {
+    keeper.remove();
+    release();
+  }
+}
+
+/**
+ * Empties the slots of works that are gone, one after the other. Says whether nothing of them is left. What another window has,
+ * or what can't be reached, stays for the next visit.
+ */
+export async function emptySlots(records: Records, signal: AbortSignal): Promise<boolean> {
+  let all = true;
+  for (const { n, key } of await records.slots()) {
+    if (key !== GONE) continue;
+    if (signal.aborted) return false;
+    // This one goes on when a work starts meanwhile: a late answer of the server would hit the next work here.
+    const done = await visit(n, records, async (keeper, before) => {
+      if (before?.key !== GONE) return;
+      await keeper.open(performance.now() + PATIENCE);
+      await alone(keeper);
+      await empty(keeper);
+      await records.putSlot({ n, key: null, usedAt: '', protocol: PROTOCOL });
+    });
+    all &&= done;
+  }
+  return all;
+}
+
 /** Brings the worker to every slot, one after the other, so that works start without a network later. */
 export async function prepareSlots(records: Records, signal: AbortSignal): Promise<void> {
   const known = await records.slots();
@@ -189,20 +257,11 @@ export async function prepareSlots(records: Records, signal: AbortSignal): Promi
   for (let n = 0; n < SLOTS; n++) {
     if (ready.has(n)) continue;
     if (signal.aborted) return;
-    const release = await hold(n);
-    if (!release) continue;
-    const keeper = new Keeper(slotOrigin(location.origin, n), () => {});
-    signal.addEventListener('abort', () => keeper.remove(), { once: true });
-    try {
+    await visit(n, records, async (keeper, before) => {
+      signal.addEventListener('abort', () => keeper.remove(), { once: true });
       await keeper.open(performance.now() + PATIENCE);
-      const before = known.find((slot) => slot.n === n);
       if (!signal.aborted)
         await records.putSlot({ key: null, usedAt: '', ...before, n, protocol: PROTOCOL });
-    } catch {
-      // It is tried again with the next visit, or when a work needs it.
-    } finally {
-      keeper.remove();
-      release();
-    }
+    });
   }
 }

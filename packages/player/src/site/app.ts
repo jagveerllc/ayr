@@ -7,7 +7,7 @@ import { install } from './install.js';
 import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './kept.js';
 import { fromFile, looksLikeProgress, toFile } from './progress.js';
 import type { From, OpenError, Opened, ReaderJobs } from './reader.js';
-import { prepareSlots } from './slots.js';
+import { emptySlots, prepareSlots } from './slots.js';
 import { ask, button, h, icon, nameFor, saveAs, theirs } from './view.js';
 import { dayOf, momentOf } from './words.js';
 
@@ -71,22 +71,46 @@ export async function saveProgress(shelves: Shelves, { fingerprint, ...owner }: 
   saveAs(new Blob([text], { type: 'application/json' }), nameFor(owner.title, '.progress.json'));
 }
 
-export const deleteProgress = async (shelves: Shelves, fingerprint: string) => {
+/**
+ * Takes away what a work, or every work, has left at the address where it ran. Gives what the person hears then: `said`, and
+ * that something is still there, when it is.
+ */
+async function sweep(said: string, fingerprint?: string): Promise<string> {
+  const { records, preparing } = app;
+  if (!records) return said;
+  app.show('One moment', h('p', { class: 'busy', role: 'status' }, 'One moment…'));
+  await records.giveUpSlots(fingerprint);
+  const done = await Promise.race([
+    emptySlots(records, preparing.signal),
+    // It goes on. Nobody has to wait for an address that doesn't answer.
+    new Promise<false>((late) => setTimeout(late, fingerprint ? 10_000 : 30_000, false)),
+  ]);
+  return done
+    ? said
+    : `${said} A part of what works have kept by themselves is still there. The player deletes it as soon as it can, at the latest when it is open the next time.`;
+}
+
+/** Asks, and gives what came of it, or `null` when the person wants to keep the progress. */
+export async function deleteProgress(
+  shelves: Shelves,
+  fingerprint: string
+): Promise<string | null> {
   const answer = await ask(
     'Delete this progress?',
     [
       h(
         'p',
         null,
-        'Saves, settings, scores and achievements of this version are gone then. You can save them as a file before.'
+        'Saves, settings, scores and achievements of this version are gone then, and all else that it has kept here. You can save the progress as a file before.'
       ),
     ],
     { yes: 'Delete progress' },
     true
   );
-  if (answer) await shelves.delete(fingerprint);
-  return answer !== null;
-};
+  if (!answer) return null;
+  await shelves.delete(fingerprint);
+  return sweep('The progress is deleted.', fingerprint);
+}
 
 /** Says that a file isn't here, and that its progress is, when there is some. */
 export async function withoutFile({ shelves }: App, fingerprint: string, text: string) {
@@ -257,7 +281,8 @@ function progressRow(progress: Kept, shelves: Shelves) {
       button(
         'Delete',
         async () => {
-          if (await deleteProgress(shelves, fingerprint)) await home('The progress is deleted.');
+          const said = await deleteProgress(shelves, fingerprint);
+          if (said) await home(said);
         },
         'quiet'
       )
@@ -272,7 +297,7 @@ export async function forget(work: { fingerprint: string }, hasProgress: boolean
       h(
         'p',
         null,
-        'The player deletes its copy of the file. The one you opened stays where it is.'
+        `The player deletes its copy of the file${hasProgress ? '' : ' and what the work has kept here'}. The file that you opened stays where it is.`
       ),
     ],
     hasProgress
@@ -281,10 +306,36 @@ export async function forget(work: { fingerprint: string }, hasProgress: boolean
     true
   );
   if (!answer) return;
-  await app.records?.deleteWork(work.fingerprint);
-  await forgetFile(work.fingerprint);
-  if (answer === 'all') await app.shelves?.delete(work.fingerprint);
-  app.home('The work is removed.');
+  const { fingerprint } = work;
+  await app.records?.deleteWork(fingerprint);
+  await forgetFile(fingerprint);
+  const said = 'The work is removed.';
+  // What it has kept by itself is progress too.
+  if (hasProgress && answer === 'file') return app.home(said);
+  await app.shelves?.delete(fingerprint);
+  app.home(await sweep(said, fingerprint));
+}
+
+/** Leaves the player as it was on the first day. */
+async function forgetAll(records: Records, shelves: Shelves) {
+  const answer = await ask(
+    'Remove everything from this device?',
+    [
+      h(
+        'p',
+        null,
+        'All works and all progress that the player keeps here are gone then, and what you have set in it. Files that you opened stay where they are. You can save progress as a file before.'
+      ),
+    ],
+    { yes: 'Remove everything' },
+    true
+  );
+  if (!answer) return;
+  for (const { fingerprint } of await records.works()) await records.deleteWork(fingerprint);
+  await tidy(records);
+  await shelves.clear();
+  localStorage.clear();
+  app.home(await sweep('Everything is removed.'));
 }
 
 /** What this browser can't do, as far as one can know it before. */
@@ -311,7 +362,12 @@ const about = () =>
     h(
       'p',
       null,
-      'Files stay on this device. Nothing about you or them is sent anywhere, there is no sign-in, and the player sets no cookies. After your first visit it also works without a network.'
+      'The files that you open stay on this device, with your progress, and nobody learns which ones they are. There is no sign-in, and the player sets no cookies. After your first visit it also works without a network.'
+    ),
+    h(
+      'p',
+      null,
+      'The player asks only the server that this page comes from: for the page itself and its updates, for the examples, and at the start and the end of each work for an answer that clears the browser. Like every website, that server sees the internet address of this device then. It never gets the name of a file of yours, or anything in it.'
     ),
     h(
       'p',
@@ -332,6 +388,27 @@ const about = () =>
         { href: 'https://github.com/jagveerllc/ayr', rel: 'noopener' },
         'github.com/jagveerllc/ayr'
       )
+    ),
+    app.records &&
+      app.shelves &&
+      button('Remove everything from this device', () => forgetAll(app.records!, app.shelves!))
+  );
+
+/** An address that whoever hosts the player has put into the page (README.md, “Put it on a server”). */
+const hosts = (what: string) => document.querySelector<HTMLLinkElement>(`link[rel=${what}]`)?.href;
+
+/** What whoever hosts the player has to say, and what others made of it. */
+const more = () =>
+  h(
+    'ul',
+    { class: 'more' },
+    [
+      ['Privacy Policy', hosts('privacy-policy')],
+      ['Terms', hosts('terms-of-service')],
+      ['Licenses', '/licenses.txt'],
+    ].map(
+      ([name, address]) =>
+        address && h('li', null, h('a', { href: address, target: '_blank', rel: 'noopener' }, name))
     )
   );
 
@@ -426,7 +503,8 @@ async function home(message?: string) {
       'section',
       { class: 'notes' },
       notes.map((note) => h('p', { class: 'small' }, note)),
-      about()
+      about(),
+      more()
     )
   );
 }
@@ -499,9 +577,12 @@ async function begin() {
   });
   navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
   if (app.records) {
-    await tidy(app.records).catch(() => {});
-    if (navigator.serviceWorker && navigator.onLine)
-      await prepareSlots(app.records, app.preparing.signal).catch(() => {});
+    const { records, preparing } = app;
+    await tidy(records).catch(() => {});
+    if (!navigator.serviceWorker) return;
+    // What a preview has left, and works that are gone
+    await emptySlots(records, preparing.signal).catch(() => false);
+    if (navigator.onLine) await prepareSlots(records, preparing.signal).catch(() => {});
   }
 }
 

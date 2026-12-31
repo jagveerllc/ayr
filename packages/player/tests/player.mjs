@@ -30,6 +30,20 @@ const LISTEN = () => {
   };
 };
 
+const WITHOUT = [
+  'AvoidUnnecessaryBeforeUnloadCheckSync',
+  'DestroyProfileOnBrowserClose',
+  'HttpsUpgrades',
+  'HttpsFirstBalancedModeAutoEnable',
+  'MediaRouter',
+  'PaintHolding',
+  'SuppressFullscreenFromUnfocusedView',
+  'OptimizationHints',
+  'NetworkTimeServiceQuerying',
+  'AimEnabled',
+  'PreconnectToSearch',
+];
+
 export class Browser {
   static async open({ log = false } = {}) {
     const self = new Browser();
@@ -46,6 +60,8 @@ export class Browser {
           ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
           ...(self.log ? [`--log-net-log=${self.log}`] : []),
           '--autoplay-policy=document-user-activation-required',
+          // The list of Playwright, without the one that keeps storage in frames undivided: people have it divided.
+          `--disable-features=${WITHOUT}`,
           ...ARGS.split(' ').filter(Boolean),
         ],
       }),

@@ -128,6 +128,8 @@ export interface Shelves {
     savedAt?: string
   ): Promise<void>;
   delete(fingerprint: string): Promise<void>;
+  /** Takes away all that every work has. */
+  clear(): Promise<void>;
   close(): void;
 }
 
@@ -254,6 +256,7 @@ export async function openShelves(name = 'ayrport-progress', now = time): Promis
     replace: (fingerprint, owner, values, savedAt = now()) =>
       run(async (store) => put(store, fingerprint, [...values, [OWNER, { ...owner, savedAt }]])),
     delete: (fingerprint) => run(async (store) => void store.delete(range(fingerprint))),
+    clear: () => run(async (store) => void store.clear()),
     close: () => database.close(),
   };
 }

@@ -1,6 +1,6 @@
 // Makes one HTML page of a work, which plays without a player, also from a folder. Every browser opens such a page, and
 // nothing keeps the work in it apart from the rest of the browser: whoever saves one is told so.
-import type { AyrFile } from '@jagveerllc/ayrport-file';
+import type { AyrFile, Contents, License } from '@jagveerllc/ayrport-file';
 import { parse } from 'es-module-lexer/minimal/js';
 
 /** The script of the page, which the build puts in here. */
@@ -75,6 +75,31 @@ function base64(bytes: Uint8Array): string {
 const escaped = (text: string) =>
   text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`).replaceAll('\0', '');
 
+const licenseOf = (license: License | undefined) =>
+  [license?.name, license?.spdx].filter(Boolean).join(', ');
+
+/** Whose the work is, as the file says it, for whoever looks into the page. */
+function rights({ copyright, license, basedOn = [] }: Contents): string {
+  const said: [string, string | undefined][] = [
+    ['copyright', copyright],
+    ['license', licenseOf(license)],
+    ...basedOn.map(({ title, creators, license, homepage }): [string, string] => [
+      'based-on',
+      [`${title} by ${creators.map(({ name }) => name).join(', ')}`, licenseOf(license), homepage]
+        .filter(Boolean)
+        .join('; '),
+    ]),
+  ];
+  return said
+    .filter(([, text]) => text)
+    .map(([name, text]) => `<meta name="${name}" content="${escaped(text!)}">\n`)
+    .join('');
+}
+
+/** The license of the script that this puts into the page. */
+const NOTICE =
+  '/* This script is a part of the Ayrport Player, https://github.com/jagveerllc/ayr. Copyright (c) 2026 Jagveer Technologies LLC. Licensed under the Apache License, Version 2.0, https://www.apache.org/licenses/LICENSE-2.0. The work in this page is not a part of it. */';
+
 export async function pageFrom({ contents, fingerprint, read }: AyrFile): Promise<Blob> {
   const base = `https://work.invalid/${fingerprint.slice(0, 16)}/`;
   const files: Saved['files'] = [];
@@ -121,12 +146,12 @@ export async function pageFrom({ contents, fingerprint, read }: AyrFile): Promis
 <title>${escaped(contents.title)}</title>
 <meta name="author" content="${escaped(makers)}">
 <meta name="description" content="${escaped(contents.description)}">
-</head>
+${rights(contents)}</head>
 <body>
 <p>${escaped(contents.title)}</p>
 `,
       ...data,
-      `<script>const AYR = ${json};\n${PAGE_LOADER.replaceAll('</script', '<\\/script')}</script>\n</body>\n</html>\n`,
+      `<script>${NOTICE}\nconst AYR = ${json};\n${PAGE_LOADER.replaceAll('</script', '<\\/script')}</script>\n</body>\n</html>\n`,
     ],
     { type: 'text/html' }
   );

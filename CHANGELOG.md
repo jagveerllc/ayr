@@ -14,6 +14,12 @@ changes for people who have files, and for people who have programs.
 - A player may pack a file for the way (`Content-Encoding`). `Content-Length` is then the length of what is sent.
 - With a slow server, a work waits until the player has taken away what the last one left. That could come late and take what the new
   work had just kept, or leave its page empty.
+- "Remove from this device" also takes away what the work has kept by itself in the browser, and so does deleting its progress. One button
+  removes everything that the player keeps.
+- The player says exactly what it asks its server for. Whoever hosts it can name a Privacy Policy and terms, and the licenses of what is in it
+  have a link.
+- The page of a work leads to the text of its license, and says license and address of what the work is based on. A work that is saved as
+  a web page says all of this too.
 
 ## 0.9.0-rc.1
 

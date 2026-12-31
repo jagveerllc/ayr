@@ -52,6 +52,19 @@ console.log(WIPE, slotHeaders(player, `${WIPE}1`, 'DELETE'));
 - Nothing may change these answers on the way: no script that a network adds, no other error pages, and no cache at the addresses of works.
 - Give `.webmanifest` the type `application/manifest+json`, `.js` `text/javascript` and `.ayr` `application/vnd.ayrport.ayr+zip`.
 
+Whoever offers the player to others can name a Privacy Policy and terms. Put their addresses into the head of `dist/site/player/index.html`, and the
+page shows them at its end, beside the licenses:
+
+```html
+<link rel="privacy-policy" href="https://example.com/privacy" />
+<link rel="terms-of-service" href="https://example.com/terms" />
+```
+
+A browser that has the player already gets a change of this page only with the next version of the player.
+
+Your server's log is the only place where the player leaves something with you: it asks for its own files, for the examples, and for the answers to
+`CLEAR` and `WIPE` around each work and when one is removed. These have a number that is new every time and says nothing about the file.
+
 [`src/serve.ts`](src/serve.ts) is a small server that does all this for one computer.
 
 ## How it keeps a work apart
@@ -63,6 +76,8 @@ console.log(WIPE, slotHeaders(player, `${WIPE}1`, 'DELETE'));
   the browser. Only Chrome and Edge from version 152 on can close every way to the internet, and the page tells people so.
 - "Everything" is what a page can name, such as databases, and what only the server's answer can take away. That is why a server has `WIPE`. The
   service worker comes anew too, because a work can leave notes with it. An address that doesn't get empty isn't used, and is tried again later.
+- A work finds at its address what it has kept there itself the last time. That goes when a person removes the work or its progress. What can't be
+  taken away at once, because another window has the address, goes with the next visit. Nothing stays of a preview.
 - Cookies are the only thing that works at different addresses could share. The player removes them at every start and end, with an answer from
   the work's address and one from its own, because Firefox needs both. A browser removes the ones that a page can't see only over HTTPS.
 

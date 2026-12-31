@@ -81,16 +81,9 @@ for (const name of [
 ])
   others.push(await put(name, await readFile(here(`src/site/${name}`))));
 
-// What it needs without a network
-const PAGE_FILES = ['/', start, APP, READER, STYLE, FONT, ...others];
-const all = [html];
-for (const path of PAGE_FILES.slice(1)) all.push(await readFile(join(PLAYER, path)));
-const PAGE_NAME = `page-${mark(Buffer.concat(all.map((one) => Buffer.from(mark(one)))))}`;
-await put('sw.js', await script('site/sw.ts', { PAGE_FILES, PAGE_NAME }));
-
 // What others made and is in these files
 const lexer = dirname(dirname(resolve('es-module-lexer')));
-await put(
+const licenses = await put(
   'licenses.txt',
   [
     'Ayrport Player\n\nhttps://github.com/jagveerllc/ayr\n',
@@ -106,6 +99,13 @@ await put(
     await readFile(here('../file/UNICODE-LICENSE.txt'), 'utf8'),
   ].join('\n----------------------------------------\n\n')
 );
+
+// What it needs without a network
+const PAGE_FILES = ['/', start, APP, READER, STYLE, FONT, licenses, ...others];
+const all = [html];
+for (const path of PAGE_FILES.slice(1)) all.push(await readFile(join(PLAYER, path)));
+const PAGE_NAME = `page-${mark(Buffer.concat(all.map((one) => Buffer.from(mark(one)))))}`;
+await put('sw.js', await script('site/sw.ts', { PAGE_FILES, PAGE_NAME }));
 
 // Works to try
 const WORKS = here('../../eval/works/');

@@ -175,6 +175,10 @@ const jobs = {
       parts.push((await source!.read(at, Math.min(at + PIECE, source!.size))).slice());
     return new Blob(parts, { type: 'application/vnd.ayrport.ayr+zip' });
   },
+  /** A text of the file, such as its license. */
+  async text(path: string): Promise<string> {
+    return new TextDecoder().decode((await file!.read(path)).subarray(0, 2 ** 18));
+  },
   /** The work as one HTML page. */
   page: (): Promise<Blob> => pageFrom(file!),
 };

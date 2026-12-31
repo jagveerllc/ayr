@@ -39,9 +39,12 @@ export async function run({
 }: RunOptions): Promise<Running> {
   const { contents, fingerprint } = work;
   const { preview, chapter } = options;
-  const key = preview ? `${fingerprint} ${preview}` : fingerprint;
   await reader.give(preview);
-  const slot = await takeSlot(key, records, (port) => void reader.line(port));
+  const slot = await takeSlot(
+    preview ? null : fingerprint,
+    records,
+    (port) => void reader.line(port)
+  );
 
   // Nothing but this address gets into the frame (SEC-3). The policy of the page has all slots.
   const policy = document.createElement('meta');

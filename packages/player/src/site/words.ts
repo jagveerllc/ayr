@@ -1,5 +1,5 @@
 // What a contents list says, in words for a person.
-import type { Board, Contents, License, Preview } from '@jagveerllc/ayrport-file';
+import type { Board, Contents, Preview } from '@jagveerllc/ayrport-file';
 
 const ACTION: Record<string, string> = {
   play: 'Play',
@@ -75,9 +75,6 @@ const SOUND: Record<string, string> = {
   needed: 'It needs sound',
 };
 export const soundOf = ({ display }: Contents): string => SOUND[display?.sound ?? ''] ?? NOT_STATED;
-
-export const licenseOf = (license: License | undefined): string =>
-  [license?.name, license?.spdx].filter(Boolean).join(', ') || '';
 
 export const sizeOf = (bytes: number): string =>
   bytes < 2 ** 20
