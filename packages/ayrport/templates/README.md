@@ -29,6 +29,10 @@ What you make is yours. The templates have the [Apache License 2.0](../LICENSE),
 `id` of its own: keep it for every version, and raise `version` for each one that others get. [Contents
 list](../../../spec/contents.md) explains the rest, such as a license and more makers.
 
+**`files`, `previews`, `chapters` and `achievements`** in `ayr.json` describe what is in the work, so they change with it. `files` has the
+pictures, sounds and fonts of the template: write your own in their place, or `ayrport pack` stops at a name that isn't there any more. The
+other three lead to a place in the work or name something that can be reached. Take out what your work doesn't have.
+
 **The cover** is a PNG, JPEG or WebP picture, best with 1,200 pixels or more on its longer side.
 
 **The audience and accessibility** say `unknown`, because only you know your work. `ayrport check` reminds you of the second. When you have
@@ -50,16 +54,18 @@ For `hazards`, `noFlashingHazard` and `noMotionSimulationHazard` are promises. M
 `ayrport dev` and `ayrport test --previews` play it. A preview never sees what a person saved.
 
 **What a player does for you.** It has the pause, the sound and the frame, and the person's wish for less motion. Each template follows them
-through [the SDK](../../sdk/README.md), `ayrport.js`, and also runs without a player. A work can't load anything from the internet, and a
-`<form>` can't be sent, so its `submit` never comes. Use a button and listen for its click, as the web app does.
+through [the SDK](../../sdk/README.md), `ayrport.js`, and also runs without a player. A work can't load anything from the internet, or send
+anything there. Use a `<form>` for its `submit` event, and call `preventDefault()` in it, as the web app does.
 
 **Another language.** Change `lang` in `index.html` and `language` in `ayr.json`. The words on buttons are in `index.html`, in `words.js`, or
-in `WORDS` of the story's `reader/page.js`.
+in `WORDS` of the story's `reader/page.js`. The fonts of the poem and the story have the letters of Western Europe. For others, such as those of
+Polish, Turkish or Ukrainian, put a file of the font that has them in place of the one in `fonts/`. Otherwise single letters look different.
 
 ## Poem
 
 The poem is in `<pre class="poem">` in `index.html`, with its line breaks, empty lines and spaces as you write them. Title and maker
-are above it, and what you want to say about it is in the `<footer>`. Write `&lt;` for `<` and `&amp;` for `&`.
+are above it, and what you want to say about it is in the `<footer>`. Write `&lt;` for `<` and `&amp;` for `&`. Close an `<em>`
+at the end of its line and open it again on the next, because each line stands alone.
 
 A line that is too long for a small screen goes on below, further in, so nobody takes it for a new line. "Keep original lines" lets it
 run on instead. `--color` at the top of `index.html` gives the page its colors, on a light and on a dark screen. The font is in `fonts/`, with its license.
@@ -81,7 +87,7 @@ Each picture is a `<figure>` in `index.html`:
 it. The caption can be left out, and so can all but one of the figures. Scans and photographs are best as WebP or JPEG.
 
 An SVG picture can move, with `<animate>` or with CSS. It holds still while the player has paused and for a person who wants less motion.
-Scripts in a picture don't run.
+Scripts in a picture don't run. A GIF or WebP that moves can't hold still.
 
 A preview shows one of the pictures: `index.html?preview=night&picture=3`. Without `preview`, that address starts with the third picture, for a chapter.
 
@@ -94,6 +100,9 @@ Every browser plays MP3. Say in `files` of `ayr.json` who made the recording, wh
 [Contents list](../../../spec/contents.md).
 
 A preview is a part of the track, in seconds: `index.html?preview=chorus&from=36&to=54`.
+
+The track goes on while the phone is locked, because `ayr.json` has `background-sound` in `uses`. The lock screen shows the title, the name
+and the cover of the page.
 
 ## Story
 

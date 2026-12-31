@@ -47,6 +47,23 @@ window.player = {
   resume: () => host.resume(),
 };`;
 
+/** A work that writes its button anew each time the SDK calls it, as many do. */
+const PRESSED = `<!doctype html>
+<button style="font-size: 40px"></button>
+<script type="module">
+import { connect } from './ayrport.js';
+const button = document.querySelector('button');
+window.seen = { clicks: 0, calls: 0 };
+button.addEventListener('click', () => seen.clicks++);
+const sound = new AudioContext();
+(await connect()).follow(async ({ audible }) => {
+  button.innerHTML = '<b>Pause</b>';
+  seen.calls++;
+  if (audible) await sound.resume();
+  seen.sound = sound.state;
+});
+</script>`;
+
 describe(
   `the example in ${BROWSER}`,
   { skip: CHROME || BROWSER !== 'chromium' ? false : 'CHROME is not set' },
@@ -71,6 +88,7 @@ describe(
         ...Object.fromEntries(work),
         '/player.html': '<!doctype html><script type="module" src="player.js"></script>',
         '/player.js': bundle.outputFiles[0].contents,
+        '/pressed.html': PRESSED,
       };
       conversations = await openWork(
         fileURLToPath(new URL('../tests/players/messages.ayr', packages))
@@ -163,6 +181,28 @@ describe(
       assert.deepEqual(wrong, []);
     });
 
+    for (const touch of [false, true])
+      test(`hears the first ${touch ? 'tap' : 'click'} on a button that a follower writes anew`, async (t) => {
+        const fresh = await browser.newContext({ hasTouch: touch });
+        t.after(() => fresh.close());
+        const alone = await fresh.newPage();
+        await alone.goto(`${work()}/pressed.html`);
+        await alone.waitForFunction(() => window.seen?.calls);
+        const { x, y, width, height } = await alone.locator('b').boundingBox();
+        const middle = [x + width / 2, y + height / 2];
+        if (touch) await alone.touchscreen.tap(...middle);
+        else {
+          await alone.mouse.move(...middle);
+          await alone.mouse.down();
+          // As long as a person takes.
+          await alone.waitForTimeout(80);
+          await alone.mouse.up();
+        }
+        await alone.waitForFunction(() => window.seen.calls > 1);
+        const { clicks, calls } = await alone.evaluate(() => window.seen);
+        assert.deepEqual({ clicks, calls }, { clicks: 1, calls: 2 });
+      });
+
     test('plays and sounds without a player, and keeps its saves there', async () => {
       const alone = await context.newPage();
       const wrong = errors(alone);
@@ -183,6 +223,7 @@ describe(
       await alone.locator('button').click();
       await status(alone, '1 moons, saved');
       // A computer without sound never says that it runs. What counts is that it was started by the tap.
+      await alone.waitForFunction(() => window.started.length > 1);
       assert.deepEqual(await alone.evaluate(() => window.started), [false, true]);
       await alone.reload();
       await status(alone, '1 moons');

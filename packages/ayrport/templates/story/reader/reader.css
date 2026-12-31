@@ -565,9 +565,6 @@ input[role='switch']:checked::after {
   .reading {
     top: 45%;
   }
-  .eyebrow {
-    font-size: 10px;
-  }
   article {
     line-height: 1.42;
   }

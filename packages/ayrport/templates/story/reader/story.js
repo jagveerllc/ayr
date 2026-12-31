@@ -18,7 +18,7 @@ export function faultOf(story) {
   return null;
 }
 
-/** The scenes from one to another, each the next of the one before. */
+/** The scenes from one to another, each the next of the one before. None when there is no such way. */
 export function scenesBetween(story, from, to) {
   const scenes = new Map(story.scenes.map((scene) => [scene.id, scene]));
   const found = [];
@@ -28,9 +28,9 @@ export function scenesBetween(story, from, to) {
     scene = scenes.get(scene.next)
   ) {
     found.push(scene);
-    if (scene.id === to) break;
+    if (scene.id === to) return found;
   }
-  return found.length ? found : [scenes.get(story.start)];
+  return to ? [] : found;
 }
 
 const isIdList = (value, most) =>

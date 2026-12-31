@@ -12,7 +12,8 @@ const button = find('#play');
 track.controls = false;
 find('.player').hidden = false;
 
-const player = await connect({ preview });
+// It goes on while the phone is locked, as `uses` in ayr.json says to players.
+const player = await connect({ preview, backgroundSound: true });
 
 // A preview is a part of the track, in seconds, such as ?preview=sample&from=36&to=54.
 let from = 0;
@@ -66,10 +67,22 @@ function stop() {
   player.finished('completed');
 }
 
-button.addEventListener('click', () => {
-  wanted = !wanted;
+function want(now) {
+  wanted = now;
   follow();
-});
+}
+
+button.addEventListener('click', () => want(!wanted));
+// The lock screen, and the keys of a keyboard or of headphones.
+if (navigator.mediaSession) {
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: find('h1').textContent,
+    artist: find('.by')?.textContent,
+    artwork: Array.from(document.querySelectorAll('.cover'), ({ src }) => ({ src })),
+  });
+  navigator.mediaSession.setActionHandler('play', () => want(true));
+  navigator.mediaSession.setActionHandler('pause', () => want(false));
+}
 place.addEventListener('input', () => {
   track.currentTime = from + Number(place.value);
   show();

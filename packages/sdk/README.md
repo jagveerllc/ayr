@@ -113,7 +113,7 @@ The person covers the work, turns the sound off or leaves. A work that uses thes
 
 - `player.follow(({ paused, sound, audible }) => …)` is called at once and with every change. While `paused`, the time and the motion
   stand still. Sound is allowed while `audible`. Browsers let a page sound only from the first click, tap or key on, so it is
-  called with that too. Start and stop everything that sounds there, and it is right in every player.
+  called again after that. Start and stop everything that sounds there, and it is right in every player.
 - `player.animate((seconds) => …)` draws. It gives the time since the last picture, at most a tenth of a second, and stops during a
   pause. Move things by `seconds` and not by pictures, because one screen shows 30 of them a second and another 120.
 - `player.on('closing', () => …)` is called when the person closes the work in the player. The player waits up to two seconds for the

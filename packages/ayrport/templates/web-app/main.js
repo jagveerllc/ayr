@@ -11,6 +11,9 @@ const [player, start] = await Promise.all([
   fetch('start.json').then((answer) => answer.json()),
 ]);
 const groups = start.groups.filter(({ id }) => !preview || id === address.get('group'));
+if (!groups.length) throw new Error(`start.json has no group "${address.get('group')}"`);
+/** The part of the page for each group. */
+const parts = new Map();
 
 const find = (selector, inside = document) => inside.querySelector(selector);
 const copy = (id) => find(id).content.firstElementChild.cloneNode(true);
@@ -67,7 +70,7 @@ function show() {
     const items = itemsOf(list, id);
     all += items.length;
     packed += items.filter(([, item]) => item.packed).length;
-    const rows = find(`#${id} ul`);
+    const rows = find('ul', parts.get(id));
     const old = new Map([...rows.children].map((row) => [row.dataset.id, row]));
     // A row that is there stays there, so the focus does too.
     for (const [i, [key, item]] of items.entries()) {
@@ -103,12 +106,14 @@ function rowOf(id, { name }) {
 
 for (const { id, title } of groups) {
   const part = copy('#group');
-  part.id = id;
+  parts.set(id, part);
   find('h2', part).textContent = title;
   const field = find('.add input', part);
   field.setAttribute('aria-label', WORDS.add(title));
   field.placeholder = WORDS.add(title);
-  const add = () => {
+  find('.add', part).addEventListener('submit', (event) => {
+    // A work can't send anything, and without this line the browser would try to.
+    event.preventDefault();
     const name = field.value.trim();
     field.value = '';
     field.focus();
@@ -123,12 +128,7 @@ for (const { id, title } of groups) {
     };
     show();
     save();
-  };
-  // Players don't let a work send a <form>, so its `submit` never comes. Enter is a key like any other.
-  field.addEventListener('keydown', ({ key, isComposing }) => {
-    if (key === 'Enter' && !isComposing) add();
   });
-  find('.add button', part).addEventListener('click', add);
   find('main').append(part);
 }
 
@@ -136,7 +136,7 @@ find('#undo').addEventListener('click', () => {
   const id = removed;
   removed = null;
   change(id, { removed: false });
-  find(`[data-id="${id}"] input`).focus();
+  find(`[data-id="${CSS.escape(id)}"] input`).focus();
 });
 find('#unpack').addEventListener('click', () => {
   removed = null;

@@ -50,5 +50,12 @@
       "seconds": 25,
       "entry": "index.html?preview=windy&night=3"
     }
+  ],
+  "files": [
+    {
+      "path": "ayrport.js",
+      "creators": [{ "name": "Jagveer Technologies LLC" }],
+      "license": { "spdx": "Apache-2.0", "file": "licenses/ayrport.txt" }
+    }
   ]
 }

@@ -18,6 +18,7 @@
     "controls": ["unknown"]
   },
   "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "needed" },
+  "uses": ["background-sound"],
   "previews": [
     {
       "id": "sample",
@@ -32,6 +33,11 @@
       "path": "low-water.mp3",
       "description": "A slow waltz for plucked strings and a soft organ. Nobody sings.",
       "transcript": "index.html"
+    },
+    {
+      "path": "ayrport.js",
+      "creators": [{ "name": "Jagveer Technologies LLC" }],
+      "license": { "spdx": "Apache-2.0", "file": "licenses/ayrport.txt" }
     }
   ]
 }

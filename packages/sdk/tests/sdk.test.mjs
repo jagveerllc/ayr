@@ -1,6 +1,7 @@
 // What the SDK does for a maker beyond the conversations of the test collection.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { createAnswers, keepSaves, shelfOn } from '../dist/messages.js';
 import { open, rest, storage } from './page.mjs';
 
@@ -390,6 +391,9 @@ test('starts the sound again with the first tap, and takes no silence for a mist
   });
   page.tap();
   page.tap();
+  // Not while the press goes on.
+  assert.equal(calls, 1);
+  await setTimeout(2);
   await rest();
   assert.equal(calls, 2);
   assert.deepEqual(page.reported, []);

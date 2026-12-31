@@ -33,7 +33,7 @@ const MOST_ERRORS = 10;
 /** What a work without a player says, for one that comes late. */
 const MOST_SAID = 100;
 /** With these a browser can take a page as used, and allows it to sound. */
-const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'];
+const GESTURES = ['pointerup', 'keydown', 'click'];
 /** Errors that say that nothing was done (MSG-29). After any other, a work can't know. */
 const REFUSED: readonly string[] = [
   'unsupported',
@@ -450,13 +450,18 @@ class Player {
       });
   }
 
-  /** Calls the followers again once the browser allows sound. */
+  /**
+   * Calls the followers again once the browser allows sound. Not before the press has ended and is told to everyone: a follower that
+   * writes into the button under the finger would take the click away from it.
+   */
   #watchGestures() {
     const hear = () => {
       // Older browsers don't say it.
       if (navigator.userActivation?.hasBeenActive === false) return;
       for (const gesture of GESTURES) removeEventListener(gesture, hear, { capture: true });
-      for (const follower of [...this.#followers]) this.#tell(follower);
+      setTimeout(() => {
+        for (const follower of [...this.#followers]) this.#tell(follower);
+      });
     };
     for (const gesture of GESTURES) addEventListener(gesture, hear, { capture: true });
   }

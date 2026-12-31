@@ -13,11 +13,16 @@ const [player, text] = await Promise.all([
   fetch('story.json').then((answer) => answer.text()),
 ]);
 
+// A preview is a few scenes, such as ?preview=light&from=window&to=door.
+const [from, to] = [address.get('from'), address.get('to')];
 let story;
+let scenes;
 let fault;
 try {
   story = JSON.parse(text);
   fault = faultOf(story);
+  if (!fault) scenes = preview ? scenesBetween(story, from, to) : story.scenes;
+  if (scenes?.length === 0) fault = `The preview finds no way from "${from}" to "${to}".`;
 } catch (error) {
   fault = error.message;
 }
@@ -38,12 +43,12 @@ root.innerHTML = PAGE;
 root.dir = story.direction ?? (/^(ar|fa|he|ur)(-|$)/.test(story.language) ? 'rtl' : 'ltr');
 
 const get = (id) => root.querySelector(`#${id}`);
+/** Writes into a button what isn't there yet. A press on what is replaced meanwhile wouldn't count. */
+const fill = (button, html) => {
+  if (button.dataset.filled !== html) button.innerHTML = button.dataset.filled = html;
+};
 const page = root.querySelector('article');
 const allScenes = new Map(story.scenes.map((scene) => [scene.id, scene]));
-// A preview is a few scenes, such as ?preview=light&from=window&to=door.
-const scenes = preview
-  ? scenesBetween(story, address.get('from'), address.get('to'))
-  : story.scenes;
 const first = preview ? scenes[0].id : story.start;
 const branching = !preview && scenes.some((scene) => scene.choices);
 const hasVoice = scenes.some((scene) => scene.audio);
@@ -437,9 +442,7 @@ function updateNext() {
   else if (preview && index === scenes.length - 1) words = WORDS.finish;
   else if (!preview && current?.choices) words = WORDS.choose;
   page.dataset.more = more;
-  if (get('next').dataset.label === words) return;
-  get('next').dataset.label = words;
-  get('next').innerHTML = `${words} ${icon(words === WORDS.replay ? 'replay' : 'right')}`;
+  fill(get('next'), `${words} ${icon(words === WORDS.replay ? 'replay' : 'right')}`);
 }
 
 /** Goes on: `manual` when the person did it, and not the clock. */
@@ -524,7 +527,7 @@ function renderVoice() {
   button.hidden = !audio || !current.audio || (Boolean(preview) && !blocked);
   button.ariaPressed = on;
   button.ariaLabel = button.title = words;
-  button.innerHTML = `${icon(on ? 'wave' : 'listen')} ${words}`;
+  fill(button, `${icon(on ? 'wave' : 'listen')} ${words}`);
 }
 
 function playVoice() {
@@ -645,7 +648,7 @@ function update() {
   const running = !paused && !player.paused && !dialog && !(preview && complete);
   root.dataset.paused = !running;
   const button = get('pause');
-  button.innerHTML = paused ? `${icon('play')} <span>${WORDS.resume}</span>` : icon('pause');
+  fill(button, paused ? `${icon('play')} <span>${WORDS.resume}</span>` : icon('pause'));
   button.ariaLabel = button.title = paused ? WORDS.resume : WORDS.pause;
   if (active !== running) {
     active = running;

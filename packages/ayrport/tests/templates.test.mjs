@@ -125,6 +125,11 @@ test('the story follows its schema, and the reader finds what is wrong with one'
     scenesBetween(story, 'window', 'door').map(({ id }) => id),
     ['window', 'door']
   );
+  for (const wrong of [
+    ['cellar', 'door'],
+    ['door', 'window'],
+  ])
+    assert.deepEqual(scenesBetween(story, ...wrong), []);
 });
 
 test('the story goes on where the person was, also in another version', async () => {

@@ -25,7 +25,12 @@ async function prepare(figure) {
   const image = figure.querySelector('img');
   const frame = document.createElement('div');
   frame.className = 'frame';
-  frame.style.setProperty('--shape', image.getAttribute('width') / image.getAttribute('height'));
+  let shape = image.getAttribute('width') / image.getAttribute('height');
+  if (!(shape > 0 && shape < Infinity)) {
+    await image.decode().catch(() => {});
+    shape = image.naturalWidth / image.naturalHeight || 1;
+  }
+  frame.style.setProperty('--shape', shape);
   image.replaceWith(frame);
   frame.append(image);
   const picture = { figure, frame, image, seconds: 0 };
@@ -86,7 +91,9 @@ function follow() {
     else live.moving.unpauseAnimations();
   }
   find('#motion').hidden = !picture.drawing;
-  find('#motion').textContent = moves ? 'Pause animation' : 'Play animation';
+  const words = moves ? 'Pause animation' : 'Play animation';
+  // Not without need: a press on words that are replaced meanwhile doesn't count in Safari.
+  if (find('#motion').textContent !== words) find('#motion').textContent = words;
 }
 
 // The place in the strip.

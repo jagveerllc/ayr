@@ -43,6 +43,11 @@
     {
       "path": "pictures/3-night.svg",
       "description": "The same houses at night with lit windows. The beam of a striped lighthouse passes over the roofs, and the boat lies still."
+    },
+    {
+      "path": "ayrport.js",
+      "creators": [{ "name": "Jagveer Technologies LLC" }],
+      "license": { "spdx": "Apache-2.0", "file": "licenses/ayrport.txt" }
     }
   ]
 }

@@ -32,7 +32,12 @@
     {
       "path": "fonts/source-serif-4.woff2",
       "creators": [{ "name": "Frank Grießhammer, Adobe" }],
-      "license": { "spdx": "OFL-1.1" }
+      "license": { "spdx": "OFL-1.1", "file": "fonts/source-serif-4-license.txt" }
+    },
+    {
+      "path": "ayrport.js",
+      "creators": [{ "name": "Jagveer Technologies LLC" }],
+      "license": { "spdx": "Apache-2.0", "file": "licenses/ayrport.txt" }
     }
   ]
 }
