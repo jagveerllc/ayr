@@ -3,7 +3,7 @@
 import { member, objects } from './contents.js';
 import { kindOf, typeOf } from './media.js';
 import { type Hidden, quote } from './problem.js';
-import { type Block, type Tag, blocksOf } from './tags.js';
+import { type Block, type Tag, blocksOf, markIn } from './tags.js';
 import { SOURCE_TYPES } from './words.js';
 
 interface Detail {
@@ -14,10 +14,11 @@ interface Detail {
 
 const PLACE =
   /^(GPS(Latitude|Longitude)|City|State|Country(Name)?|Sub-?location|((Recording|Composition|Geo)_?)?Location(Created|Shown)?|com\.apple\.quicktime\.location\..*|\xa9xyz|loci)$/i;
-const SERIAL = /^(Body|Lens|Camera)?Serial(Number)?$/i;
+/** The last one is how a recorder names a recording, with its own number in it. */
+const SERIAL = /^((Body|Lens|Camera)?Serial(Number)?|OriginatorReference)$/i;
 /** Who made something. Behind them are the short names of ID3, of a WAV and of an MP4. */
 const NAME =
-  /^(XP)?(By-?line|(Album_?)?Artist|Author|Creator|Contributor|Copyright|Rights|Credit|Contact|(Camera)?Owner(Name)?|Caption-?Writer|PersonDisplayName|PersonInImage|Performer|Composer|Lyricist|Conductor|Director|Engineer|com\.apple\.quicktime\.(author|artist|copyright)|T(PE[1-4]|P[1-4]|COM|CM|EXT|XT|OPE|OA|OWN|COP|CR)|IART|IENG|ICOP|ICMS|\xa9(ART|aut|wrt|cpy|dir|prf)|aART|auth|perf|cprt)$/i;
+  /^(XP)?(By-?line|(Album_?)?Artist|Author|Originator|Creator|Contributor|Copyright|Rights|Credit|Contact|(Camera)?Owner(Name)?|Caption-?Writer|PersonDisplayName|PersonInImage|Performer|Composer|Lyricist|Conductor|Director|Engineer|com\.apple\.quicktime\.(author|artist|copyright)|T(PE[1-4]|P[1-4]|COM|CM|EXT|XT|OPE|OA|OWN|COP|CR)|IART|IENG|ICOP|ICMS|\xa9(ART|aut|wrt|cpy|dir|prf)|aART|auth|perf|cprt)$/i;
 
 /** The home folder of a person on a computer. Those that nobody is behind have the same name everywhere. */
 const HOME =
@@ -54,9 +55,8 @@ export function madeAs(bytes: Uint8Array): string | null {
   // Such data stands in the first or the last part of a file.
   const some = 2 ** 18;
   for (const part of [bytes.subarray(0, some), bytes.subarray(Math.max(0, bytes.length - some))]) {
-    const [, word] =
-      /digitalsourcetype\/([A-Za-z]{1,64})/i.exec(new TextDecoder('latin1').decode(part)) ?? [];
-    if (word && SOURCE_TYPES.includes(word)) return word;
+    const word = markIn(new TextDecoder('latin1').decode(part));
+    if (SOURCE_TYPES.includes(word)) return word;
   }
   return null;
 }
@@ -73,13 +73,13 @@ export function withoutDetails(name: string, bytes: Uint8Array): Uint8Array | nu
   // `slice` of a Buffer of Node would be the same memory.
   const out = new Uint8Array(bytes);
   const seals = new Set<(out: Uint8Array) => void>();
-  let [mark, end] = [made ?? '', bytes.length];
+  let end = bytes.length;
   try {
     for (const block of all) {
       const isTold = isTelling(block);
       if (!isTold && !block.whole) continue;
       try {
-        if (block.clear(out, mark)) mark = '';
+        block.clear(out);
       } catch (cause) {
         // Light with no room for a shorter packet can stay when nothing else is in there.
         if (isTold) throw cause;
@@ -92,7 +92,7 @@ export function withoutDetails(name: string, bytes: Uint8Array): Uint8Array | nu
     return null;
   }
   const rest = end < out.length ? out.slice(0, end) : out;
-  return blocks(name, rest).some(isTelling) || madeAs(rest) !== made ? null : rest;
+  return blocks(name, rest).some(isTelling) || (made && madeAs(rest) !== made) ? null : rest;
 }
 
 /** What is hidden in a file, and the sentence about it, or `null`. The work tells the names in `known` itself. */

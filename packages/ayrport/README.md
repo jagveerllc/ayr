@@ -135,7 +135,8 @@ Moon 1.0.0 says more than it shows:
 
 With `--without-details` the pictures and sounds in the `.ayr` file look and sound the same as yours. A name that `ayr.json` gives as a
 creator is no secret, so the command doesn't warn about it. If the name is somebody else's, and their license asks you to say it, put it
-into `creators` before you take it out of the picture.
+into `creators` before you take it out of the picture. It doesn't look into every kind of file:
+[which ones it reads](../file/README.md#what-a-picture-says-without-showing-it).
 
 **What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, `__MACOSX`, links and older `.ayr` files
 don't go in. The command names them. A file that `files` names goes in all the same.

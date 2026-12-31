@@ -113,6 +113,8 @@ const clean = withoutDetails('photo.jpg', bytes);
 
 `clean` is a copy without it, `bytes` itself when there was nothing, and `null` when it can't be taken out safely. Nothing is encoded
 anew, so the picture or the sound in it stays the same, byte for byte. How a picture lies, its colors, and that an AI model made it stay
-too. It works in a worker, and reads JPEG, PNG, WebP, AVIF, GIF, SVG, MP3, WAV, Ogg, MP4 and WebM.
+too. It works in a worker, and reads JPEG, PNG, WebP, AVIF, GIF, SVG, MP3, FLAC, WAV, Ogg, MP4 and WebM, and the cover pictures inside
+sounds. It doesn't look into PDF, fonts, 3D models, or what is packed into another file, such as the `index.pck` of a Godot game: silence
+about those doesn't mean that nothing is hidden in them.
 
 It finds what programs write into the fields for it. It doesn't find a name in a comment, or what people see and hear.
