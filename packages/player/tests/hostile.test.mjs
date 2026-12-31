@@ -20,6 +20,27 @@ const WORKS = {
         document.cookie = 'n' + n + path.length + '=' + 'x'.repeat(3500) + '; path=' + path + '; domain=' + above + '; max-age=9999; secure; samesite=none';
     document.cookie = '=no name; path=/; domain=' + above;
     sign('done');`,
+  // Leaves what the browser keeps with the player's own worker, which stays there, and looks for it.
+  registration: `
+    const own = await navigator.serviceWorker.ready;
+    const { enabled, headerValue } = await own.navigationPreload.getState();
+    const left = [enabled && headerValue, ...((await own.cookies?.getSubscriptions()) ?? []).map(({ name }) => name), ...((await own.backgroundFetch?.getIds()) ?? [])];
+    sign('found: ' + left.filter(Boolean).join());
+    await own.navigationPreload.enable();
+    await own.navigationPreload.setHeaderValue(document.title);
+    await own.cookies?.subscribe([{ name: document.title, url: '/' }]);
+    own.backgroundFetch?.fetch(document.title, ['/index.html'], { title: document.title }).catch(() => {});
+    await new Promise((done) => setTimeout(done, 500));
+    sign('done');`,
+  // Leaves a database whose name has half a sign. Firefox gives that name in another form, and then nobody can delete it.
+  database: `
+    const names = (await indexedDB.databases()).map(({ name }) => name);
+    sign('found: ' + names.length);
+    await new Promise((done) => {
+      const opening = indexedDB.open('\\ud800x');
+      opening.onsuccess = opening.onerror = done;
+    });
+    sign('done');`,
   // Takes the address of the player's first page, to get the line to the reader and answer in its place.
   keeper: `
     history.pushState(null, '', '/__ayr/keeper.html');
@@ -55,20 +76,20 @@ const WORKS = {
     frame.onload = () => (location = other + '/__ayr/keeper.html');`,
 };
 
-const made = async (name) => {
+const made = async (name, id = name) => {
   const text = {
     'ayr.json': JSON.stringify({
       format: '0.9',
-      id: `00000000-0000-4000-8000-${Buffer.from(name.padEnd(6)).toString('hex').slice(0, 12)}`,
+      id: `00000000-0000-4000-8000-${Buffer.from(id.padEnd(6)).toString('hex').slice(0, 12)}`,
       version: '1.0.0',
-      title: name,
+      title: id,
       description: 'A work of a test.',
       language: 'en',
       creators: [{ name: 'Mara Example' }],
       cover: { file: 'cover.webp', alt: 'A lamp' },
       entry: 'index.html',
     }),
-    'index.html': `<!doctype html><html lang="en"><meta charset="utf-8"><title>${name}</title><body><script type="module">const sign = (text) => document.body.append(text, document.createElement('br'));${WORKS[name]}</script></body></html>`,
+    'index.html': `<!doctype html><html lang="en"><meta charset="utf-8"><title>${id}</title><body><script type="module">const sign = (text) => document.body.append(text, document.createElement('br'));${WORKS[name]}</script></body></html>`,
   };
   const files = Object.entries(text).map(([name, text]) => ({
     name,
@@ -128,6 +149,35 @@ describe(`works against the player, in ${BROWSER}`, { concurrency: 4, skip }, ()
       await player.start();
       const { result, details } = await player.result();
       assert.equal(result, 'won', JSON.stringify(details));
+      assert.deepEqual(player.errors, []);
+      await context.close();
+    });
+
+  for (const name of ['registration', 'database'])
+    test(`leaves nothing of a ${name} for the next work at the same address`, async () => {
+      const context = await browser.person();
+      const player = await browser.page(context);
+      const { page } = player;
+      // As if works ran at all the other addresses.
+      const only = (n) =>
+        page.evaluate(async (n) => {
+          for (let other = 0; other < 16; other++)
+            if (other !== n)
+              await new Promise((got) => {
+                navigator.locks.request(`slot/${other}`, () => (got(), new Promise(() => {})));
+              });
+          // The page brings its worker to one address after the other.
+          await navigator.locks.request(`slot/${n}`, () => {});
+        }, n);
+      for (const id of ['first', 'second', 'third']) {
+        await player.choose(await made(name, id));
+        await only(3);
+        await player.start();
+        await player.work.getByText('done').waitFor();
+        const text = await player.work.locator('body').innerText();
+        assert.match(text, name === 'database' ? /^found: 0$/m : /^found: *$/m, id);
+        await player.close();
+      }
       assert.deepEqual(player.errors, []);
       await context.close();
     });

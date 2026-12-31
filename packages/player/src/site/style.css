@@ -104,6 +104,9 @@ ul {
   overflow-clip-margin: 0.2em;
   vertical-align: bottom;
 }
+.written {
+  white-space: pre-line;
+}
 
 button,
 .button {
@@ -265,6 +268,9 @@ summary {
 .work h1 {
   font-size: clamp(2rem, 7vw, 3.25rem);
 }
+.intro .row {
+  margin-bottom: 1rem;
+}
 .makers {
   color: var(--quiet);
   font-size: 1.1rem;
@@ -306,6 +312,10 @@ dt {
 }
 dd {
   margin: 0;
+}
+dd ul {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
 }
 .question {
   max-width: 44rem;
@@ -416,7 +426,7 @@ dialog::backdrop {
   inset: 0;
   overflow: auto;
   padding: clamp(1rem, 6vw, 4rem);
-  background: rgb(0 0 0 / 95%);
+  background: var(--ground);
 }
 .over > * {
   max-width: 44rem;
@@ -469,6 +479,13 @@ progress {
   border: 1px solid var(--line);
   border-radius: 99rem;
   background: var(--ground);
+}
+
+/* Nobody drops a file with a finger. */
+@media (hover: none) and (pointer: coarse) {
+  .drop {
+    display: none;
+  }
 }
 
 @media (forced-colors: active) {

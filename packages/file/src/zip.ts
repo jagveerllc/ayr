@@ -76,7 +76,7 @@ export async function readDirectory(
       ? lost('ZIP-1', "This isn't an .ayr file: it isn't a ZIP.")
       : lost(
           'ZIP-6',
-          "The file doesn't end with the end record of a ZIP. It is cut off, or has a comment or something else at its end."
+          'The file is incomplete, as after a download that broke off, or something was added at its end.'
         );
   const problems: Problem[] = [];
   const no = (rule: string, message: string, entry?: string) =>

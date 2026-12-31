@@ -16,7 +16,7 @@ const { outputFiles } = await build({
   format: 'esm',
   define: { PAGE_LOADER: '""' },
 });
-const { fromFile, lengthOf, looksLikeProgress, moved, scoreOf, sizeOf, titleIn, toFile } =
+const { dayOf, fromFile, lengthOf, looksLikeProgress, moved, scoreOf, sizeOf, titleIn, toFile } =
   await import(
     `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`
   );
@@ -53,6 +53,27 @@ test('takes progress out as a file and in again', () => {
   });
   for (const name of ['settings', 'score/best', 'achievement/first'])
     assert.deepEqual(found.values.get(name), values.get(name));
+});
+
+test('knows how old the progress in a file is', () => {
+  const age = (more, shelf = values) =>
+    fromFile(toFile('a'.repeat(64), { ...work, ...more }, shelf)).savedAt;
+  assert.equal(age({ savedAt: '2026-12-30T08:00:00.000Z' }), '2026-12-30T08:00:00.000Z');
+  assert.equal(age({}), at);
+  assert.equal(age({}, new Map([['score/best', 1]])), null);
+  // One in the future would be the newest for good.
+  assert.ok(age({ savedAt: '2999-01-01T00:00:00.000Z' }) <= new Date().toISOString());
+});
+
+test('says the day of a work as it is in the file, wherever the person is', () => {
+  const { TZ } = process.env;
+  for (const zone of ['America/New_York', 'Pacific/Auckland']) {
+    process.env.TZ = zone;
+    assert.equal(dayOf('2026-12-31'), 'December 31, 2026', zone);
+  }
+  assert.equal(dayOf('2026-12-31T12:30:00Z'), 'January 1, 2027');
+  if (TZ === undefined) delete process.env.TZ;
+  else process.env.TZ = TZ;
 });
 
 test('takes nothing in that a work couldn’t have stored', () => {

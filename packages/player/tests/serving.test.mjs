@@ -83,6 +83,7 @@ test('has nothing of a work on the server', () => {
     ['/__ayr/keeper.html', 200],
     ['/__ayr/sw.js', 200],
     ['/__ayr/clear-1a2b', 204],
+    ['/__ayr/wipe-1a2b', 404],
     ['/__ayr/', 404],
     ['/', 404],
     ['/index.html', 404],
@@ -92,4 +93,19 @@ test('has nothing of a work on the server', () => {
     assert.ok(answer.headers['Content-Security-Policy'].startsWith("default-src 'none'"), path);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
   }
+});
+
+test('has every host take away what works leave, and never what the player keeps', () => {
+  const clears = ({ 'Clear-Site-Data': what }) => what;
+  assert.equal(clears(slotHeaders(player, '/__ayr/clear-1a2b').headers), '"cookies"');
+  const wipe = (method) => slotHeaders(player, '/__ayr/wipe-1a2b', method);
+  assert.equal(clears(wipe('DELETE').headers), '"cookies", "storage"');
+  // Another website can lead a browser here, but only with these.
+  for (const method of ['GET', 'HEAD', 'POST', undefined])
+    assert.deepEqual([wipe(method).status, clears(wipe(method).headers)], [404, undefined]);
+  const page = pageHeaders(player, '/__ayr/clear-1a2b');
+  assert.equal(clears(page), '"cookies"');
+  assert.equal(page['Cache-Control'], 'no-store');
+  for (const path of ['/', '/index.html', '/__ayr/wipe-1a2b'])
+    assert.equal(clears(pageHeaders(player, path)), undefined, path);
 });

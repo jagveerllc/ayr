@@ -181,6 +181,6 @@ const jobs = {
 
 export type ReaderJobs = typeof jobs;
 /** What an error of `open` has besides its message. */
-export type OpenError = Error & Partial<Pick<Refused, 'answer' | 'problems'>>;
+export type OpenError = Error & Partial<Pick<Refused, 'answer' | 'problems' | 'format'>>;
 
 const tell = answerCalls(jobs);

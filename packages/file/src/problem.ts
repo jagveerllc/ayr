@@ -39,7 +39,9 @@ export class Refused extends Error {
   override name = 'Refused';
   constructor(
     readonly answer: Exclude<Answer, 'open'>,
-    readonly problems: Problem[]
+    readonly problems: Problem[],
+    /** The version of the format that the file follows, when that can be read. */
+    readonly format: string | null = null
   ) {
     const [first] = problems;
     super(

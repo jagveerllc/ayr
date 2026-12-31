@@ -1,6 +1,7 @@
 // The first page at a work's address, in a frame that nobody sees. It brings the worker there, removes what the last work
 // left, and stays: when the browser stops the worker and starts it again, this page connects it with the player anew. A work
 // can reach nothing with it that it can't have anyway.
+import { askServer } from './clear.js';
 import {
   CLEAR,
   type FromKeeper,
@@ -8,6 +9,7 @@ import {
   KEEPER,
   PROTOCOL,
   type ToKeeper,
+  WIPE,
   WORKER,
   playerOrigin,
 } from './protocol.js';
@@ -39,7 +41,7 @@ async function worker(): Promise<ServiceWorker> {
     await Promise.race([settled, wait(10_000)]);
   }
   // Firefox has no controller for a page that came from the network, so the registration says who it is.
-  return (await container.ready).active!;
+  return registration.active ?? (await container.ready).active!;
 }
 
 const ask = <T>(active: ServiceWorker, question: string): Promise<T> =>
@@ -59,6 +61,34 @@ const root = () => navigator.storage.getDirectory();
 const buckets = (
   navigator as { storageBuckets?: { keys(): Promise<string[]>; delete(name: string): unknown } }
 ).storageBuckets;
+
+/** What newer browsers have besides. */
+type Registration = ServiceWorkerRegistration & {
+  cookies?: { getSubscriptions(): Promise<object[]>; unsubscribe(all: object[]): Promise<void> };
+  backgroundFetch?: {
+    getIds(): Promise<string[]>;
+    get(id: string): Promise<{ abort(): Promise<boolean> } | undefined>;
+  };
+};
+
+/** Places that belong to the registration of the player's own worker, which stays for a start without a network. */
+const ofRegistration = (
+  places: Record<
+    string,
+    {
+      names(own: Registration): Promise<string[]> | string[];
+      remove(own: Registration, name: string): unknown;
+    }
+  >
+): Record<string, Place> => {
+  const own = async () => (await navigator.serviceWorker.getRegistration('/')) as Registration;
+  return Object.fromEntries(
+    Object.entries(places).map(([kind, { names, remove }]) => [
+      kind,
+      { names: async () => names(await own()), remove: async (name) => remove(await own(), name) },
+    ])
+  );
+};
 
 const PLACES: Record<string, Place> = {
   localStorage: {
@@ -92,6 +122,33 @@ const PLACES: Record<string, Place> = {
     remove: async (name) => (await root()).removeEntry(name, { recursive: true }),
   },
   bucket: { names: () => buckets?.keys() ?? [], remove: (name) => buckets!.delete(name) },
+  ...ofRegistration({
+    'header of the worker': {
+      names: async ({ navigationPreload: preload }) => {
+        const { enabled, headerValue } = await preload.getState();
+        return enabled || headerValue !== 'true' ? [headerValue!] : [];
+      },
+      remove: async ({ navigationPreload: preload }) => {
+        await preload.setHeaderValue('true');
+        await preload.disable();
+      },
+    },
+    'subscription to cookies': {
+      names: async ({ cookies }) =>
+        ((await cookies?.getSubscriptions()) ?? []).map((one) => JSON.stringify(one)),
+      remove: ({ cookies }, one) => cookies!.unsubscribe([JSON.parse(one)]),
+    },
+    'background fetch': {
+      names: async ({ backgroundFetch: fetches }) => (await fetches?.getIds()) ?? [],
+      remove: async ({ backgroundFetch: fetches }, id) => (await fetches!.get(id))?.abort(),
+    },
+    'address of the worker': {
+      names: ({ active }) =>
+        active!.scriptURL === `${location.origin}${WORKER}` ? [] : [active!.scriptURL],
+      // Only the next one can take its place.
+      remove: () => {},
+    },
+  }),
   worker: {
     names: async () =>
       (await navigator.serviceWorker.getRegistrations())
@@ -141,45 +198,57 @@ async function empty({ names, remove }: Place): Promise<string[]> {
   return there();
 }
 
-async function noCookies(): Promise<string[]> {
-  // The server's answer takes all, also those of other paths. Without a network, the ones that are seen have to do.
-  const ask = () =>
-    Promise.race([
-      fetch(CLEAR + crypto.randomUUID(), { cache: 'no-store' }).catch(() => null),
-      wait(navigator.onLine ? 3000 : 0),
-    ]);
-  await ask();
-  if (cookies().length) {
-    // It refuses a request with too many of them.
-    takeCookies();
-    await ask();
-  }
-  return cookies();
+/** Takes away what the server's answer can, and says whether there was one. Without it, the cookies that are seen have to do. */
+async function byServer(address: typeof CLEAR | typeof WIPE): Promise<boolean> {
+  const answered = await askServer(address);
+  if (!cookies().length) return answered;
+  // It refuses a request with too many of them.
+  takeCookies();
+  return askServer(address);
 }
 
-const JOBS: Record<Job, (active: ServiceWorker) => Promise<string[]>> = {
-  alone: (active) => ask(active, 'others'),
-  cookies: noCookies,
-  async clear() {
-    const left = (await noCookies()).map((name) => `cookie ${name}`);
-    for (const [kind, place] of Object.entries(PLACES))
-      for (const name of await empty(place)) left.push(`${kind} ${name}`);
-    return left;
+/** Everything goes in two ways: the server's, which also takes what this page can't name, and one that needs no network. */
+async function clear(): Promise<string[]> {
+  const answered = await byServer(WIPE);
+  const left = cookies().map((name) => `cookie ${name}`);
+  if (answered) {
+    // The worker comes anew, and with it everything that a browser keeps for one. Safari leaves the old one there, and Chrome
+    // gives it back to a page that takes it away and asks for it again.
+    await (await navigator.serviceWorker.getRegistration('/'))?.unregister();
+    active = await worker();
+  }
+  for (const [kind, place] of Object.entries(PLACES))
+    for (const name of await empty(place)) left.push(`${kind} ${name}`);
+  return left;
+}
+
+/** The worker that this page has brought. */
+let active: ServiceWorker;
+
+const JOBS: Record<Job, () => Promise<string[]>> = {
+  alone: () => ask(active, 'others'),
+  cookies: async () => {
+    await byServer(CLEAR);
+    return cookies();
   },
+  clear,
 };
 
 async function begin() {
+  say({ is: 'here' });
   if (!navigator.serviceWorker) throw new Error('no-worker');
   navigator.serviceWorker.addEventListener('message', ({ data, ports }) => {
     if (data === 'line' && ports[0]) say({ is: 'line' }, [ports[0]]);
   });
   navigator.serviceWorker.startMessages();
-  const active = await worker();
+  active = await worker();
   addEventListener('message', async ({ source, origin, data }) => {
     if (source !== parent || origin !== player) return;
     const { ayr, id, do: job } = (data ?? {}) as ToKeeper;
     if (ayr !== 'keeper' || !Object.hasOwn(JOBS, job)) return;
-    say({ is: 'done', id, left: await JOBS[job](active) });
+    // A place that fails isn't empty.
+    const left = await JOBS[job]().catch((error) => [String(error)]);
+    say({ is: 'done', id, left });
   });
   const protocol = await ask<number>(active, 'protocol');
   // This page comes from the worker, and the worker can have been replaced just now.

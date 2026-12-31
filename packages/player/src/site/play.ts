@@ -1,13 +1,13 @@
 // The page while a work plays: a bar that the work can't cover, and the work below it.
 import type { Achievement } from '@jagveerllc/ayrport-file';
 import { deviceServices, memoryShelf } from '../messages/index.js';
-import { type App, leaveMessage, ownerOf, pictureOf } from './app.js';
-import { type Way, lessMotion } from './details.js';
+import { type App, leaveMessage, ownerOf, pictureOf, withoutFile } from './app.js';
+import { type Way, lessMotion, startNext } from './details.js';
 import type { Opened } from './reader.js';
 import { type Running, run } from './run.js';
-import { NoWorkers } from './slots.js';
-import { button, h, icon, theirs } from './view.js';
-import { scoreOf } from './words.js';
+import { NoWorkers, NotEmpty } from './slots.js';
+import { button, h, icon, lines, theirs } from './view.js';
+import { WAY_OUT, actionOf, scoreOf } from './words.js';
 
 const SILENT = 'silent';
 
@@ -18,9 +18,9 @@ function why(error: unknown): string {
     return 'This window can’t play works. Private windows of some browsers can’t. Open the player in an ordinary one.';
   if (message === 'all-taken')
     return 'As many works as the player can have are open in other windows. Close one of them.';
-  if (message === 'not-alone' || message.startsWith('left:'))
-    return 'The player found no empty place for this work. Close its other windows, and try again.';
-  return 'The address where works run doesn’t answer. Look at your connection, and try again.';
+  if (error instanceof NotEmpty)
+    return 'Other works have left something at every address where this one could run. Close the player’s other windows, and try again. If that doesn’t help, delete the data of this site in the settings of your browser. Works and progress that are kept here are gone then, so save your progress as files before.';
+  return 'The addresses where works run don’t answer. Look at your connection, and try again. A filter in your network can keep them away too.';
 }
 
 export async function play(app: App, work: Opened & { name: string }, way: Way): Promise<void> {
@@ -37,6 +37,8 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   };
   let running: Running | null = null;
   let leaving = false;
+  /** How often the person went back in the browser since the work had the last word. */
+  let back = 0;
   let silent = localStorage.getItem(SILENT) === 'true';
 
   // The bar
@@ -45,7 +47,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     h('span', null, text),
   ];
   const close = button(label('close', 'Close'), () => leave(), 'quiet');
-  const pause = button(label('pause', 'Pause'), () => cover(true), 'quiet');
+  const pause = button(label('pause', 'Pause'), () => cover(), 'quiet');
   const sound = button('', () => changeSound(), 'quiet');
   const full = button(
     label('full', 'Full screen'),
@@ -120,10 +122,11 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       const { frame } = running;
       setTimeout(() => frame.focus());
     }
-    // The way back leads to this question again.
-    if (!history.state?.playing) history.pushState({ playing: true }, '');
+    // The way back leads to this question again. Browsers count only an entry that comes from a press of a button.
+    if (back) history.pushState({ playing: true }, '');
+    back = 0;
   };
-  const cover = async (focus: boolean) => {
+  const cover = async () => {
     if (!over.hidden || leaving) return;
     lay(
       'Paused',
@@ -134,14 +137,9 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
         button('Go on', goOn, 'main'),
         button('Close', () => leave())
       ),
-      contents.display?.howTo && h('p', null, theirs(contents.display.howTo)),
-      h(
-        'p',
-        { class: 'small' },
-        'With the keyboard, Shift+Tab leads from the work to the buttons above. If the work keeps that key for itself, press Ctrl+L (on a Mac ⌘L), and then Tab.'
-      )
+      contents.display?.howTo && h('p', null, lines(contents.display.howTo)),
+      h('p', { class: 'small' }, WAY_OUT)
     );
-    if (!focus) return;
     if (!preview) over.append(...(await results(contents.boards, contents.achievements)));
   };
 
@@ -217,15 +215,33 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     stage
   );
   document.body.classList.add('playing');
-  history.pushState({ playing: true }, '');
+  // A question before it had an entry of its own.
+  if (history.state?.asks) history.replaceState({ playing: true }, '');
+  else history.pushState({ playing: true }, '');
 
   // The way back asks first, because in some browsers a work can press it too.
-  const onBack = () => {
+  addEventListener('popstate', () => {
     if (leaving) return;
-    if (over.hidden) void cover(true);
+    back++;
+    if (over.hidden) void cover();
     else void leave();
-  };
-  addEventListener('popstate', onBack);
+  });
+
+  // A work can keep all keys for itself. Whoever goes to another tab and comes back, or leaves the full screen, finds a way out
+  // with the keyboard (ACC-7).
+  const goesOn = [contents.uses, contents.requires].some((all) =>
+    all?.includes('background-sound')
+  );
+  document.addEventListener('visibilitychange', () => {
+    if (!loading.hidden) return;
+    // Nothing may stop a work that has sound for a locked screen (MSG-30).
+    if (document.hidden) goesOn || void cover();
+    else if (over.hidden) pause.focus();
+    else over.querySelector('button')?.focus();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && loading.hidden) void cover();
+  });
 
   /** Puts the file into the store, so that it is there the next time and without a network. */
   const keep = async (): Promise<boolean> => {
@@ -245,26 +261,35 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     await records.putWork({ ...about, picture, usedAt });
     return true;
   };
-  let keeping: Promise<boolean> = Promise.resolve(false);
+  /** Nothing is kept before the work has started. */
+  let keeping: Promise<boolean> | null = null;
 
-  /** Ends the work and goes to a new page: one page of the player is for one work. */
-  async function leave(message?: string) {
+  /** Ends the work and goes to a new page: one page of the player is for one work. `next` starts the whole work there. */
+  async function leave(next = false) {
     if (leaving) return;
     leaving = true;
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     lay('Closing', h('p', { role: 'status' }, 'One moment, the work saves…'));
     await running?.end();
-    if (history.state?.playing) {
-      const back = new Promise((done) => addEventListener('popstate', done, { once: true }));
-      history.back();
-      await Promise.race([back, new Promise((done) => setTimeout(done, 500))]);
+    // To the entry of the work's page, which is before this one. Whoever went back twice is one too far.
+    const way = [-1, 0, 1][back];
+    if (way) {
+      const there = new Promise((done) => addEventListener('popstate', done, { once: true }));
+      history.go(way);
+      await Promise.race([there, new Promise((done) => setTimeout(done, 500))]);
     }
-    const kept = await keeping;
+    const kept = keeping
+      ? await keeping
+      : Boolean(await records?.work(fingerprint).catch(() => undefined));
     history.replaceState(null, '', kept ? `/#work=${fingerprint}` : '/');
-    if (message) leaveMessage(message);
-    else if (!kept)
+    if (kept && next) startNext(fingerprint, preview?.continueAt ?? null);
+    if (!kept && keeping && records)
       leaveMessage(
-        'The browser had no room to keep this file. Open it again to go on. Progress is still here.'
+        await withoutFile(
+          app,
+          fingerprint,
+          'The browser had no room to keep this file. Open it again to go on.'
+        )
       );
     location.reload();
   }
@@ -325,7 +350,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       h(
         'div',
         { class: 'row' },
-        button('To the whole work', () => leave(), 'main'),
+        button(`${actionOf(contents)} the whole work`, () => leave(true), 'main'),
         button('Go on with the preview', goOn)
       )
     );

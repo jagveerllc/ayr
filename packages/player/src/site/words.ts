@@ -55,10 +55,10 @@ const WORDS: Record<string, string> = {
 export const NOT_STATED = 'Not stated';
 
 /** Words of a list as one text. `unknown` in it is a statement: the maker says nothing. */
-export const wordsOf = (words: readonly string[]): string => {
+export const wordsOf = (words: readonly string[], none = 'none'): string => {
   const said = words.filter((word) => word !== 'unknown');
-  if (!said.length) return words.length ? NOT_STATED : 'None';
-  const text = said.map((word) => (word === 'none' ? 'none' : plain(word))).join(', ');
+  if (!said.length && words.length) return NOT_STATED;
+  const text = said.map((word) => (word === 'none' ? none : plain(word))).join(', ') || none;
   return text[0]!.toUpperCase() + text.slice(1);
 };
 export const nameOf = plain;
@@ -81,8 +81,21 @@ export const sizeOf = (bytes: number): string =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 2 ** 20).toFixed(1)} MB`;
 
+const DAY = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+/** The day of a time where the person is. A day without a time is the same everywhere. */
 export const dayOf = (time: string): string =>
-  new Date(time).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(time).toLocaleDateString('en', {
+    ...DAY,
+    ...(/^\d{4}-\d\d-\d\d$/.test(time) && { timeZone: 'UTC' }),
+  });
+
+export const momentOf = (time: string): string =>
+  new Date(time).toLocaleString('en', { ...DAY, hour: 'numeric', minute: '2-digit' });
+
+/** Said before a start and in a pause, because a work can keep keys for itself (ACC-7). */
+export const WAY_OUT =
+  'With the keyboard, Shift+Tab leads from the work back to the player. If the work keeps that key for itself, go to another tab or window and come back: then the work waits, and you can close it.';
 
 export const lengthOf = ({ seconds }: Preview): string =>
   seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;

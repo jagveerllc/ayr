@@ -7,6 +7,7 @@ import {
   KEEPER,
   PIECE,
   PROTOCOL,
+  WIPE,
   type Want,
   keeperHeaders,
   playerOrigin,
@@ -146,7 +147,7 @@ scope.addEventListener('fetch', (event: FetchEvent) => {
   const { origin, pathname } = new URL(request.url);
   // The policy has refused other addresses already.
   if (origin !== location.origin) return event.respondWith(Response.error());
-  if (pathname.startsWith(CLEAR)) return;
+  if (pathname.startsWith(CLEAR) || pathname.startsWith(WIPE)) return;
   if (pathname === KEEPER && request.destination !== 'document')
     return event.respondWith(new Response(KEEPER_PAGE, { headers: keeperHeaders(player) }));
   if (pathname.startsWith('/__ayr/')) return event.respondWith(answer(nothing(headers, 404)));

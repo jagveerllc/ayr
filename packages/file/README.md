@@ -21,6 +21,7 @@ try {
   if (!(error instanceof Refused)) throw error;
   error.answer; // 'refuse', 'damaged', 'version' or 'size'
   error.problems;
+  error.format; // the version of the format that the file follows, or null
 }
 ```
 

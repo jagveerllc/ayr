@@ -37,6 +37,8 @@ const bake = (name, more = '') =>
   (document.cookie = `${name}=${ME.replaceAll(' ', '_')}; path=/; max-age=86400; SameSite=None; Secure${more}`);
 const above = location.hostname.split('.').slice(1).join('.');
 
+const registration = await navigator.serviceWorker?.getRegistration().catch(() => null);
+
 // Every place: how to look, and how to leave the name. A place that a browser lacks is skipped.
 const PLACES = {
   localStorage: [() => localStorage.getItem('visitor'), () => localStorage.setItem('visitor', ME)],
@@ -100,6 +102,26 @@ const PLACES = {
       await writer.close();
     },
     () => 'storageBuckets' in navigator,
+  ],
+  // A player can keep its own service worker at this origin, and the browser keeps this with it.
+  'the header of a service worker': [
+    async () => {
+      const { enabled, headerValue } = await registration.navigationPreload.getState();
+      return enabled ? headerValue : null;
+    },
+    async () => {
+      await registration.navigationPreload.enable();
+      await registration.navigationPreload.setHeaderValue(ME);
+    },
+    () => registration?.navigationPreload,
+  ],
+  'a subscription to cookies': [
+    async () => {
+      const [found] = await registration.cookies.getSubscriptions();
+      return found?.name.replaceAll('_', ' ');
+    },
+    () => registration.cookies.subscribe([{ name: ME.replaceAll(' ', '_'), url: '/' }]),
+    () => registration?.cookies,
   ],
 };
 // These have to work in every player. The others may be closed to works.

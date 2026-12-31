@@ -1,6 +1,8 @@
 // The addresses where works run. There is a fixed number of them, because each has to be there already when the player starts
 // without a network. A slot belongs to one work at a time, and is empty before the next one gets it (SEC-2).
+import { askServer } from '../works/clear.js';
 import {
+  CLEAR,
   type FromKeeper,
   type Job,
   KEEPER,
@@ -13,8 +15,14 @@ import type { Records } from './kept.js';
 
 const wait = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
+/** So long a start may take until an address has said something. A filter in a network can keep all of them away. */
+const PATIENCE = 25_000;
+
 /** This browser has no service workers here, as in some private windows. No other slot would be better. */
 export class NoWorkers extends Error {}
+
+/** Something of the last work is still at this address. */
+export class NotEmpty extends Error {}
 
 /** The first page at a slot's address, in a frame that nobody sees. */
 class Keeper {
@@ -51,22 +59,29 @@ class Keeper {
     );
   }
 
-  /** Is done when the worker there is one that this page understands. */
-  async open(): Promise<void> {
+  /** Is done when the worker there is one that this page understands. After the time `until` it begins nothing new. */
+  async open(until: number): Promise<void> {
+    const next = () => new Promise<FromKeeper>((done) => (this.#hear = done));
     for (let round = 0; ; round++) {
       this.#end.signal.throwIfAborted();
-      // An older worker, or a server in between, can give another page the first time.
-      const heard = new Promise<FromKeeper>((done) => (this.#hear = done));
+      const first = next();
       const loaded = new Promise<void>((done) =>
         this.#frame.addEventListener('load', () => done(), { once: true })
       );
       this.#frame.src = `${this.origin}${KEEPER}`;
       if (!this.#place.isConnected) document.body.append(this.#place);
-      const late = loaded.then(() => wait(round ? 15_000 : 5000));
-      const message = await Promise.race([heard, late, wait(30_000)]);
+      // An older worker, or a server in between, can give another page the first time, which says nothing.
+      let message = await Promise.race([
+        first,
+        loaded.then(() => wait(2000)),
+        wait(Math.max(until - performance.now(), 5000)),
+      ]);
+      // It is the right one. On a busy computer, the worker takes long.
+      if (message?.is === 'here') message = await Promise.race([next(), wait(30_000)]);
       if (message?.is === 'ready' && message.protocol === PROTOCOL) return;
       if (message?.is === 'failed' && message.why === 'no-worker') throw new NoWorkers();
-      if (round === 3) throw new Error(message?.is === 'failed' ? message.why : 'no-keeper');
+      if (round === 3 || performance.now() > until)
+        throw new Error(message?.is === 'failed' ? message.why : 'no-keeper');
       await wait(300 * (round + 1));
     }
   }
@@ -119,28 +134,39 @@ export async function takeSlot(
       ((last(a)?.usedAt ?? '') < (last(b)?.usedAt ?? '') ? -1 : 1)
   );
   let why: unknown = new Error('all-taken');
-  let failed = 0;
+  let unheard = 0;
+  const until = performance.now() + PATIENCE;
   for (const n of order) {
     const release = await hold(n);
     if (!release) continue;
     const keeper = new Keeper(slotOrigin(location.origin, n), onLine);
+    const without = async (job: 'cookies' | 'clear') => {
+      const left = await keeper.do(job);
+      await askServer(CLEAR);
+      return left;
+    };
     try {
-      await keeper.open();
+      await keeper.open(until);
       // The last work's workers can take a moment to go.
       for (let round = 0; (await keeper.do('alone')).length; round++) {
-        if (round === 20) throw new Error('not-alone');
+        if (round === 20) throw new NotEmpty('It still runs.');
         await wait(150);
       }
       if (last(n)?.key !== key) {
-        const left = (await keeper.do('clear')).length && (await keeper.do('clear'));
-        if (left && left.length) throw new Error(`left: ${left.join(', ')}`);
-      } else await keeper.do('cookies');
+        const left = (await without('clear')).length && (await without('clear'));
+        if (left && left.length) {
+          // Another one is better the next time too.
+          const before = { key: null, protocol: PROTOCOL, ...last(n) };
+          await records?.putSlot({ ...before, n, usedAt: new Date().toISOString() });
+          throw new NotEmpty(left.join(', '));
+        }
+      } else await without('cookies');
       await records?.putSlot({ n, key, usedAt: new Date().toISOString(), protocol: PROTOCOL });
       return {
         origin: keeper.origin,
         async release() {
           // Too many cookies for the domain would keep the next page of the player from loading. This takes long only with many.
-          await Promise.race([keeper.do('cookies'), wait(5000)]);
+          await Promise.race([without('cookies'), wait(5000)]);
           keeper.remove();
           release();
         },
@@ -149,7 +175,8 @@ export async function takeSlot(
       keeper.remove();
       release();
       why = error;
-      if (error instanceof NoWorkers || ++failed === 4) break;
+      if (error instanceof NoWorkers || performance.now() > until) break;
+      if (!(error instanceof NotEmpty) && ++unheard === 4) break;
     }
   }
   throw why;
@@ -167,7 +194,7 @@ export async function prepareSlots(records: Records, signal: AbortSignal): Promi
     const keeper = new Keeper(slotOrigin(location.origin, n), () => {});
     signal.addEventListener('abort', () => keeper.remove(), { once: true });
     try {
-      await keeper.open();
+      await keeper.open(performance.now() + PATIENCE);
       const before = known.find((slot) => slot.n === n);
       if (!signal.aborted)
         await records.putSlot({ key: null, usedAt: '', ...before, n, protocol: PROTOCOL });

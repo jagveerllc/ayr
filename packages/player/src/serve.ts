@@ -7,7 +7,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { basename, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NOTHING, SLOTS, pageHeaders, slotHeaders } from './hosting.js';
+import { CLEAR, NOTHING, SLOTS, pageHeaders, slotHeaders } from './hosting.js';
 
 /** The files of the player: `player` has its page, and `work` what the addresses of works answer. */
 export const SITE = new URL('./site/', import.meta.url);
@@ -80,11 +80,12 @@ export async function servePlayer({ port = 0 }: { port?: number } = {}): Promise
         .end(request.method === 'HEAD' ? undefined : body);
     // Another name for this computer isn't the player, whoever made it lead here.
     if (slots.has(request.headers.host ?? '')) {
-      const { status, headers } = slotHeaders(player, path);
+      const { status, headers } = slotHeaders(player, path, request.method);
       return send(status, headers, status === 200 ? work!.get(path) : undefined);
     }
     if (request.headers.host !== host) return send(404, { 'Content-Security-Policy': NOTHING });
     const headers = pageHeaders(player, path);
+    if (path.startsWith(CLEAR)) return send(204, headers);
     const file = given.get(path);
     if (file) {
       const { size } = await stat(file);

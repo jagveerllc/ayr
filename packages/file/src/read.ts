@@ -80,9 +80,9 @@ export async function open(
   input: Blob | Uint8Array | Source,
   options: OpenOptions = {}
 ): Promise<AyrFile> {
-  const { answer, problems, file } = await examine(sourceOf(input), options.limits);
+  const { answer, problems, format, file } = await examine(sourceOf(input), options.limits);
   if (file) return file;
-  throw new Refused(answer as Exclude<Answer, 'open'>, problems);
+  throw new Refused(answer as Exclude<Answer, 'open'>, problems, format);
 }
 
 export async function examine(whole: Source, limits: Limits = LIMITS): Promise<Examined> {

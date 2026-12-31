@@ -14,7 +14,7 @@ changes for people who have files, and for people who have programs.
   It doesn't write over a newer version. Both warn when a page needs something from the internet, such as a module, or a file that isn't
   there, and when a name has another form in the file than on the disk.
 - `ayrport-file`, the library behind them, reads, checks and packs files in a browser and in Node. It gives parts of a large film without
-  having all of it in memory.
+  having all of it in memory. For a file that it refuses, it says which version of the format the file follows.
 - `ayrport new` starts a work from one of eight templates: a poem, a gallery, a track, a story, a game and an app for the web, and a 2D and a 3D
   game in Godot. Each is a whole work, with its text, pictures and sound apart from the code.
 - `ayrport dev` plays a folder in your browser while you change it, and says what is wrong.
@@ -26,7 +26,8 @@ changes for people who have files, and for people who have programs.
   before the end.
 - The Ayrport Player, a page that opens `.ayr` files in a browser. It checks a file and shows what it says about itself before anything
   runs, keeps files and progress on the device, works without a network, moves progress from one device to another, and saves a work as
-  one HTML page. Each work runs at an address of its own, away from the player and from other works.
+  one HTML page. Each work runs at an address of its own, away from the player and from other works, and finds nothing there that another one
+  left. Whoever has only a keyboard gets out of every work: another tab, or the end of the full screen, pauses it.
 - `ayrport play` opens a file in that player, on your own computer.
 - `ayrport-player/hosting` has the headers for everybody who puts the player on a server.
 - The add-on for Godot exports a game as an `.ayr` file, in the export window or with one command. The game keeps what it writes to

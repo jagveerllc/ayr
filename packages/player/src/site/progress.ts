@@ -17,6 +17,8 @@ interface ProgressFile {
   ayrProgress: 1;
   fingerprint: string;
   work: Owner;
+  /** The time of the last change. */
+  savedAt?: string | undefined;
   saves: Record<string, Save>;
   settings: Record<string, unknown>;
   scores: Record<string, unknown>;
@@ -30,7 +32,11 @@ const below = (values: Values, start: string) =>
       .map(([name, value]) => [name.slice(start.length), value])
   );
 
-export function toFile(fingerprint: string, work: Owner, values: Values): string {
+export function toFile(
+  fingerprint: string,
+  work: Owner & { savedAt?: string },
+  values: Values
+): string {
   const saves: ProgressFile['saves'] = {};
   for (const [slot, about] of Object.entries(below(values, 'save/'))) {
     const { savedAt, savedBy } = about as Save;
@@ -41,6 +47,7 @@ export function toFile(fingerprint: string, work: Owner, values: Values): string
     ayrProgress: 1,
     fingerprint,
     work: { id, version, title, language, creators },
+    savedAt: work.savedAt,
     saves,
     settings: (values.get('settings') as ProgressFile['settings'] | undefined) ?? {},
     scores: below(values, 'score/'),
@@ -58,10 +65,16 @@ const isId = (value: string) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(value);
 /** Whether a file could be one with progress. */
 export const looksLikeProgress = (start: string): boolean => /^\s*\{\s*"ayrProgress"/.test(start);
 
+export interface Brought {
+  fingerprint: string;
+  work: Owner;
+  values: Values;
+  /** The time of the last change, when the file has one. */
+  savedAt: string | null;
+}
+
 /** What is in such a file, or `null` when something in it isn't right. */
-export function fromFile(
-  text: string
-): { fingerprint: string; work: Owner; values: Values } | null {
+export function fromFile(text: string): Brought | null {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -106,9 +119,21 @@ export function fromFile(
     if (!isId(name) || !isTime(unlockedAt)) return null;
     values.set(`achievement/${name}`, unlockedAt);
   }
+  const said = file['savedAt'];
+  if (said !== undefined && !isTime(said)) return null;
+  const times = (
+    said
+      ? [said]
+      : [
+          ...Object.values(saves as Record<string, Save>).map(({ savedAt }) => savedAt),
+          ...(Object.values(achievements as object) as string[]),
+        ]
+  ).map((time) => Date.parse(time));
   return {
     fingerprint,
     work: { id, version, title, language, creators } as Owner,
     values,
+    // One in the future would stay the newest for good.
+    savedAt: times.length ? new Date(Math.min(Math.max(...times), Date.now())).toISOString() : null,
   };
 }

@@ -30,6 +30,13 @@ export function theirs(text: string, language?: string | null, most = 2000): HTM
   );
 }
 
+/** A longer text of a stranger. It keeps its lines, but not a hundred empty ones. */
+export function lines(text: string, language?: string | null): HTMLElement {
+  const element = theirs(text.trim().replace(/\s*\n\s*\n\s*/g, '\n\n'), language);
+  element.classList.add('written');
+  return element;
+}
+
 const PATHS = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12M18 6L6 18',
@@ -59,24 +66,28 @@ export const button = (
   more: Given = {}
 ) => h('button', { type: 'button', class: kind, click: () => void click(), ...more }, label);
 
-/** Asks in a dialog of the page. The answer is the name of the button, or `null` when the person closed it. */
+/**
+ * Asks in a dialog of the page. The answer is the name of the button, or `null` when the person closed it. When something can
+ * be gone for good after it, `careful` begins at the button that changes nothing.
+ */
 export function ask<Answer extends string>(
   title: string,
   text: Child[],
-  answers: Partial<Record<Answer, string>>
+  answers: Partial<Record<Answer, string>>,
+  careful = false
 ): Promise<Answer | null> {
   return new Promise((done) => {
-    const dialog = h('dialog', { 'aria-labelledby': 'asked' });
+    const dialog = h('dialog', { 'aria-labelledby': 'asked', 'aria-describedby': 'asked-more' });
     dialog.append(
       h('h2', { id: 'asked' }, title),
-      ...text.filter((one) => one !== null && one !== undefined && one !== false),
+      h('div', { id: 'asked-more' }, text),
       h(
         'div',
         { class: 'row' },
         (Object.entries(answers) as [Answer, string][]).map(([name, label]) =>
           button(label, () => dialog.close(name))
         ),
-        button('Cancel', () => dialog.close(''), 'quiet')
+        button('Cancel', () => dialog.close(''), 'quiet', { autofocus: careful })
       )
     );
     dialog.addEventListener('close', () => {

@@ -120,8 +120,13 @@ export interface Shelves {
   copy(from: string, to: string, owner: Owner): Promise<void>;
   /** All that there is, by its names, such as `save/main`. */
   values(fingerprint: string): Promise<Map<string, unknown>>;
-  /** Puts these values in the place of what is there. */
-  replace(fingerprint: string, owner: Owner, values: ReadonlyMap<string, unknown>): Promise<void>;
+  /** Puts these values in the place of what is there. `savedAt` is the time of their last change, when it isn't now. */
+  replace(
+    fingerprint: string,
+    owner: Owner,
+    values: ReadonlyMap<string, unknown>,
+    savedAt?: string
+  ): Promise<void>;
   delete(fingerprint: string): Promise<void>;
   close(): void;
 }
@@ -246,10 +251,8 @@ export async function openShelves(name = 'ayrport-progress', now = time): Promis
         values.delete(OWNER);
         return values;
       }),
-    replace: (fingerprint, owner, values) =>
-      run(async (store) =>
-        put(store, fingerprint, [...values, [OWNER, { ...owner, savedAt: now() }]])
-      ),
+    replace: (fingerprint, owner, values, savedAt = now()) =>
+      run(async (store) => put(store, fingerprint, [...values, [OWNER, { ...owner, savedAt }]])),
     delete: (fingerprint) => run(async (store) => void store.delete(range(fingerprint))),
     close: () => database.close(),
   };

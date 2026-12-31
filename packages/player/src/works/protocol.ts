@@ -5,7 +5,7 @@ import { type Headers, NOTHING, SANDBOX, nothing, workHeaders } from '../serving
  * The version of all of it. The browser can have an older worker at an address, and the page of the player a newer one in its
  * own store. Raise it with every change that one of them has to know about.
  */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 /** How many addresses for works there are: `s0` to `s15` in front of the player's own host. */
 export const SLOTS = 16;
@@ -14,10 +14,15 @@ export const SLOTS = 16;
 export const KEEPER = '/__ayr/keeper.html';
 export const WORKER = '/__ayr/sw.js';
 /**
- * At every address that begins like this, the server answers with a header that takes all cookies away, also those that a page
- * can't see. The rest is new each time: a work could leave so many cookies for one address that a server refuses it.
+ * At every address that begins like this, the player's host and those of works answer with a header that takes their cookies
+ * away, also those that a page can't see. The rest is new each time: a work could leave so many cookies for one address that a server refuses it.
  */
 export const CLEAR = '/__ayr/clear-';
+/**
+ * The same at the address of a work, where the answer takes all storage away too: databases, caches, files and workers. It
+ * is only for the method DELETE, which another website can't use here. A link to it does nothing.
+ */
+export const WIPE = '/__ayr/wipe-';
 
 /** Files go from the reader to the worker in pieces, because Safari can't read a Blob in there. */
 export const PIECE = 4 * 2 ** 20;
@@ -30,13 +35,16 @@ export const slotOrigin = (player: string, n: number): string => player.replace(
 export const playerOrigin = (slot: string): string => slot.replace(/\/\/[^.]*\./, '//');
 
 /** From the keeper to the player's page. */
-export type FromKeeper = { ayr: 'keeper' } & (
-  | { is: 'ready'; protocol: number }
-  | { is: 'failed'; why: string }
-  /** Comes with a port, whose other end the worker has. */
-  | { is: 'line' }
-  | { is: 'done'; id: number; left: string[] }
-);
+export type FromKeeper = { ayr: 'keeper' } &
+  /** The first word: what follows can take a while. An older one doesn't say it. */
+  (
+    | { is: 'here' }
+    | { is: 'ready'; protocol: number }
+    | { is: 'failed'; why: string }
+    /** Comes with a port, whose other end the worker has. */
+    | { is: 'line' }
+    | { is: 'done'; id: number; left: string[] }
+  );
 
 export type Job =
   /** Says what else runs at this address: `left` has the addresses of those pages and workers. */
@@ -90,7 +98,11 @@ export const keeperHeaders = (player: string): Headers => ({
  * What a server answers at the address of a work: the keeper, the worker, and that there is nothing. All files of a work
  * come from the worker.
  */
-export function slotHeaders(player: string, path: string): { status: number; headers: Headers } {
+export function slotHeaders(
+  player: string,
+  path: string,
+  method = 'GET'
+): { status: number; headers: Headers } {
   const all = workHeaders(player);
   if (path === KEEPER) return { status: 200, headers: keeperHeaders(player) };
   if (path === WORKER)
@@ -103,10 +115,13 @@ export function slotHeaders(player: string, path: string): { status: number; hea
         'Service-Worker-Allowed': '/',
       },
     };
-  if (path.startsWith(CLEAR))
-    return {
-      status: 204,
-      headers: { ...all, 'Content-Security-Policy': NOTHING, 'Clear-Site-Data': '"cookies"' },
-    };
-  return nothing(all, 404);
+  const what =
+    path.startsWith(WIPE) && method === 'DELETE'
+      ? '"cookies", "storage"'
+      : path.startsWith(CLEAR) && '"cookies"';
+  if (!what) return nothing(all, 404);
+  return {
+    status: 204,
+    headers: { ...all, 'Content-Security-Policy': NOTHING, 'Clear-Site-Data': what },
+  };
 }

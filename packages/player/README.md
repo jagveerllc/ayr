@@ -32,15 +32,20 @@ Both functions are in `@jagveerllc/ayrport-player/hosting`, and `player` is the 
 them, or compare it with them in a test, because the rules that keep a work apart are in these headers:
 
 ```js
-import { CLEAR, KEEPER, WORKER, pageHeaders, slotHeaders } from '@jagveerllc/ayrport-player/hosting';
+import { CLEAR, KEEPER, WIPE, WORKER, pageHeaders, slotHeaders } from '@jagveerllc/ayrport-player/hosting';
 
 const player = 'https://player.example';
-console.log(pageHeaders(player, '/'));
+for (const path of ['/', `${CLEAR}1`]) console.log(path, pageHeaders(player, path));
 for (const path of [KEEPER, WORKER, `${CLEAR}1`, '/anything-else']) console.log(path, slotHeaders(player, path));
+console.log(WIPE, slotHeaders(player, `${WIPE}1`, 'DELETE'));
 ```
 
 - An address of a work answers 200 for `KEEPER` and `WORKER`, 204 for everything that begins with `CLEAR`, and 404 for the rest. The files of a
   work never come from the server.
+- For everything that begins with `WIPE`, it answers 204 to the method `DELETE` and 404 to all others, so that no other website can empty the
+  address of a work.
+- The player's own address answers 204 for everything that begins with `CLEAR`, and never for `WIPE`: that one removes everything that a browser
+  keeps for an address, and here these are people's files and progress.
 - Only an answer with the status 200 may be kept. For a file that isn't there, send `Cache-Control: no-store`, or a page that asks for a newer one
   than this server has never gets it.
 - Nothing may change these answers on the way: no script that a network adds, no other error pages, and no cache at the addresses of works.
@@ -55,8 +60,10 @@ for (const path of [KEEPER, WORKER, `${CLEAR}1`, '/anything-else']) console.log(
   that a work can leave there, and doesn't use an address while something of another work still runs at it.
 - A service worker at that address answers every request of the work with bytes from the file, and refuses all others. The headers say the same to
   the browser. Only Chrome and Edge from version 152 on can close every way to the internet, and the page tells people so.
-- Cookies are the only thing that works at different addresses could share. The player removes them at every start and end. A browser removes the
-  ones that a page can't see only over HTTPS.
+- "Everything" is what a page can name, such as databases, and what only the server's answer can take away. That is why a server has `WIPE`. The
+  service worker comes anew too, because a work can leave notes with it. An address that doesn't get empty isn't used, and is tried again later.
+- Cookies are the only thing that works at different addresses could share. The player removes them at every start and end, with an answer from
+  the work's address and one from its own, because Firefox needs both. A browser removes the ones that a page can't see only over HTTPS.
 
 What it can't keep apart is a work that was saved as an HTML page. It says so before it saves one.
 

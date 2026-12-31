@@ -34,7 +34,14 @@ its ID, and no preview beside the whole work.
 **SEC-2** (player) Before an origin is used for another file or for a preview, the player MUST be sure that nothing of
 the last work runs there any more, and MUST remove everything that it could leave there: `localStorage`,
 `sessionStorage`, IndexedDB, caches, storage buckets, the private file system, service workers, and the cookies that the
-player can see. The next work MUST get a new frame, because the name of a window stays.
+player can see. When the player keeps a service worker of its own there, that goes for everything that the browser keeps
+with it too: the header of its navigation preload, subscriptions to cookies and background fetches. The next work MUST
+get a new frame, because the name of a window stays.
+
+A script can't always name what it has to remove. The header `Clear-Site-Data: "storage"` of a server at that origin
+removes it without a name, but not everything in every browser, and only over HTTPS. When only a request with the method
+`DELETE` gets it, no other website can have it sent. When something is still there after that, the origin isn't for
+another file.
 
 A shared worker can go on for minutes after its page is gone, and write into what was just emptied. So
 [SEC-6](#what-a-work-cant-do) doesn't allow any. A player with an address for each file, such as one made from its
@@ -168,7 +175,8 @@ the sign-in page. Works on subdomains of one domain can also leave cookies there
 together could recognize the same browser in this way. A player prevents it when it removes these cookies before each
 start, or when the domain is on the [Public Suffix List](https://publicsuffix.org), because browsers then take no
 cookies for it. A script can't remove a cookie that it can't see. The header `Clear-Site-Data: "cookies"` of a server
-can, and only over HTTPS.
+can, and only over HTTPS. Firefox then removes only the cookies of the host that answers. Those of the whole domain
+belong to the domain itself, so a player asks its own host and that of the work.
 
 **SEC-9** (player) A work MUST NOT get `mimetype`, `ayr.json`, or anything in `source/` or `META-INF/`. The player
 passes on what a work needs to know. Addresses that begin with `/__ayr/` are the player's own.

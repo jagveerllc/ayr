@@ -1,13 +1,14 @@
 // The page of the player: it opens files, shows what they are, and has the list of what is kept on this device.
+import { FORMAT, compareVersions } from '@jagveerllc/ayrport-file';
 import { type Kept, type Owner, type Shelves, openShelves } from '../messages/index.js';
 import { type Called, callWorker } from './calls.js';
-import { details } from './details.js';
+import { details, goOn } from './details.js';
 import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './kept.js';
 import { fromFile, looksLikeProgress, toFile } from './progress.js';
 import type { From, OpenError, Opened, ReaderJobs } from './reader.js';
 import { prepareSlots } from './slots.js';
 import { ask, button, h, icon, nameFor, saveAs, theirs } from './view.js';
-import { dayOf } from './words.js';
+import { dayOf, momentOf } from './words.js';
 
 declare const READER: string;
 declare const VERSION: string;
@@ -64,39 +65,61 @@ const app: App = {
   },
 };
 
-/** The question before something is gone that can't be had back. */
-export const sure = (title: string, text: string, yes: string) =>
-  ask(title, [h('p', null, text)], { yes }).then((answer) => answer === 'yes');
-
-export async function saveProgress(shelves: Shelves, fingerprint: string, owner: Owner) {
+export async function saveProgress(shelves: Shelves, { fingerprint, ...owner }: Kept) {
   const text = toFile(fingerprint, owner, await shelves.values(fingerprint));
   saveAs(new Blob([text], { type: 'application/json' }), nameFor(owner.title, '.progress.json'));
 }
 
 export const deleteProgress = async (shelves: Shelves, fingerprint: string) => {
-  const yes = await sure(
+  const answer = await ask(
     'Delete this progress?',
-    'Saves, settings, scores and achievements of this version are gone then. You can save them as a file before.',
-    'Delete progress'
+    [
+      h(
+        'p',
+        null,
+        'Saves, settings, scores and achievements of this version are gone then. You can save them as a file before.'
+      ),
+    ],
+    { yes: 'Delete progress' },
+    true
   );
-  if (yes) await shelves.delete(fingerprint);
-  return yes;
+  if (answer) await shelves.delete(fingerprint);
+  return answer !== null;
 };
 
+/** Says that a file isn't here, and that its progress is, when there is some. */
+export async function withoutFile({ shelves }: App, fingerprint: string, text: string) {
+  const all = (await shelves?.list().catch(() => [])) ?? [];
+  return all.some((one) => one.fingerprint === fingerprint)
+    ? `${text} Your progress is still here.`
+    : text;
+}
+
+const AGAIN = 'Get it again from where you have it.';
+
 /** Why a file doesn't open, for a person. */
-function why(error: OpenError): string {
-  const { answer, problems: [first] = [], message } = error;
-  if (answer === 'damaged') return 'This file is damaged. Get it again from where you have it.';
+async function why(error: OpenError, from: From): Promise<string> {
+  const { answer, format, problems: [first] = [], message } = error;
+  const said = (first?.message ?? '').replace(/(\w)'(\w)/g, '$1’$2');
+  if (answer === 'damaged') return `This file is damaged. ${AGAIN}`;
   if (answer === 'version')
-    return 'This file follows a later version of the format than this player knows. A newer player opens it.';
-  if (answer === 'size') return first?.message ?? 'This file is too large for this player.';
+    return format && compareVersions(format, FORMAT) < 0
+      ? 'This file follows an older draft of the format, and players don’t open those. Ask its maker for a new one.'
+      : 'This file follows a later version of the format than this player knows. A newer player opens it.';
+  if (answer === 'size') return said || 'This file is too large for this player.';
   if (message === 'gone')
-    return 'The browser has deleted this file to make room. Open it again from where you have it. Your progress is still here.';
+    return withoutFile(
+      app,
+      (from as { kept: string }).kept,
+      'The browser has deleted this file to make room. Open it again from where you have it.'
+    );
   if (message === 'unreachable') return 'This file can’t be reached. Look at your connection.';
   if (!answer) return 'The browser can’t read this file.';
-  if (first?.rule === 'ZIP-1' || /^ZIP-/.test(first?.rule ?? ''))
-    return `This isn’t an .ayr file, or it isn’t a right one. ${first!.message}`;
-  return `This .ayr file breaks a rule of the format, so the player doesn’t open it. ${first?.message ?? ''}`;
+  if (/^ZIP-/.test(first?.rule ?? ''))
+    return said.startsWith('This isn’t')
+      ? said
+      : `This isn’t a right .ayr file. ${said} ${first!.rule === 'ZIP-6' ? AGAIN : ''}`;
+  return `This .ayr file breaks a rule of the format, so the player doesn’t open it. ${said}`;
 }
 
 /** Opens a file and shows what it is. */
@@ -109,18 +132,22 @@ async function openWork(from: From, name: string) {
     app.opened = null;
     app.opened = { ...(await app.reader.open(from)), name };
   } catch (error) {
-    return app.home(why(error as OpenError));
+    return app.home(await why(error as OpenError, from));
   }
   const address = `#work=${app.opened.fingerprint}`;
   // An address that opens a file would do so again on the way back.
   if (/^#open=/.test(location.hash)) history.replaceState(null, '', address);
   else if (location.hash !== address) history.pushState(null, '', address);
-  await details(app, app.opened);
+  await goOn(app, app.opened, takeMessage());
 }
 
 /** A file that the person chose, dropped or opened with the player. */
 async function openChosen(file: File) {
-  const start = await file.slice(0, 200).text();
+  const start = await file
+    .slice(0, 200)
+    .text()
+    .catch(() => null);
+  if (start === null) return app.home('The browser can’t read this file.');
   if (looksLikeProgress(start)) return bringProgress(file);
   await openWork({ blob: file }, file.name);
 }
@@ -130,8 +157,9 @@ async function bringProgress(file: File) {
   if (!shelves) return home('This window can’t keep progress.');
   const found = file.size < 64 * 2 ** 20 && fromFile(await file.text());
   if (!found) return home('This file with progress isn’t right, so nothing of it was taken.');
-  const { fingerprint, work, values } = found;
+  const { fingerprint, work, values, savedAt } = found;
   const there = (await shelves.list()).find((one) => one.fingerprint === fingerprint);
+  const older = there && savedAt && savedAt < there.savedAt;
   const answer = await ask(
     'Bring in this progress?',
     [
@@ -140,19 +168,28 @@ async function bringProgress(file: File) {
         null,
         'It says that it is for ',
         theirs(work.title, work.language, 200),
-        ` ${work.version}.`
+        ` ${work.version}`,
+        savedAt && `, and from ${momentOf(savedAt)}`,
+        '.'
       ),
       there &&
         h(
           'p',
           null,
-          `There is progress for this version here already, from ${dayOf(there.savedAt)}. It would be replaced.`
+          `There is progress for this version here already, from ${momentOf(there.savedAt)}. It would be replaced.`
+        ),
+      older &&
+        h(
+          'p',
+          { 'data-older': true },
+          h('strong', null, 'The one in the file is older than the one here.')
         ),
     ],
-    { yes: there ? 'Replace it' : 'Bring it in' }
+    { yes: older ? 'Replace it with the older one' : there ? 'Replace it' : 'Bring it in' },
+    Boolean(there)
   );
-  if (answer !== 'yes') return;
-  await shelves.replace(fingerprint, work, values);
+  if (!answer) return;
+  await shelves.replace(fingerprint, work, values, savedAt ?? undefined);
   await home('The progress is here. Open the same version of the work to go on.');
 }
 
@@ -215,7 +252,7 @@ function progressRow(progress: Kept, shelves: Shelves) {
     h(
       'div',
       { class: 'row' },
-      button('Save as a file', () => saveProgress(shelves, fingerprint, progress), 'quiet'),
+      button('Save as a file', () => saveProgress(shelves, progress), 'quiet'),
       button(
         'Delete',
         async () => {
@@ -239,7 +276,8 @@ export async function forget(work: { fingerprint: string }, hasProgress: boolean
     ],
     hasProgress
       ? { file: 'Remove the file, keep progress', all: 'Remove both' }
-      : { file: 'Remove the file' }
+      : { file: 'Remove the file' },
+    true
   );
   if (!answer) return;
   await app.records?.deleteWork(work.fingerprint);
@@ -282,7 +320,7 @@ const about = () =>
     h(
       'p',
       null,
-      'Tested on a computer in Chrome, Edge, Firefox and the engine of Safari. Not tested yet: Safari itself, phones and tablets, screen readers, and real gamepads.'
+      'Tested on a computer in Chrome, Edge, Firefox and the engine of Safari, and with one screen reader: Orca in Chrome. Not tested yet: Safari itself, phones and tablets, other screen readers, and real gamepads.'
     ),
     h(
       'p',
@@ -329,7 +367,8 @@ async function home(message?: string) {
         chooser,
         h('label', { class: 'button main', for: 'file' }, 'Choose a file'),
         h('span', { class: 'small drop' }, 'or drop it anywhere on this page')
-      )
+      ),
+      h('p', { class: 'small' }, 'Progress that you saved as a file comes back in the same way.')
     ),
     works.length > 0 &&
       h(
@@ -394,12 +433,16 @@ async function route() {
   const [, kept] = /^#work=([0-9a-f]{64})$/.exec(location.hash) ?? [];
   const [, address] = /^#open=(\/[\w./%-]+)$/.exec(location.hash) ?? [];
   if (kept) {
-    if (app.opened?.fingerprint === kept) return details(app, app.opened);
+    if (app.opened?.fingerprint === kept) return details(app, app.opened, takeMessage());
     const work = await app.records?.work(kept).catch(() => undefined);
     if (work) return openWork({ kept, size: work.size }, work.name);
     history.replaceState(null, '', '/');
     return home(
-      'The player has no copy of this file. Open it again to go on. Progress that you had is still here.'
+      await withoutFile(
+        app,
+        kept,
+        'The player has no copy of this file. Open it from where you have it.'
+      )
     );
   }
   // Only from this site, and never from another one: `//` would begin the name of a host.
@@ -433,8 +476,13 @@ async function begin() {
   addEventListener('dragover', (event) => event.preventDefault());
   addEventListener('drop', (event) => {
     event.preventDefault();
-    const [file] = event.dataTransfer?.files ?? [];
-    if (file && !isPlaying()) void openChosen(file);
+    if (isPlaying()) return;
+    const { files, items } = event.dataTransfer!;
+    const [file, more] = files;
+    if (items[0]?.webkitGetAsEntry?.()?.isDirectory)
+      app.home('This is a folder. The player opens one .ayr file at a time.');
+    else if (more) app.home('The player opens one file at a time. Drop only one.');
+    else if (file) void openChosen(file);
   });
   await route();
   // A file that the system opened with the player.

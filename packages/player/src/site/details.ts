@@ -1,19 +1,29 @@
 // What a work is, before anything of it runs (RUN-1): all of it is what the maker says. From here it starts, as a whole, at a
 // chapter or as a preview.
 import { type Contents, type Preview, compareVersions } from '@jagveerllc/ayrport-file';
-import type { Kept } from '../messages/index.js';
-import { type App, deleteProgress, forget, ownerOf, pictureOf, saveProgress, sure } from './app.js';
+import type { Kept, Owner } from '../messages/index.js';
+import {
+  type App,
+  deleteProgress,
+  forget,
+  leaveMessage,
+  ownerOf,
+  pictureOf,
+  saveProgress,
+} from './app.js';
 import { missingFor } from './missing.js';
 import { play } from './play.js';
 import type { Opened } from './reader.js';
-import { ask, button, h, nameFor, saveAs, theirs } from './view.js';
+import { ask, button, h, lines, nameFor, saveAs, theirs } from './view.js';
 import {
   NOT_STATED,
+  WAY_OUT,
   actionOf,
   audienceOf,
   dayOf,
   lengthOf,
   licenseOf,
+  momentOf,
   nameOf,
   sizeOf,
   soundOf,
@@ -30,10 +40,15 @@ export interface Way {
 const WHOLE: Way = { preview: null, chapter: null };
 
 const LESS_MOTION = 'less-motion';
+const systemWantsLess = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** What the person chose for all works, or what the system says. */
 export const lessMotion = (): boolean =>
-  (localStorage.getItem(LESS_MOTION) ??
-    String(matchMedia('(prefers-reduced-motion: reduce)').matches)) === 'true';
+  (localStorage.getItem(LESS_MOTION) ?? String(systemWantsLess())) === 'true';
+/** A choice that is the same as the system's isn't kept, so that the player follows the system again. */
+const chooseMotion = (less: boolean) =>
+  less === systemWantsLess()
+    ? localStorage.removeItem(LESS_MOTION)
+    : localStorage.setItem(LESS_MOTION, String(less));
 
 /** Only Chromium has the header that closes every way out (SEC-4). */
 function closesTheNetwork(): boolean {
@@ -80,16 +95,21 @@ function statements(contents: Contents): HTMLElement {
     ['For', [audienceOf(contents)]],
     [
       'Good to know',
-      content.notes.length > 0 &&
-        content.notes.flatMap((note, n) => [n > 0 && ' · ', theirs(note)]),
+      content.notes.length > 0 && [
+        h(
+          'ul',
+          null,
+          content.notes.map((note) => h('li', null, theirs(note)))
+        ),
+      ],
     ],
     ['Risks', [wordsOf(access.hazards)]],
     ['Can be used with', [display?.inputs?.length ? wordsOf(display.inputs) : NOT_STATED]],
-    ['Controls', [wordsOf(access.controls)]],
-    ['Access', [wordsOf(access.features)]],
-    ['About access', [access.summary && theirs(access.summary)]],
+    ['Controls', [wordsOf(access.controls, 'none of them is enough alone')]],
+    ['Access', [wordsOf(access.features, 'no special features')]],
+    ['About access', [access.summary && lines(access.summary)]],
     ['Sound', [soundOf(contents)]],
-    ['How to', [display?.howTo && theirs(display.howTo)]],
+    ['How to', [display?.howTo && lines(display.howTo)]],
     ['Needs', [requires.length > 0 && wordsOf(requires)]],
     [
       'License',
@@ -101,20 +121,22 @@ function statements(contents: Contents): HTMLElement {
     ['Copyright', [contents.copyright && theirs(contents.copyright, null, 300)]],
     [
       'Made from',
-      basedOn.length > 0 &&
-        basedOn.flatMap(({ title, creators }, n) => [
-          n > 0 && ' · ',
-          theirs(title, null, 200),
-          ' by ',
-          ...makersOf(creators),
-        ]),
+      basedOn.length > 0 && [
+        h(
+          'ul',
+          null,
+          basedOn.map(({ title, creators }) =>
+            h('li', null, theirs(title, null, 200), ' by ', makersOf(creators))
+          )
+        ),
+      ],
     ],
     [
       'Version',
       [
         theirs(contents.version, null, 60),
         contents.date && `, ${dayOf(contents.date)}`,
-        contents.changes && h('span', null, ': ', theirs(contents.changes)),
+        contents.changes && h('div', null, lines(contents.changes)),
       ],
     ],
     ['Page', [linkTo(contents.homepage)]],
@@ -143,7 +165,8 @@ async function progressOf(app: App, { contents, fingerprint }: Work) {
   };
 }
 
-export async function details(app: App, work: Work): Promise<void> {
+/** Shows the page of a work. `said` is what has just happened there. */
+export async function details(app: App, work: Work, said?: string): Promise<void> {
   const { contents, fingerprint } = work;
   const { title, description, language } = titleIn(contents, navigator.languages);
   const missing = missingFor(contents, app.shelves !== null);
@@ -151,16 +174,20 @@ export async function details(app: App, work: Work): Promise<void> {
     progressOf(app, work),
     app.records?.work(fingerprint).catch(() => undefined),
   ]);
-  const again = () => details(app, work);
+  const again = (said: string) => details(app, work, said);
+  // A question or a work that was here before is over.
+  if (history.state) history.replaceState(null, '');
   const start = (way: Way) => () => begin(app, work, way);
 
   const previews = contents.previews ?? [];
   const chapters = contents.chapters ?? [];
-  const progress = progressPart(app, work, own, others, again);
+  const told = said ? h('p', { class: 'message', role: 'status', tabindex: '-1' }, said) : null;
+  const progress = progressPart(app, work, own, others, told, again);
   const motion = h('input', {
     type: 'checkbox',
     id: 'motion',
-    change: () => localStorage.setItem(LESS_MOTION, String(motion.checked)),
+    'aria-describedby': 'motion-more',
+    change: () => chooseMotion(motion.checked),
   });
   motion.checked = lessMotion();
 
@@ -177,7 +204,7 @@ export async function details(app: App, work: Work): Promise<void> {
         h('h1', null, theirs(title, language, 200)),
         title !== contents.title && h('p', null, theirs(contents.title, contents.language, 200)),
         h('p', { class: 'makers' }, makersOf(contents.creators)),
-        h('p', null, theirs(description, language)),
+        h('p', null, lines(description, language)),
         missing.length > 0
           ? h(
               'div',
@@ -196,21 +223,35 @@ export async function details(app: App, work: Work): Promise<void> {
           : h(
               'div',
               { class: 'row' },
-              button(actionOf(contents), start(WHOLE), 'main', { id: 'start' }),
+              button(actionOf(contents), start(WHOLE), 'main', {
+                id: 'start',
+                'aria-describedby': 'way-out',
+              }),
               previews.map((preview) =>
                 button(
-                  ['Try: ', theirs(preview.title, null, 120)],
+                  h('span', null, 'Try: ', theirs(preview.title, null, 120)),
                   start({ ...WHOLE, preview: preview.id }),
                   'plain',
                   {
-                    'aria-describedby': `preview-${preview.id}`,
+                    'aria-describedby': `preview-${preview.id} way-out`,
                     'data-preview': preview.id,
                   }
                 )
               )
             ),
         !missing.length && previews.map((preview) => aboutPreview(preview)),
-        h('p', { class: 'check' }, motion, h('label', { for: 'motion' }, 'Less motion')),
+        !missing.length && h('p', { class: 'small', id: 'way-out' }, WAY_OUT),
+        h(
+          'p',
+          { class: 'check' },
+          motion,
+          h('label', { for: 'motion' }, 'Less motion in all works')
+        ),
+        h(
+          'p',
+          { class: 'small', id: 'motion-more' },
+          'Some works only follow the setting of your browser or your system.'
+        ),
         !closesTheNetwork() &&
           h(
             'p',
@@ -264,6 +305,8 @@ export async function details(app: App, work: Work): Promise<void> {
       )
     )
   );
+  // Instead of the title, whoever did something hears what became of it.
+  told?.focus();
 }
 
 const aboutPreview = (preview: Preview) =>
@@ -281,41 +324,66 @@ function progressPart(
   work: Work,
   own: Kept | undefined,
   others: Kept[],
-  again: () => Promise<void>
+  told: HTMLElement | null,
+  again: (said: string) => Promise<void>
 ) {
   const { shelves } = app;
-  if (!shelves || (!own && !others.length)) return null;
+  if (!shelves || (!own && !others.length)) return told;
   const { fingerprint } = work;
   return h(
     'section',
     { 'aria-labelledby': 'progress' },
     h('h2', { id: 'progress' }, 'Your progress'),
+    told,
     own
-      ? h('p', null, `There is progress of ${dayOf(own.savedAt)}.`)
+      ? h('p', null, `There is progress of ${momentOf(own.savedAt)}.`)
       : h('p', null, 'There is none for this version yet.'),
-    h(
-      'div',
-      { class: 'row' },
-      own && button('Save it as a file', () => saveProgress(shelves, fingerprint, own)),
-      own &&
+    own &&
+      h(
+        'div',
+        { class: 'row' },
+        button('Save it as a file', () => saveProgress(shelves, own)),
         button('Delete it', async () => {
-          if (await deleteProgress(shelves, fingerprint)) await again();
-        }),
-      others.map((other) =>
-        button(`Take over that of version ${other.version}`, async () => {
-          const yes =
-            !own ||
-            (await sure(
-              'Replace the progress of this version?',
-              `Version ${other.version} keeps its own. What there is for this version is gone then.`,
-              'Replace it'
-            ));
-          if (!yes) return;
-          await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
-          await again();
+          if (await deleteProgress(shelves, fingerprint)) await again('The progress is deleted.');
         })
-      )
-    )
+      ),
+    others.length > 0 && [
+      h('h3', null, 'Of other files that say they are the same work'),
+      h(
+        'ul',
+        { class: 'lines' },
+        others.map((other, n) =>
+          h(
+            'li',
+            { class: 'line' },
+            h(
+              'div',
+              { id: `other-${n}` },
+              h('span', null, 'Version ', theirs(other.version, null, 60)),
+              h(
+                'span',
+                { class: 'small' },
+                theirs(other.creators.join(', '), null, 120),
+                `, ${momentOf(other.savedAt)}`
+              )
+            ),
+            button(
+              'Take it over',
+              async () => {
+                if ((await askAbout(app, work, other, own)) !== 'yes') return;
+                await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
+                leaveMessage(
+                  `This version has a copy of the progress of version ${other.version}.`
+                );
+                history.back();
+              },
+              'plain',
+              { 'aria-describedby': `other-${n}` }
+            )
+          )
+        )
+      ),
+    ]
   );
 }
 
@@ -352,50 +420,114 @@ async function saveAsPage(app: App, work: Work, title: string) {
   }
 }
 
-/** Shows a question of the player's own on the whole page, and is done with the answer. `null` means back. */
+/**
+ * Shows a question of the player's own on the whole page, and is done with the answer. The way back, also the browser's own, leads
+ * to the page of the work, and then there is no answer.
+ */
 function question<Answer extends string>(
   app: App,
   title: string,
   text: (Node | null | false)[],
   answers: Record<Answer, string>
-): Promise<Answer | null> {
+): Promise<Answer> {
+  if (!history.state?.asks) history.pushState({ asks: true }, '');
+  const more = { 'aria-describedby': 'asks' };
   return new Promise((done) => {
     app.show(
       title,
       h(
         'div',
         { class: 'question' },
-        h('h1', null, title),
-        ...text,
+        h('h1', more, title),
+        h('div', { id: 'asks' }, text),
         h(
           'div',
           { class: 'row' },
           (Object.entries(answers) as [Answer, string][]).map(([name, label]) =>
-            button(label, () => done(name), 'plain', { 'data-answer': name })
+            button(label, () => done(name), 'plain', { 'data-answer': name, ...more })
           )
         ),
         h(
           'p',
           null,
-          button('Back', () => done(null), 'quiet')
+          button('Back', () => history.back(), 'quiet')
         )
       )
     );
   });
 }
 
-async function begin(app: App, work: Work, way: Way): Promise<void> {
+/** Asks whether this file gets a copy of the progress of another one, of which nobody knows who made it (ID-8, ID-11). */
+function askAbout(app: App, work: Work, other: Kept, own?: Kept): Promise<'yes' | 'no'> {
+  const about = (head: string, { title, language, creators, version }: Owner, more?: string) =>
+    h(
+      'div',
+      null,
+      h('h2', null, head),
+      h('p', null, h('strong', null, theirs(title, language, 200))),
+      h('p', null, theirs(creators.join(', '), null, 300)),
+      h('p', null, 'Version ', theirs(version, null, 60)),
+      more && h('p', null, more)
+    );
+  return question(
+    app,
+    own ? 'Replace the progress of this file?' : 'Go on with your progress?',
+    [
+      h(
+        'p',
+        { 'data-asks': 'progress' },
+        'There is progress of another file that says it is the same work.'
+      ),
+      h(
+        'div',
+        { class: 'both' },
+        about('Your progress', other, `Last used on ${momentOf(other.savedAt)}`),
+        about('This file', ownerOf(work), own && `Its own is of ${momentOf(own.savedAt)}`)
+      ),
+      compareVersions(other.version, work.contents.version) > 0 &&
+        h(
+          'p',
+          { 'data-newer': true },
+          'The progress is from a newer version than this file. This one may not understand it.'
+        ),
+      h(
+        'p',
+        null,
+        'Nobody has checked whether both are by the same maker. If you go on, this file gets a copy, and the other one keeps its own.'
+      ),
+      own ? h('p', null, h('strong', null, 'What this file has of its own is gone then.')) : null,
+    ],
+    own
+      ? ({ yes: 'Replace it with a copy' } as Record<'yes' | 'no', string>)
+      : { yes: 'Go on with a copy', no: 'Start fresh' }
+  );
+}
+
+/** A start that the person has asked for already, on the page before this one. */
+const NEXT = 'next';
+export const startNext = (fingerprint: string, chapter: string | null) =>
+  sessionStorage.setItem(NEXT, JSON.stringify({ fingerprint, chapter }));
+
+/** Shows the page of a work that was opened just now, or starts it when that was the wish. */
+export async function goOn(app: App, work: Work, said?: string): Promise<void> {
+  const next = JSON.parse(sessionStorage.getItem(NEXT) ?? 'null');
+  sessionStorage.removeItem(NEXT);
+  if (next?.fingerprint !== work.fingerprint) return details(app, work, said);
+  return begin(app, work, { ...WHOLE, chapter: next.chapter }, true);
+}
+
+/** `agreed`: the person has said yes to what is in it a moment ago, before a preview. */
+async function begin(app: App, work: Work, way: Way, agreed = false): Promise<void> {
   const { contents, fingerprint } = work;
-  const back = () => details(app, work);
   // The browser may ask the person, so nothing waits for it (ID-14).
   void navigator.storage?.persist?.().catch(() => false);
 
   const mature = contents.content.audience === 'mature';
   const flashing = contents.accessibility.hazards.includes('flashing');
-  if (mature || flashing) {
-    const answer = await question(
+  if ((mature || flashing) && !agreed)
+    await question(
       app,
-      'Before it starts',
+      mature ? `This work is for adults${flashing ? ', and it flashes' : ''}` : 'This work flashes',
       [
         mature &&
           h(
@@ -419,59 +551,13 @@ async function begin(app: App, work: Work, way: Way): Promise<void> {
       ],
       { yes: mature ? 'I am an adult, start it' : 'Start it' }
     );
-    if (!answer) return back();
-  }
 
   const { shelves } = app;
   if (!way.preview && shelves && !(await shelves.began(fingerprint))) {
     const [other] = (await progressOf(app, work)).others;
     if (other) {
-      const newer = compareVersions(other.version, contents.version) > 0;
-      const about = (
-        head: string,
-        { title, language, creators, version }: Omit<Kept, 'id' | 'savedAt' | 'fingerprint'>,
-        more?: string
-      ) =>
-        h(
-          'div',
-          null,
-          h('h2', null, head),
-          h('p', null, h('strong', null, theirs(title, language, 200))),
-          h('p', null, theirs(creators.join(', '), null, 300)),
-          h('p', null, 'Version ', theirs(version, null, 60)),
-          more && h('p', null, more)
-        );
-      const answer = await question(
-        app,
-        'Go on with your progress?',
-        [
-          h(
-            'p',
-            { 'data-asks': 'progress' },
-            'There is progress of another file that says it is the same work.'
-          ),
-          h(
-            'div',
-            { class: 'both' },
-            about('Your progress', other, `Last used on ${dayOf(other.savedAt)}`),
-            about('This file', ownerOf(work))
-          ),
-          newer &&
-            h(
-              'p',
-              { 'data-newer': true },
-              'The progress is from a newer version than this file. This one may not understand it.'
-            ),
-          h(
-            'p',
-            null,
-            'Nobody has checked whether both are by the same maker. If you go on, this file gets a copy, and the other one keeps its own.'
-          ),
-        ],
-        { yes: 'Go on with a copy', no: 'Start fresh' }
-      );
-      if (!answer) return back();
-      if (answer === 'yes') await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
+      if ((await askAbout(app, work, other)) === 'yes')
+        await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
       else await shelves.begin(fingerprint, ownerOf(work));
     }
   }
