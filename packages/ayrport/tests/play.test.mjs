@@ -276,7 +276,7 @@ describe('plays', { concurrency: 4, skip }, () => {
       ...wide,
       startWithin: 1,
     });
-    has(report, /^start: .*never that it is ready/, 'RUN-20');
+    has(report, /^start: .*never that it is ready/, 'MSG-28');
     assert.equal(report.runs[0].started, false);
   });
 

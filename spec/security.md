@@ -51,8 +51,10 @@ of the work (`frame-src`).
 **SEC-4** (player) When the browser can't block all of them, the player MUST say so where a person can see it, and MUST
 NOT promise that the work has no network.
 
-In December 2026, only browsers based on Chromium 152 or later can block WebRTC and name lookups, with the header
-`Connection-Allowlist`. In Firefox and Safari a work can still send something to another computer in this way.
+In December 2026, only browsers based on Chromium 152 or later can block all of them, with the header
+`Connection-Allowlist`. In Firefox, `X-DNS-Prefetch-Control: off` stops the name lookups, and WebRTC stays open. In
+Safari, WebRTC and `<link rel="preconnect">` stay open. So in these two a work can still send something to another
+computer.
 
 **SEC-5** (work) A work MUST NOT need the network, and MUST NOT try to reach it.
 
@@ -97,6 +99,7 @@ Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' '
   object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' PLAYER;
   sandbox allow-scripts allow-same-origin allow-pointer-lock
 Connection-Allowlist: (response-origin)
+X-DNS-Prefetch-Control: off
 Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), midi=(), usb=(), serial=(), hid=(),
   bluetooth=(), payment=(), publickey-credentials-get=(), publickey-credentials-create=(), clipboard-read=()
 X-Content-Type-Options: nosniff

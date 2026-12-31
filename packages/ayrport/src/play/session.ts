@@ -273,7 +273,7 @@ export class Session {
     while (waiting()) await wait(50);
     if (this.#loading && !this.#ready)
       this.problem('start', 'The work said that it is loading, and never that it is ready.', {
-        rule: 'RUN-20',
+        rule: 'MSG-28',
       });
     this.#startedAfter = waited ? this.at : loadedAt;
     if (waited) await wait(SETTLE);

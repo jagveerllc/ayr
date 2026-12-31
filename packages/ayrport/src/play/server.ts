@@ -65,6 +65,7 @@ const headers = (player: string) => ({
     'report-uri /__ayr/report',
   ].join('; '),
   'Connection-Allowlist': '(response-origin)',
+  'X-DNS-Prefetch-Control': 'off',
   'Permissions-Policy': [
     'camera',
     'microphone',

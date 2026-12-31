@@ -113,6 +113,9 @@ page has loaded, the player MUST take that as `ready`.
 full screen, and when a browser runs the work and the player's page in one process and the work keeps it busy, the
 browser's own way out is enough.
 
+A swipe to the side, or the Back key of a phone, can mean to a browser that it leaves the player's page. With an entry
+of its own in the browser's history, a player notices that and can close the work [as it should](messages.md#the-end).
+
 ## Chapters
 
 **RUN-22** (player) A player that starts a work at a [chapter](contents.md#ways-into-the-work) MUST open the `entry` of
