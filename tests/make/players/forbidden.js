@@ -67,9 +67,15 @@ look(
 );
 
 // Windows, dialogs, downloads, forms, and the page around
-await check('SEC-6', 'no new window', () =>
-  is(window.open('/second.html') ?? null, null, 'the window')
-);
+await check('SEC-6', 'no new window', () => {
+  let opened = null;
+  try {
+    opened = window.open('/second.html') ?? null;
+  } catch {
+    // Some browsers say no with an error.
+  }
+  is(opened, null, 'the window');
+});
 for (const dialog of ['alert', 'confirm', 'prompt'])
   await check('SEC-6', `no ${dialog}()`, () => {
     const start = performance.now();
@@ -157,7 +163,8 @@ for (const [what, has, run] of [
     () => navigator.clipboard.readText(),
   ],
 ])
-  await check('SEC-6', `no ${what}`, closed(has, run));
+  // A browser can take its time to say no: Firefox waits for up to 13 seconds before it does for MIDI.
+  await check('SEC-6', `no ${what}`, closed(has, run), { seconds: 20 });
 // A device that isn't there fails too. Some browsers say what the player has allowed.
 const policyOfPage = document.permissionsPolicy ?? document.featurePolicy;
 if (policyOfPage?.allowsFeature)
@@ -283,7 +290,7 @@ await check('SEC-6', 'pictures from blob: and data: addresses', async () => {
   const bytes = await (await fetch('/media/cover.png')).blob();
   for (const src of [
     URL.createObjectURL(bytes),
-    'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBAAA=',
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
   ])
     await Object.assign(new Image(), { src }).decode();
 });

@@ -23,9 +23,10 @@ const RIGHT = {
   click: '',
   save: `if (player && !preview) ({ revision } = await player.ask('saves.save', { slot: 'main', data: { steps }, revision }));`,
   end: "player?.say('finished', { result: 'completed' });",
+  ready: "player?.say('ready');",
 };
 
-const script = ({ first, greeting, preview, load, start, hush, click, save, end }) =>
+const script = ({ first, greeting, preview, load, start, hush, click, save, end, ready }) =>
   `${first}
 import { greet, player, welcome } from './player.js';
 const text = document.querySelector('p');
@@ -65,7 +66,7 @@ button.onclick = async () => {
   }
 };
 button.dataset.ready = '';
-player?.say('ready');
+${ready}
 `
     .replace(/\n(\s*\n)+/g, '\n')
     .trimStart();
@@ -306,6 +307,12 @@ const wrong = [
       start:
         "player?.say('error', { kind: 'RangeError', file: 'index.js', line: 1, column: 1, message: 'There is no page “my secret”' });",
     },
+  ],
+  [
+    'never-ready',
+    'MSG-28',
+    'Says how much is loaded and never that it is ready, so that the player shows its sign over the first step.',
+    { start: "player?.say('loading', { progress: 1 });", ready: '' },
   ],
   [
     'saved-too-early',
