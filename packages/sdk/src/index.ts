@@ -1,6 +1,6 @@
 // What a work calls to talk to its player (spec/messages.md). It also works without one: then saves and settings stay in
 // the browser's storage, as far as there is any.
-import { type Services, createAnswers } from './answers.js';
+import { type Services, changesOf, createAnswers } from './answers.js';
 import {
   type Achievement,
   type ErrorCode,
@@ -34,7 +34,7 @@ const MOST_ERRORS = 10;
 const MOST_SAID = 100;
 /** With these a browser can take a page as used, and allows it to sound. */
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'];
-/** Errors that say that nothing was done. After any other, a work can't know. */
+/** Errors that say that nothing was done (MSG-29). After any other, a work can't know. */
 const REFUSED: readonly string[] = [
   'unsupported',
   'unavailable',
@@ -284,10 +284,11 @@ class Player {
 
     /**
      * Saves `data`, as `JSON.stringify` writes it. It is stored when the promise is fulfilled. When the slot has a save
-     * that this page hasn't loaded, for example because another window wrote it, this fails with `conflict`. While
-     * one save is on its way, only the newest of those after it is sent.
+     * that this page hasn't loaded, for example because another window wrote it, this fails with `conflict`, and with
+     * `invalid` when JSON would lose something, such as what is in a `Map`. While one save is on its way, only the newest
+     * of those after it is sent.
      */
-    save: (slot: string, data: unknown): Promise<SaveInfo> =>
+    save: async (slot: string, data: unknown): Promise<SaveInfo> =>
       this.#newest(
         `save ${slot}`,
         copyOf(data),
@@ -312,10 +313,11 @@ class Player {
     },
 
     /** Changes the settings that are named, and gives back all of them. `null` removes one. */
-    update: (changes: Record<string, Setting | null>): Promise<Settings> =>
+    update: async (changes: Record<string, Setting | null>): Promise<Settings> =>
       this.#newest(
         'settings',
-        { ...changes },
+        // Checked before it joins others that wait, so that a wrong one fails alone.
+        { ...changesOf({ changes }) },
         (older, newer) => ({ ...older, ...newer }),
         async (all) => {
           const answer = await this.request('settings.update', { changes: all });
@@ -589,14 +591,45 @@ const nextTask = () =>
     port2.postMessage(null);
   });
 
-/** What will be saved, so that the work can go on changing its own. */
+/**
+ * What will be saved, so that the work can go on changing its own. JSON makes `{}` of a `Map` and `null` of `NaN` without a
+ * word, so this refuses them. What has a `toJSON`, such as a `Date`, says itself what it is in JSON.
+ */
 function copyOf(data: unknown): unknown {
+  const places = new Map<unknown, string>();
   try {
-    return JSON.parse(JSON.stringify(data)) as unknown;
-  } catch {
+    const text = JSON.stringify(data, function (this: object, name: string, value: unknown) {
+      const above = places.get(this);
+      const place = above === undefined ? 'data' : above + stepTo(this, name);
+      const lost = lostInJson(value);
+      if (lost) refuse('invalid', `JSON can't hold ${lost}, which is in ${place.slice(0, 200)}.`);
+      if (typeof value === 'object') places.set(value, place);
+      return value;
+    });
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
     // A loop, for example. The player says what is wrong with it.
     return data;
   }
+}
+
+const stepTo = (above: object, name: string) =>
+  Array.isArray(above)
+    ? `[${name}]`
+    : /^[A-Za-z_$][\w$]*$/.test(name)
+      ? `.${name}`
+      : `[${JSON.stringify(name)}]`;
+
+/** What JSON would make something else of, in words, or an empty text. */
+function lostInJson(value: unknown): string {
+  if (typeof value === 'bigint') return 'a BigInt';
+  if (typeof value === 'number') return Number.isFinite(value) ? '' : String(value);
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return '';
+  // The browser's own objects have a name here. JSON sees only what a script has put on them.
+  const name = Object.prototype.toString.call(value).slice('[object '.length, -1);
+  const empty = ArrayBuffer.isView(value) || !Object.keys(value).length;
+  return name !== 'Object' && empty ? `this kind of object (${name})` : '';
 }
 
 /** The folder of this script. Another work can be at the same address, in another one. */

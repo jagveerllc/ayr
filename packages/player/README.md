@@ -59,5 +59,9 @@ const additions = {
 A service that isn't there answers `unavailable`, and in a `preview` all of them do. The requests of one service are answered one after
 the other. What an addition gets isn't checked: only the addition knows what is right.
 
+`failed` is the only answer when you don't know whether something was done, such as when the connection is lost after a save was sent.
+Every error that isn't a `RequestError` becomes `failed`. With any other code a work takes it that nothing has changed, so
+`unavailable` is only for a request that never left ([MSG-29](../../spec/messages.md#requests-answers-and-events)).
+
 `on.wrong(rule, text)` says what a work does against the specification, for tests and editors. [`ayrport test`](../ayrport/README.md)
 uses it.

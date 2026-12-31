@@ -1,5 +1,5 @@
 // Makes small works for the tests, as folders or as .ayr files.
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pack } from '@jagveerllc/ayrport-file';
@@ -62,6 +62,17 @@ export const page = (html, script = '', { style = '', greets = true } = {}) => `
 </script>
 </body>
 </html>`;
+
+/** The files of the example in the SDK's guide, and the SDK. */
+export async function example() {
+  const sdk = new URL('../../sdk/', import.meta.url);
+  const guide = await readFile(new URL('README.md', sdk), 'utf8');
+  const [html, main] = ['html', 'js'].map(
+    (kind) => new RegExp('```' + kind + '\n(.*?)```', 's').exec(guide)[1]
+  );
+  const script = await readFile(new URL('dist/ayrport.js', sdk), 'utf8');
+  return { 'index.html': html, 'main.js': main, 'ayrport.js': script };
+}
 
 export async function folder(files, contents = {}) {
   const path = await mkdtemp(join(tmpdir(), 'ayr-work-'));

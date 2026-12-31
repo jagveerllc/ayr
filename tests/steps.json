@@ -140,6 +140,10 @@
     {"id": "same-id", "rules": ["MSG-8"], "for": "player", "about": "A second request with an `id` that is still open. A work can’t know what is still open, so this is for whoever makes the player.", "steps": [
       {"do": "Hold back the answer to a request of a work, for example with a slow storage. Send another request with the same `id`, and then let the first go on."},
       {"see": "One answer comes, the one to the first request."}
+    ]},
+    {"id": "lost-connection", "rules": ["MSG-29"], "for": "player", "about": "A save that is stored, and whose answer from the server gets lost. A work can’t bring that about, so this is for whoever makes a player that keeps progress on a server.", "steps": [
+      {"do": "Let the server store what a work saves, and end the connection before its answer arrives."},
+      {"see": "The work gets the error `failed`, and none of the others."}
     ]}
   ]
 }

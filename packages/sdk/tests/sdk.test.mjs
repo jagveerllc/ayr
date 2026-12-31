@@ -199,6 +199,68 @@ test('joins changes of the settings that wait', async () => {
   );
 });
 
+test('refuses a wrong setting alone, and not what waits with it', async () => {
+  const { page, player } = await played();
+  const update = (changes) => code(player.settings.update(changes));
+  const first = update({ speed: 1 });
+  await rest();
+  const all = [{ speed: 2 }, { volume: NaN }, { '1st': true }, null, { muted: true }].map(update);
+  await rest();
+  await page.tell({ id: 1, result: { settings: { speed: 1 } } });
+  assert.deepEqual(page.said[1].with, { changes: { speed: 2, muted: true } });
+  await page.tell({ id: 2, result: { settings: { speed: 2, muted: true } } });
+  assert.equal(await first, 'worked');
+  assert.deepEqual(await Promise.all(all), ['worked', 'invalid', 'invalid', 'invalid', 'worked']);
+});
+
+test('refuses to save what JSON would lose, says where it is, and saves the rest', async () => {
+  const { page, player } = await played();
+  const items = [1, { when: new Date(0), 'a name': [0, 2, NaN] }];
+  const loop = {};
+  loop.loop = loop;
+  const wrong = [
+    [new Map([[1, 2]]), /this kind of object \(Map\), which is in data\./],
+    [{ level: { seen: new Set() } }, /\(Set\), which is in data\.level\.seen\./],
+    [{ items }, /NaN, which is in data\.items\[1\]\["a name"\]\[2\]\./],
+    [[-Infinity], /-Infinity, which is in data\[0\]\./],
+    [{ map: new Uint8Array(3) }, /\(Uint8Array\), which is in data\.map\./],
+    [{ big: 1n }, /a BigInt, which is in data\.big\./],
+    [{ error: new Error('no') }, /\(Error\), which is in data\.error\./],
+  ];
+  const right = player.saves.save('other', 1);
+  for (const [data, message] of wrong)
+    await assert.rejects(player.saves.save('main', data), { code: 'invalid', message });
+  await rest();
+  assert.equal(page.said.length, 1);
+  await page.tell(saved(1, 1, 'other'));
+  await right;
+
+  class Hero {
+    lives = 3;
+    jump = () => {};
+    get [Symbol.toStringTag]() {
+      return 'Hero';
+    }
+  }
+  const none = Object.create(null);
+  const one = { x: 1 };
+  void player.saves.save('main', [new Date(0), new Hero(), none, {}, [], undefined, one, one]);
+  // The player says what is wrong with this one.
+  void player.saves.save('loop', loop).catch(() => {});
+  await rest();
+  assert.deepEqual(page.said[1].with.data, [
+    '1970-01-01T00:00:00.000Z',
+    { lives: 3 },
+    {},
+    {},
+    [],
+    null,
+    { x: 1 },
+    { x: 1 },
+  ]);
+  assert.equal(page.said.length, 3);
+});
+
 test('has 32 requests open at most, and sends the others later', async () => {
   const { page, player } = await played();
   const all = Array.from({ length: 40 }, () => player.scores.mine('points'));

@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { SCREENS, Tester, openWork, readRoute } from '../dist/play/index.js';
-import { file, folder, page, tone } from './works.mjs';
+import { example, file, folder, page, tone } from './works.mjs';
 
 const browser = process.env.CHROME;
 const noSandbox = process.getuid?.() === 0;
@@ -52,6 +52,17 @@ describe('plays', { concurrency: 4, skip }, () => {
 
   test('a story comes to its end on both screens, and opens again with what was saved', async () => {
     const report = await tester.test(await story(), { toTheEnd: true });
+    assert.deepEqual(
+      report.runs.flatMap((run) => run.problems),
+      []
+    );
+    assert.equal(report.ok, true);
+  });
+
+  test('the example of the SDK’s guide comes to its end, and nothing about it could be better', async () => {
+    const report = await tester.test(await folder(await example(), { uses: ['saves'] }), {
+      toTheEnd: true,
+    });
     assert.deepEqual(
       report.runs.flatMap((run) => run.problems),
       []

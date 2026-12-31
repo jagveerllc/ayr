@@ -124,7 +124,13 @@ in the form of `2026-12-31T12:00:00Z`, with a fraction of the second or without.
 | `too-large` | More than is allowed |
 | `full` | No room for another save |
 | `busy` | Too many requests. Try again later |
-| `failed` | Something else went wrong. Trying again can help |
+| `failed` | Something else went wrong, or the player doesn't know whether it was done. Trying again can help |
+
+**MSG-29** (player) A player MUST answer `failed` when it doesn't know whether it did what was asked. With every other
+code of this list, nothing has changed.
+
+When the connection to a server is lost after a save was sent, the answer is `failed`. `unavailable` is for a request
+that never left.
 
 ## Services
 

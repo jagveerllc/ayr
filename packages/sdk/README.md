@@ -1,7 +1,7 @@
 # ayrport-sdk
 
 What a work in an [`.ayr` file](../../README.md) calls to talk to its player: it saves progress, keeps settings and scores, unlocks
-achievements, stops when the person looks away and says that it is finished. One file of 28 KB, `ayrport.js`, that goes into the
+achievements, stops when the person looks away and says that it is finished. One file of 29 KB, `ayrport.js`, that goes into the
 work. It needs nothing else, and nothing of it is loaded from anywhere.
 
 A work that uses it also runs without a player: on any website, or while you make it. Then its saves stay in that browser.
@@ -22,6 +22,11 @@ A page with a button that counts and sounds, and a moon that moves until the per
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width" />
   <title>Moons</title>
+  <style>
+    body { margin: 1rem; font: 1.25rem system-ui; text-align: center; }
+    #moon { width: fit-content; margin: auto; font-size: 4rem; }
+    button { padding: 0.75rem 1.5rem; font: inherit; }
+  </style>
   <h1>Moons</h1>
   <div id="moon" aria-hidden="true">🌙</div>
   <button>Count a moon</button>
@@ -81,7 +86,8 @@ button.addEventListener('click', count);
 player.ready();
 ```
 
-With an [`ayr.json`](../../spec/contents.md) that has `"uses": ["saves"]`, this is a whole work.
+With an [`ayr.json`](../../spec/contents.md) that has `"uses": ["saves"]`, this is a whole work, and [`ayrport
+test`](../ayrport/README.md#test) plays it to its end.
 
 ## Start
 
@@ -110,10 +116,18 @@ The person covers the work, turns the sound off or leaves. A work that uses thes
   called with that too. Start and stop everything that sounds there, and it is right in every player.
 - `player.animate((seconds) => …)` draws. It gives the time since the last picture, at most a tenth of a second, and stops during a
   pause. Move things by `seconds` and not by pictures, because one screen shows 30 of them a second and another 120.
-- `player.on('closing', () => …)` is the last moment to save. The player waits up to two seconds for the promise of the listener and for
-  everything that is on its way. A work that saves with every change needs nothing here.
+- `player.on('closing', () => …)` is called when the person closes the work in the player. The player waits up to two seconds for the
+  promise of the listener and for everything that is on its way.
 
 Each of them gives back a function that ends it.
+
+**Save when something happened, and not at the end.** When the person closes the browser's tab, reloads it or goes to another address,
+`closing` doesn't come, and what a work saves only during a pause is lost too. No player can prevent that. A work that saves with every
+change needs neither.
+
+**One page talks to the player.** A page in a frame inside the work has no player: its `connect()` waits two seconds, and what it saves
+isn't part of the person's progress. So the page around it calls the SDK and passes on what the inner one needs, for example with
+`postMessage`.
 
 ## Saves, settings, scores
 
@@ -127,7 +141,12 @@ Each of them gives back a function that ends it.
 | `achievements.unlock(id)`, `achievements.list()` | For the `achievements` of the contents list |
 | `person.get()` | `{ name }`, which is `null` unless the person agreed |
 
-Save as often as you like. While one save is on its way, only the newest of those after it is sent.
+Save as often as you like. While one save is on its way, only the newest of those after it is sent. Changes of settings that wait are
+sent together, and one that has a wrong form fails alone.
+
+A save is what `JSON.stringify` makes of the data. What JSON would lose without a word is refused with `invalid`, and the error names its
+place, such as `data.level.items[3]`: `NaN` and `Infinity`, a `Map`, a `Set`, a typed array. Save `[...map]` instead, for example. A
+`Date` becomes a text. Members that are functions or `undefined` are left out, and in a list they become `null`.
 
 After `failed`, nobody knows whether the data was stored: perhaps only the answer got lost. The next save, or `delete`, in that slot first
 sends the one before it again, so this doesn't end in a `conflict`.
@@ -137,6 +156,7 @@ A request that fails throws a `RequestError`, and its `code` says why. These nee
 | `code` | What to do |
 | --- | --- |
 | `conflict` | Another window has saved into this slot. Load it, and go on from there or ask |
+| `invalid` | A mistake in the work. The error says what is wrong |
 | `unavailable` | There is no such service now, or no space. Go on without it, and say that nothing is saved |
 | `too-large`, `full` | Save less |
 | `failed`, `busy` | Try again later |

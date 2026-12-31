@@ -1,21 +1,17 @@
 // The example of the SDK's guide in a real browser: in a player that keeps its progress in the browser's database, and on a
 // website without a player. Needs a browser in CHROME. With BROWSER=firefox or webkit it is one of those.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import * as playwright from 'playwright-core';
 import { openWork } from '../../ayrport/dist/play/index.js';
+import { example } from '../../ayrport/tests/works.mjs';
 
 const { CHROME, BROWSER = 'chromium' } = process.env;
 const packages = new URL('../../', import.meta.url);
 
-const guide = await readFile(new URL('sdk/README.md', packages), 'utf8');
-const [html, main] = ['html', 'js'].map(
-  (kind) => new RegExp('```' + kind + '\n(.*?)```', 's').exec(guide)[1]
-);
 const TYPES = { html: 'text/html', js: 'text/javascript' };
 
 const PLAYER = `
@@ -70,10 +66,9 @@ describe(
         format: 'esm',
         write: false,
       });
+      const work = Object.entries(await example()).map(([name, text]) => [`/${name}`, text]);
       const files = {
-        '/index.html': html,
-        '/main.js': main,
-        '/ayrport.js': await readFile(new URL('sdk/dist/ayrport.js', packages)),
+        ...Object.fromEntries(work),
         '/player.html': '<!doctype html><script type="module" src="player.js"></script>',
         '/player.js': bundle.outputFiles[0].contents,
       };

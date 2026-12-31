@@ -25,7 +25,8 @@ export interface Board {
 
 /**
  * What a player does for a work. Everything it gets here has been checked. It refuses with a `RequestError`, such as
- * `conflict`. Any other error becomes `failed`. A service that isn't there answers `unavailable`.
+ * `conflict`, and then nothing has changed. Any other error becomes `failed`, which is also right when nobody knows whether
+ * something has (MSG-29). A service that isn't there answers `unavailable`.
  */
 export interface Services {
   saves?: {
@@ -101,7 +102,7 @@ function dataOf({ data }: Values) {
   return data;
 }
 
-function changesOf({ changes }: Values) {
+export function changesOf({ changes }: Values) {
   if (!isObject(changes)) return refuse('invalid', 'changes is an object.');
   for (const [key, value] of Object.entries(changes)) {
     if (!/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(key))
