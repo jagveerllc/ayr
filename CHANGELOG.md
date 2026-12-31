@@ -12,7 +12,7 @@ The format is settled: a file that is right today stays right.
 - Everything that reads files opens every version 1.x. About a file of a later one, `ayrport check` says that it knows only what 1.0 has,
   and takes what it doesn't know for something new rather than for a mistake.
 
-## Unreleased
+## 0.9.0-rc.2
 
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large
   files in parts, and doesn't go back to an older version unasked.
@@ -56,6 +56,9 @@ The format is settled: a file that is right today stays right.
   second below what the player laid over it.
 - The page of a work says which of its files an AI model made, wholly or in part, and names the makers and licenses of single files. It says
   only what the file says, and calls typefaces, the words in a JSON file and the pack of a Godot game by what they are.
+- The Ayrport Player as an app for macOS, Windows and Linux. It opens `.ayr` files with a double click, and no work can reach the internet
+  in it. The player in a browser offers it to people on a computer. Apple and Microsoft haven't signed it yet, so macOS and Windows warn about it: the
+  page says how to open it, and how to check the file.
 
 ## 0.9.0-rc.1
 

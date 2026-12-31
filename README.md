@@ -19,11 +19,12 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | 1.0 |
 | [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows 1.0 |
 | [Player](packages/player/README.md) | A page that opens, plays and keeps files in a browser, also offline, and the parts for a player of your own | Follows 1.0 |
+| [App](apps/desktop/README.md) | The same player as an app for macOS, Windows and Linux | Follows 1.0 |
 | [Godot add-on](packages/godot/README.md) | Exports a game straight to `.ayr`, in Godot's export window or with one command | 1.0 |
 
 ## Read on
 
-- **To open a file**, use [`ayrport play`](packages/ayrport/README.md#play), or [put the player on a server](packages/player/README.md#put-it-on-a-server).
+- **To open a file**, install [the app](apps/desktop/README.md), use [`ayrport play`](packages/ayrport/README.md#play), or [put the player on a server](packages/player/README.md#put-it-on-a-server).
 - **To make something new**, start from [a template](packages/ayrport/templates/README.md).
 - **To make a file from a web page or a game that you have**, follow [your first file](packages/ayrport/README.md#your-first-file).
 - **To make a file from a Godot game**, add [the add-on](packages/godot/README.md#add-it-to-a-game).

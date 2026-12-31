@@ -1,0 +1,56 @@
+# Builds, installs and tests the app for the desktop on each system, when a pull request changes what is in it. As in
+# pull-request.yml, nobody has read that code yet: this job can read the repository and nothing else, and what it makes isn't signed.
+name: desktop
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/desktop.yml
+      - apps/desktop/**
+      - packages/file/**
+      - packages/player/**
+      - tests/players/**
+      - tools/desktop.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop ${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would change the ends of the lines, and with them every fingerprint.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: tools/desktop.sh build
+      - run: tools/desktop.sh test
+      # One run says everything that is wrong.
+      - if: ${{ !cancelled() }}
+        run: tools/desktop.sh package
+      - if: ${{ !cancelled() }}
+        run: tools/desktop.sh install
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.system }}
+          retention-days: 3
+          path: apps/desktop/artifacts/Ayrport-Player-*

@@ -4,5 +4,11 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "files": ["src/messages/index.ts", "src/serving.ts", "src/hosting.ts", "src/serve.ts"]
+  "files": [
+    "src/messages/index.ts",
+    "src/serving.ts",
+    "src/hosting.ts",
+    "src/answers.ts",
+    "src/serve.ts"
+  ]
 }

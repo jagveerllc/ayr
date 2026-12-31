@@ -19,8 +19,9 @@ case "${1:-checks}" in
     export CHROME GODOT
     npm run build
     # Each file opens several pages at once. With more files side by side, works wait for the machine and not for a person. Some
-    # come alone at the end: the player's page can't be quick while the machine draws games, and a 3D game needs all of it.
-    alone='^packages/(player/tests/(collection|hostile|site)|godot/tests/export|ayrport/tests/templates)\.'
+    # come alone at the end: the player's page can't be quick while the machine draws games, a 3D game needs all of it, and the
+    # works of the eval have to come to their end in 45 seconds.
+    alone='^(packages/(player/tests/(collection|hostile|site)|godot/tests/export|ayrport/tests/templates)|eval/eval)\.'
     all=$(printf '%s\n' packages/*/tests/*.test.mjs eval/*.test.mjs)
     grep -vE "$alone" <<<"$all" | xargs node --test --test-concurrency=3
     grep -E "$alone" <<<"$all" | xargs node --test --test-concurrency=1

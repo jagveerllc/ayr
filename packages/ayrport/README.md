@@ -20,6 +20,8 @@ npm install --global ayrport@next
 ayrport --help
 ```
 
+To try it once without installing it, write `npx ayrport@next` in place of `ayrport`.
+
 `ayrport <command> --help` lists the options. Each command ends with 0 when all is well, with 1 when a work has a problem and with 2
 when it can't run, and prints JSON with `--json`. Only `publish` sends anything anywhere.
 

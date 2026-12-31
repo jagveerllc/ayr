@@ -13,6 +13,15 @@ updates:
       npm-minor:
         update-types: [minor, patch]
 
+  # Electron brings Chromium, whose new versions close security holes, so its major versions are wanted too.
+  - package-ecosystem: npm
+    directory: /apps/desktop
+    schedule:
+      interval: weekly
+    groups:
+      desktop:
+        patterns: ['*']
+
   # What the workflows run.
   - package-ecosystem: github-actions
     directory: /

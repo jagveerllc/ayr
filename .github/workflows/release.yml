@@ -1,7 +1,7 @@
 # Publishes the packages on npmjs.com. A tag vX.Y.Z (or vX.Y.Z-rc.N) on a commit of main starts it: the checks of
-# cloudbuild/ci.yaml run again in the same image, and the archives they made wait for the approval of the environment
-# `release`. npm trusts this file in this repository, so no key is kept anywhere (docs/release.md). The add-on for Godot isn't on
-# npm: it goes on the page of the release.
+# cloudbuild/ci.yaml run again in the same image, and then the archives they made go out. npm trusts this file in this repository, with
+# the environment `release`, so it needs no key (docs/release.md). The add-on for Godot isn't on npm: it goes on the page of the
+# release, and so does the app for the desktop, which each system builds and signs for itself.
 # Every action is pinned to a commit, because this workflow can publish. Dependabot moves the pins.
 name: release
 
@@ -23,19 +23,35 @@ jobs:
     env:
       BUILD_ID: ${{ github.run_id }}
       TAG_NAME: ${{ github.ref_name }}
+    outputs:
+      signed: ${{ steps.app.outputs.signed }}
     steps:
-      # GitHub makes a missing environment by itself, and one without a reviewer lets the job below publish at once.
-      - name: The environment release needs an approval
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/environments/release" \
-            --jq '.protection_rules | any(.type == "required_reviewers" and (.reviewers | length) > 0)' | grep -qx true ||
-            { echo "::error::Give the environment release a required reviewer (docs/release.md)"; exit 1; }
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Whether this version of the app is signed. The player's page says the same to people.
+      - id: app
+        run: jq -r '"signed=\(.signed)"' apps/desktop/package.json >>"$GITHUB_OUTPUT"
+      # GitHub makes a missing environment by itself, and every branch could publish with that one.
+      - name: Only tags use the environments
+        run: |
+          only_tags() {
+            gh api "repos/$GITHUB_REPOSITORY/environments/$1/deployment-branch-policies" \
+              --jq '(.branch_policies | length) > 0 and all(.branch_policies[]; .type == "tag")' | grep -qx true ||
+              { echo "::error::Let only tags use the environment $1 (docs/release.md)"; exit 1; }
+          }
+          only_tags release
+          # What this one signs waits for an approval.
+          if [[ "$SIGNED" == true ]]; then
+            only_tags signing
+            gh api "repos/$GITHUB_REPOSITORY/environments/signing" \
+              --jq '.protection_rules | any(.type == "required_reviewers" and (.reviewers | length) > 0)' | grep -qx true ||
+              { echo "::error::Give the environment signing a required reviewer (docs/release.md)"; exit 1; }
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.app.outputs.signed }}
       - name: The tag is on main
         run: |
           git merge-base --is-ancestor HEAD origin/main
@@ -102,7 +118,244 @@ jobs:
           notes="What is new is in [CHANGELOG.md](https://github.com/$GH_REPO/blob/$TAG_NAME/CHANGELOG.md)."
           kind=()
           [[ "$TAG_NAME" != *-* ]] || kind=(--prerelease)
-          gh release create "$TAG_NAME" artifacts/*.zip --verify-tag --title "$TAG_NAME" --notes "$notes" "${kind[@]}"
+          # It becomes the latest one when the app is on it, because websites and the app itself look there for that.
+          gh release create "$TAG_NAME" artifacts/*.zip --verify-tag --title "$TAG_NAME" --notes "$notes" --latest=false "${kind[@]}"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+
+  # The app, in three steps, because it needs code of others to build and to test, and none of that may come near what can sign. Here
+  # it is built, with the right to read and nothing else.
+  app:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would change the ends of the lines, and with them every fingerprint.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: tools/desktop.sh build
+        env:
+          PRIVACY_POLICY: ${{ vars.PRIVACY_POLICY }}
+          TERMS_OF_SERVICE: ${{ vars.TERMS_OF_SERVICE }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-${{ matrix.system }}
+          if-no-files-found: error
+          path: apps/desktop/dist
+
+  # The next three take the app as it is, and install only what packs it. Those that sign have an environment of their own, with which
+  # `publish` shares nothing: npm trusts only `release`. Its approval doesn't hold `publish` up. As long as the app isn't signed, they have
+  # none, and nothing to sign with (docs/release.md).
+  macos:
+    needs: [check, app]
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: ${{ needs.check.outputs.signed == 'true' && 'signing' || '' }}
+    permissions:
+      contents: read
+    outputs:
+      installers: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-macos-26
+          path: apps/desktop/dist
+      - run: tools/desktop.sh prepare
+      # Only this step has the keys.
+      - name: Package
+        run: |
+          if [[ -n "$APPLE_KEY" ]]; then
+            export APPLE_API_KEY="$RUNNER_TEMP/apple.p8"
+            trap 'rm -f "$APPLE_API_KEY"' EXIT
+            (umask 077; printf '%s\n' "$APPLE_KEY" >"$APPLE_API_KEY")
+          fi
+          tools/desktop.sh package
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          CSC_LINK: ${{ secrets.APPLE_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-macos-26
+          if-no-files-found: error
+          path: |
+            apps/desktop/artifacts/Ayrport-Player-*
+            apps/desktop/artifacts/latest*.yml
+
+  # Microsoft trusts the environment `signing` of this repository, so there is no key: whatever runs in this job could sign.
+  windows:
+    needs: [check, app]
+    runs-on: windows-2025
+    timeout-minutes: 60
+    environment: ${{ needs.check.outputs.signed == 'true' && 'signing' || '' }}
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      installers: ${{ steps.upload.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would change the ends of the lines, and with them every fingerprint.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-windows-2025
+          path: apps/desktop/dist
+      - run: tools/desktop.sh prepare
+      - name: Sign in
+        if: ${{ vars.AZURE_CLIENT_ID != '' }}
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          echo "::add-mask::$token"
+          az login --service-principal --username "$CLIENT" --tenant "$TENANT" --federated-token "$token" \
+            --allow-no-subscriptions --output none
+        env:
+          CLIENT: ${{ vars.AZURE_CLIENT_ID }}
+          TENANT: ${{ vars.AZURE_TENANT_ID }}
+      - name: Package
+        run: tools/desktop.sh package
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          SIGNING_ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+          SIGNING_ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          SIGNING_PROFILE: ${{ vars.SIGNING_PROFILE }}
+          SIGNER: ${{ vars.SIGNER }}
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-windows-2025
+          if-no-files-found: error
+          path: |
+            apps/desktop/artifacts/Ayrport-Player-*
+            apps/desktop/artifacts/latest*.yml
+
+  linux:
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      installers: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-ubuntu-24.04
+          path: apps/desktop/dist
+      - run: tools/desktop.sh prepare
+      - run: tools/desktop.sh package
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-ubuntu-24.04
+          if-no-files-found: error
+          path: |
+            apps/desktop/artifacts/Ayrport-Player-*
+            apps/desktop/artifacts/latest*.yml
+
+  # Installs what people will get, and opens a file with it. It has the right to read again and nothing else.
+  try:
+    needs: [macos, windows, linux]
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would change the ends of the lines, and with them every fingerprint.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: tools/desktop.sh build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers-${{ matrix.system }}
+          path: apps/desktop/artifacts
+      - run: tools/desktop.sh install
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+
+  installers:
+    needs: [page, macos, windows, linux, try]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # What came out of the three jobs, and not what has their names now: `try` runs code of others.
+          artifact-ids: ${{ needs.macos.outputs.installers }},${{ needs.windows.outputs.installers }},${{ needs.linux.outputs.installers }}
+          merge-multiple: true
+          path: installers
+      # Again only with the same files: they are those of this run. People can compare what they got with the hashes.
+      - name: App for the desktop
+        run: |
+          cd installers
+          {
+            echo "# Built from $GITHUB_SHA by $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+            sha256sum Ayrport-Player-*
+          } | tee ../SHA256SUMS.txt
+          gh release upload "$TAG_NAME" ./* ../SHA256SUMS.txt --clobber
+          [[ "$TAG_NAME" == *-* ]] || gh release edit "$TAG_NAME" --latest
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
