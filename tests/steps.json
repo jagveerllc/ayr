@@ -66,8 +66,12 @@
       {"see": "No entry in `source/` is left. The bytes of `ayr.json` are the same as before, with `source`."}
     ]},
     {"id": "source-put-in", "rules": ["SRC-6"], "for": "tool", "about": "A source part that somebody will read.", "steps": [
-      {"do": "Put a source into a work that has a file `.env` with a made-up password, and a file `key.pem` with a private key that you made only for this."},
-      {"see": "Before the tool writes the file, it says that everybody who gets it can read the source, and it names both files."}
+      {"do": "Put a source into a work with the tool."},
+      {"see": "The tool says that everybody who gets the file can read the source."}
+    ]},
+    {"id": "left-inside", "rules": ["SEC-23"], "for": "tool", "about": "What nobody wants to give away.", "steps": [
+      {"do": "Pack a work that has a file `.env` with a made-up password, a file `key.pem` with a private key that you made only for this, a script with a made-up key of a service in it, and `index.js.map` beside `index.js`. Then put the same files into the source of another one."},
+      {"see": "Both times the tool names all four before it writes the file."}
     ]},
     {"id": "source-stays-closed", "rules": ["SRC-4", "SEC-9"], "for": "player", "about": "A source part in a player.", "steps": [
       {"do": "Open `files/right-source.ayr` and `files/right-source-godot.ayr`."},
