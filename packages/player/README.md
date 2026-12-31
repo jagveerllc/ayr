@@ -21,7 +21,7 @@ screen. The page for each work can save its progress as a file, and the work as 
 
 ## Put it on a server
 
-The player is only files. `npm run build` puts them into `dist/site`, and any web server that can set headers will do. It needs a domain of its own, on
+The player is only files. They are in `dist/site` of the package `@jagveerllc/ayrport-player`, and any web server that can set headers will do. It needs a domain of its own, on
 which nothing else runs and nobody signs in ([SEC-22](../../spec/security.md)), with HTTPS for all these names:
 
 | Address | Files | Headers |

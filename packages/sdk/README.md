@@ -7,7 +7,8 @@ work. It needs nothing else, and nothing of it is loaded from anywhere.
 A work that uses it also runs without a player: on any website, or while you make it. Then its saves stay in that browser.
 
 ```sh
-npm ci && npm run build    # then copy packages/sdk/dist/ayrport.js into the folder of the work
+npm install @jagveerllc/ayrport-sdk@next
+cp node_modules/@jagveerllc/ayrport-sdk/dist/ayrport.js my-work/
 ```
 
 With a bundler, import `@jagveerllc/ayrport-sdk` instead. It has types for TypeScript.

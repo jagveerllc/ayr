@@ -15,7 +15,7 @@ the person turns the sound off.
 ## Add it to a game
 
 1. Unpack `ayrport-godot-X.Y.Z.zip` from the [page of the release](https://github.com/jagveerllc/ayr/releases) in the folder of the project, so
-   that there is a folder `addons/ayrport`. Until the first release, [build it](#working-here).
+   that there is a folder `addons/ayrport`.
 2. Turn on **Ayrport** in Project > Project Settings > Plugins.
 3. Install Godot's export templates with Editor > Manage Export Templates, if they aren't there yet. The add-on uses those for Web.
 

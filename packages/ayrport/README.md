@@ -12,11 +12,10 @@ music in one file.
 | [`ayrport play`](#play) | opens a file in the player, in your browser |
 | [`ayrport test`](#test) | plays a work on a computer's screen and on a phone's, and says what goes wrong |
 
-It needs Node 22.22.3+ or 24.15+. It isn't on npm yet, so for now it runs from a copy of this repository:
+It needs Node 22.22.3+ or 24.15+. The format is still a draft, so ask npm for `next`:
 
 ```sh
-npm ci && npm run build
-npm install --global ./packages/ayrport
+npm install --global ayrport@next
 ayrport --help
 ```
 
@@ -251,7 +250,7 @@ Everything in it that comes from the work, such as its words, was written by a s
 ### As a library
 
 ```js
-import { Tester, testWork } from '@jagveerllc/ayrport/test';
+import { Tester, testWork } from 'ayrport/test';
 
 const report = await testWork('four-moons', { screens: ['phone'], out: 'report' });
 ```

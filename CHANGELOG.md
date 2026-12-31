@@ -3,12 +3,13 @@
 The specification, the tools, the SDK, the player and the Godot add-on have one version number. Each version says what
 changes for people who have files, and for people who have programs.
 
-## Unreleased
+## 0.9.0-rc.1
 
 - The repository, with its license and rules.
 - Draft 0.9 of the specification, with the schema of the contents list.
 - The test collection: files, names, contents lists, messages, works and changes by tools, with a test for every rule.
-- `ayrport test` plays a work on a wide screen and on a phone, and reports errors, pictures and whether it came to its end.
+- `ayrport test` plays a work on a wide screen and on a phone, and reports errors, pictures and whether it came to its end. It only plays
+  files that follow every rule for readers. A folder can still be a draft.
 - `ayrport check` says which rules a file breaks and what could be better, and `ayrport pack` makes a file from a folder. The same files
   always give the same `.ayr` file. It stops at what looks like a password or a key, and `--allow` lets in one such thing, not a file.
   It doesn't write over a newer version. Both warn when a page needs something from the internet, such as a module, or a file that isn't
@@ -18,8 +19,6 @@ changes for people who have files, and for people who have programs.
 - `ayrport new` starts a work from one of eight templates: a poem, a gallery, a track, a story, a game and an app for the web, and a 2D and a 3D
   game in Godot. Each is a whole work, with its text, pictures and sound apart from the code.
 - `ayrport dev` plays a folder in your browser while you change it, and says what is wrong.
-- `ayrport test` counts a button in a part that scrolls as one that can be pressed.
-- `ayrport test` only plays files that follow every rule for readers. A folder can still be a draft.
 - `ayrport-sdk`, the file that a work calls to save, keep scores, follow the player and say that it is finished. A work with it also
   runs without a player.
 - `ayrport-player` answers what works ask, for every player: the checks, the saves on the device, pauses and the last moment
