@@ -480,9 +480,11 @@ export class Session {
     return this.eye.look(await this.#answer(shot));
   }
 
-  /** Whether the screen looks the same as in the last picture. */
+  /** Whether the screen looks the same as when it was last seen. */
   async looksTheSame(): Promise<boolean> {
-    return this.#last !== null && alike(this.#last, await this.see());
+    const before = this.#last;
+    this.#last = await this.see();
+    return before !== null && alike(before, this.#last);
   }
 
   /** The faults of a screen that a script can see. */

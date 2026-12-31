@@ -319,6 +319,14 @@ describe('plays', { concurrency: 4, skip }, () => {
     assert.deepEqual(problems(report), ['layout: Pressing "Go" changes nothing on the screen.']);
   });
 
+  test('knows a button that brings back how it was from one that does nothing', async () => {
+    const turn = (color, name) =>
+      `<button onclick="document.body.style.background = '${color}'">${name}</button>`;
+    const html = page(turn('black', 'Dark') + turn('white', 'Light'));
+    const report = await tester.test(await folder({ 'index.html': html }), phone);
+    assert.deepEqual(problems(report), []);
+  });
+
   test('says where a script failed', async () => {
     const path = await folder({
       'index.html': page('<p>Hello</p><script src="game.js"></script>'),

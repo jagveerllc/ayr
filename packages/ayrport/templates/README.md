@@ -138,6 +138,9 @@ new version. When a place is gone, it begins at the closest one and says so.
 **Previews and chapters.** `index.html?scene=door` begins at a scene, for a chapter. A preview is a few scenes that follow each other:
 `index.html?preview=light&from=window&to=door`. It plays by itself.
 
+**A story that is heard at once.** With `"entry": "index.html?listen"` the voice starts by itself, where the person stopped last
+time. That fits a story whose `action` is `listen` or `watch`.
+
 **Art and sound of your own.** To draw a scene with a script, or to mix its sound, write a script and name it in `index.html` before the
 reader's:
 

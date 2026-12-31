@@ -501,7 +501,7 @@ function navigate(step) {
 
 // --- The voice and the clock ---
 
-let narrates = Boolean(preview);
+let narrates = Boolean(preview) || address.has('listen');
 let voicePlaying = false;
 let voiceEnded = false;
 let voiceOffset = 0;
