@@ -441,7 +441,8 @@ describe('plays', { concurrency: 4, skip }, () => {
   });
 
   test('tries keys and taps in a game that has no route', async () => {
-    const report = await tester.test(await game(), { ...wide, seconds: 30 });
+    // Much more than it needs, because the machine can be busy.
+    const report = await tester.test(await game(), { ...wide, seconds: 120 });
     assert.ok(report.runs[0].finished, JSON.stringify(report.runs[0].did));
   });
 
@@ -457,7 +458,7 @@ describe('plays', { concurrency: 4, skip }, () => {
     );
     const report = await tester.test(await folder({ 'index.html': html }), {
       screens: ['wide', 'phone'],
-      seconds: 15,
+      seconds: 60,
     });
     assert.deepEqual(
       report.runs.map(({ finished }) => finished?.result),

@@ -16,7 +16,8 @@ case "${1:-checks}" in
     [[ -x "$CHROME" ]] || { echo "set CHROME to the path of Chromium" >&2; exit 1; }
     export CHROME
     npm run build
-    node --test packages/*/tests/*.test.mjs eval/*.test.mjs
+    # Each file opens several pages at once. With more files side by side, works wait for the machine and not for a person.
+    node --test --test-concurrency=3 packages/*/tests/*.test.mjs eval/*.test.mjs
     ;;
   *) echo "usage: tools/verify.sh [checks|browser]" >&2; exit 2 ;;
 esac
