@@ -113,7 +113,7 @@ The pictures and sounds of the game itself are together in one file, `index.pck`
 ```json
 {
   "files": [
-    { "path": "index.pck", "digitalSourceType": "compositeWithTrainedAlgorithmicMedia" }
+    { "path": "index.pck", "digitalSourceType": "compositeSynthetic" }
   ]
 }
 ```

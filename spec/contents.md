@@ -189,5 +189,6 @@ UTF-8.
 **LIST-13** (tool) A tool that knows that a picture, a sound or a text was made by an AI model SHOULD say so in
 `digitalSourceType`.
 
-Some files hold many others, such as `index.pck`, in which Godot packs a whole game. There the word is for all of it:
-`compositeWithTrainedAlgorithmicMedia` when a model made parts of it.
+Two more words of that list are for what a model made only partly: `compositeWithTrainedAlgorithmicMedia` for a picture
+that somebody edited with it, and `compositeSynthetic` for a file that holds several things, some of them made by a
+model. Such a file is `index.pck`, in which Godot packs a whole game. There the word is for all of it.
