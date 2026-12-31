@@ -7,6 +7,8 @@ const Secrets := preload("secrets.gd")
 
 const ADDON := "res://addons/ayrport/"
 const AUTOLOAD := ADDON + "ayrport.gd"
+## The contents list as its maker wrote it. The file has it already, with everything that the export adds.
+const LIST := "res://ayr.json"
 ## The import setting of a picture that a graphics card unpacks itself, and its value for that.
 const COMPRESSION := "compress/mode"
 const FOR_CARDS := 2
@@ -53,6 +55,9 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 		return
 	if not is_imported or path.get_extension().to_lower() not in DRAWN:
 		_secrets.search(path)
+	if path == LIST:
+		skip()
+		return
 	if type == "GDScript":
 		_look_at_script(load(path), path)
 	if path.get_extension() in ["tscn", "scn", "tres", "res"]:

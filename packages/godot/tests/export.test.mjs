@@ -58,6 +58,9 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     // What the project says about a file stays, and the export adds the rest.
     const work = await openWork(file());
     const cover = work.contents.files.find(({ path }) => path === 'about/cover.png');
+    // The list is in the file once, and not in the game too.
+    const pack = Buffer.from(await work.read('index.pck'));
+    assert.ok(pack.includes('project.binary') && !pack.includes('ayr.json'));
     await work.close();
     assert.partialDeepStrictEqual(cover, {
       type: 'image/png',

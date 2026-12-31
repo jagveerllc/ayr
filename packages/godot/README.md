@@ -120,7 +120,8 @@ or a model, belongs into `basedOn`, with its license. The text of a license can 
 }
 ```
 
-A font or a piece of music that is in `files` is packed a second time, beside the game.
+A font or a piece of music that is in `files` is packed a second time, beside the game. `ayr.json` itself isn't in the game, so a script
+can't read it there.
 
 ## Talk to the player
 
