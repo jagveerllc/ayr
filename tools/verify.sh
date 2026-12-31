@@ -18,8 +18,11 @@ case "${1:-checks}" in
     GODOT=${GODOT:-$(node tools/godot.mjs)}
     export CHROME GODOT
     npm run build
-    # Each file opens several pages at once. With more files side by side, works wait for the machine and not for a person.
-    node --test --test-concurrency=3 packages/*/tests/*.test.mjs eval/*.test.mjs
+    # Each file opens several pages at once. With more files side by side, works wait for the machine and not for a person. The
+    # page of the player comes alone at the end, because it can't be quick while the machine draws games.
+    page='^packages/player/tests/(collection|hostile|site)\.'
+    printf '%s\n' packages/*/tests/*.test.mjs eval/*.test.mjs | grep -vE "$page" | xargs node --test --test-concurrency=3
+    printf '%s\n' packages/player/tests/*.test.mjs | grep -E "$page" | xargs node --test --test-concurrency=1
     ;;
   *) echo "usage: tools/verify.sh [checks|browser]" >&2; exit 2 ;;
 esac
