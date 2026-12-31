@@ -1,0 +1,23 @@
+{
+  "name": "Ayrport Player",
+  "short_name": "Player",
+  "description": "Opens .ayr files: games, stories, pictures and music, each in one file.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": { "application/vnd.ayrport.ayr+zip": [".ayr"] },
+      "launch_type": "multiple-clients"
+    }
+  ]
+}

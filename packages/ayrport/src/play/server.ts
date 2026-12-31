@@ -3,6 +3,15 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { type IncomingMessage, type ServerResponse, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import {
+  NOTHING,
+  type Reply,
+  fileOf,
+  isRefused,
+  nothing,
+  reply,
+  workHeaders,
+} from '@jagveerllc/ayrport-player/serving';
 import type { Work } from '../work.js';
 import type { Heard, Start } from './host.js';
 
@@ -42,80 +51,6 @@ const PAGE = `<!doctype html>
 </html>
 `;
 
-/** What the frame of a work may do (SEC-6). The same is in the policy, for a page that gets out of the frame. */
-const SANDBOX = 'allow-scripts allow-same-origin allow-pointer-lock';
-
-/** The headers of every answer at a work's address (SEC-3, SEC-6, SEC-11). */
-const headers = (player: string) => ({
-  'Content-Security-Policy': [
-    "default-src 'none'",
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
-    "style-src 'self' 'unsafe-inline' blob: data:",
-    "img-src 'self' blob: data:",
-    "media-src 'self' blob: data:",
-    "font-src 'self' blob: data:",
-    "connect-src 'self' blob: data:",
-    "worker-src 'self'",
-    "frame-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'none'",
-    `frame-ancestors 'self' ${player}`,
-    `sandbox ${SANDBOX}`,
-    'report-uri /__ayr/report',
-  ].join('; '),
-  'Connection-Allowlist': '(response-origin)',
-  'X-DNS-Prefetch-Control': 'off',
-  'Permissions-Policy': [
-    'camera',
-    'microphone',
-    'geolocation',
-    'display-capture',
-    'midi',
-    'usb',
-    'serial',
-    'hid',
-    'bluetooth',
-    'payment',
-    'publickey-credentials-get',
-    'publickey-credentials-create',
-    'clipboard-read',
-    'picture-in-picture',
-    // Not for safety: in some browsers such a request never reaches a player that is a web page (RUN-24).
-    'sync-xhr',
-  ]
-    .map((name) => `${name}=()`)
-    .join(', '),
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'Origin-Agent-Cluster': '?1',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Cache-Control': 'no-store',
-});
-
-/** For an answer that isn't a file of the work. Without it, a frame with that answer would be a way out (SEC-19). */
-const NOTHING = "default-src 'none'; sandbox";
-
-/** The type of an answer (RUN-5, SEC-11). */
-export function answerType(type: string): string {
-  if (type === 'application/pdf' || type === 'text/pdf') return 'application/octet-stream';
-  return /^text\/|^application\/(json|xml)$|^image\/svg\+xml$|\+(json|xml)$/.test(type)
-    ? `${type}; charset=utf-8`
-    : type;
-}
-
-/** The first and last byte that a request asks for, `null` for the whole file, or `'none'` when there is no such range. */
-export function rangeOf(
-  header: string | undefined,
-  size: number
-): [number, number] | null | 'none' {
-  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(header ?? '') ?? [];
-  if (!from && !to) return null;
-  const first = from ? Number(from) : Math.max(0, size - Number(to));
-  const last = from && to ? Math.min(Number(to), size - 1) : size - 1;
-  return first > last ? 'none' : [first, last];
-}
-
 export async function serve(): Promise<Server> {
   const sites = new Map<string, Site>();
   const script = await readFile(new URL('host.js', import.meta.url));
@@ -132,7 +67,7 @@ export async function serve(): Promise<Server> {
   // name, because a browser that blocks third-party storage would otherwise take theirs away.
   const host = `player.localhost:${(server.address() as AddressInfo).port}`;
   const page = `http://${host}`;
-  const workHeaders = headers(page);
+  const headers = workHeaders(page, { report: '/__ayr/report' });
   // Node answers these itself, without any header: a request that is too long, for example.
   server.on('clientError', (_, socket) => {
     if (socket.writable)
@@ -168,56 +103,38 @@ export async function serve(): Promise<Server> {
   }
 
   async function work(site: Site, request: IncomingMessage, response: ServerResponse) {
-    for (const [name, value] of Object.entries(workHeaders)) response.setHeader(name, value);
-    const refuse = (status: number) =>
-      response.setHeader('Content-Security-Policy', NOTHING).writeHead(status).end();
+    const send = ({ status, headers }: Reply, body?: Uint8Array) =>
+      response.writeHead(status, headers).end(body);
     const address = (request.url ?? '/').replace(/[?#].*$/s, '');
     if (address === '/__ayr/report') {
       for (const report of blocked(await body(request))) site.notice(report);
-      return refuse(204);
+      return send(nothing(headers, 204));
     }
-    let path = '';
-    try {
-      path = decodeURIComponent(address.slice(1));
-    } catch {
-      // Not the name of a file.
+    const path = fileOf(address);
+    const destination = request.headers['service-worker']
+      ? 'serviceworker'
+      : (request.headers['sec-fetch-dest'] as string | undefined);
+    const asked = { method: request.method ?? '', range: request.headers.range, destination };
+    if (isRefused(asked)) {
+      // These two can go on after the work was closed.
+      const what = { serviceworker: 'service worker', sharedworker: 'shared worker' }[destination!];
+      if (what)
+        site.notice({ type: 'blocked', directive: 'worker', what, file: path ?? '', line: 0 });
+      return send(nothing(headers, 404));
     }
-    // These two can go on after the work was closed.
-    const lasting = request.headers['service-worker']
-      ? 'service worker'
-      : request.headers['sec-fetch-dest'] === 'sharedworker' && 'shared worker';
-    if (lasting) {
-      site.notice({ type: 'blocked', directive: 'worker', what: lasting, file: path, line: 0 });
-      return refuse(404);
-    }
-    if (request.headers['sec-fetch-dest'] === 'document') return refuse(404); // SEC-20
-    const type = site.work.types.get(path);
-    if (!['GET', 'HEAD'].includes(request.method ?? '')) return refuse(405);
-    if (!type || (site.only && !site.only.has(path))) {
+    const type = path !== null && (!site.only || site.only.has(path)) && site.work.types.get(path);
+    let bytes: Uint8Array | null = null;
+    if (type && /^(GET|HEAD)$/.test(asked.method))
+      try {
+        bytes = await site.work.read(path);
+      } catch (error) {
+        site.notice({ type: 'damaged', path, text: (error as Error).message });
+        return response.destroy();
+      }
+    const answer = reply(asked, type ? { type, size: bytes?.length ?? 0 } : null, headers);
+    if (answer.status === 404)
       site.notice({ type: 'missing', path: `/${path || address.slice(1)}` });
-      return refuse(404);
-    }
-    let bytes: Uint8Array;
-    try {
-      bytes = await site.work.read(path);
-    } catch (error) {
-      site.notice({ type: 'damaged', path, text: (error as Error).message });
-      return response.destroy();
-    }
-    response.setHeader('Content-Type', answerType(type)).setHeader('Accept-Ranges', 'bytes');
-    const range = rangeOf(request.headers.range, bytes.length);
-    if (range === 'none') {
-      response.setHeader('Content-Range', `bytes */${bytes.length}`);
-      return refuse(416);
-    }
-    if (range) {
-      const [first, last] = range;
-      response.statusCode = 206;
-      response.setHeader('Content-Range', `bytes ${first}-${last}/${bytes.length}`);
-      bytes = bytes.subarray(first, last + 1);
-    }
-    response.setHeader('Content-Length', bytes.length);
-    response.end(request.method === 'HEAD' ? undefined : bytes);
+    send(answer, bytes?.subarray(answer.from, answer.to));
   }
 
   return {

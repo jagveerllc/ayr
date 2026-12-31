@@ -1,5 +1,6 @@
 // The page around the work, with the part of a player that every player of ours uses. It asks its server what to start and
 // tells it what it hears. Playwright has a way for that too, but the browser takes it as a click, and then allows sound.
+import { ALLOW, SANDBOX } from '@jagveerllc/ayrport-player/serving';
 import {
   type Finished,
   Host,
@@ -61,8 +62,8 @@ const { contents, origin } = start;
 
 const frame = document.createElement('iframe');
 // SEC-6: no windows, dialogs, forms or downloads, and nothing of the page around the work.
-frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock');
-frame.allow = "autoplay; fullscreen; gamepad; picture-in-picture 'none'";
+frame.setAttribute('sandbox', SANDBOX);
+frame.allow = ALLOW;
 frame.title = contents.title ?? '';
 document.body.append(frame);
 

@@ -1,0 +1,457 @@
+// The page of the player: it opens files, shows what they are, and has the list of what is kept on this device.
+import { type Kept, type Owner, type Shelves, openShelves } from '../messages/index.js';
+import { type Called, callWorker } from './calls.js';
+import { details } from './details.js';
+import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './kept.js';
+import { fromFile, looksLikeProgress, toFile } from './progress.js';
+import type { From, OpenError, Opened, ReaderJobs } from './reader.js';
+import { prepareSlots } from './slots.js';
+import { ask, button, h, icon, nameFor, saveAs, theirs } from './view.js';
+import { dayOf } from './words.js';
+
+declare const READER: string;
+declare const VERSION: string;
+
+/** What all parts of the page share. */
+export interface App {
+  reader: Called<ReaderJobs>;
+  /** `null` when the browser keeps nothing here. */
+  records: Records | null;
+  shelves: Shelves | null;
+  /** What the reader has open, with the name of its file. */
+  opened: (Opened & { name: string }) | null;
+  /** Hears that a part of the file isn't what it should be. */
+  onDamaged: (path: string) => void;
+  /** Works are prepared for a start without a network until one starts. */
+  preparing: AbortController;
+  /** Puts something else on the page, under this title. */
+  show(title: string, ...parts: (Node | null | false)[]): void;
+  /** Goes to the first page, with something to say there. */
+  home(message?: string): void;
+}
+
+const main = document.querySelector('main')!;
+
+export const ownerOf = ({ contents }: Opened): Owner => ({
+  id: contents.id,
+  version: contents.version,
+  title: contents.title,
+  language: contents.language,
+  creators: contents.creators.map(({ name }) => name),
+});
+
+const app: App = {
+  reader: callWorker<ReaderJobs>(new Worker(READER, { type: 'module' }), (told, about) => {
+    if (told === 'damaged') app.onDamaged((about as { path: string }).path);
+  }),
+  records: null,
+  shelves: null,
+  opened: null,
+  onDamaged: () => {},
+  preparing: new AbortController(),
+  show(title, ...parts) {
+    main.replaceChildren(...parts.filter((part) => part !== null && part !== false));
+    document.title = title ? `${title} · Ayrport Player` : 'Ayrport Player';
+    scrollTo(0, 0);
+    // Whoever doesn't see the page hears where they are now.
+    const head = main.querySelector('h1');
+    head?.setAttribute('tabindex', '-1');
+    head?.focus({ preventScroll: true });
+  },
+  home(message) {
+    if (location.hash || history.state) history.pushState(null, '', '/');
+    void home(message);
+  },
+};
+
+/** The question before something is gone that can't be had back. */
+export const sure = (title: string, text: string, yes: string) =>
+  ask(title, [h('p', null, text)], { yes }).then((answer) => answer === 'yes');
+
+export async function saveProgress(shelves: Shelves, fingerprint: string, owner: Owner) {
+  const text = toFile(fingerprint, owner, await shelves.values(fingerprint));
+  saveAs(new Blob([text], { type: 'application/json' }), nameFor(owner.title, '.progress.json'));
+}
+
+export const deleteProgress = async (shelves: Shelves, fingerprint: string) => {
+  const yes = await sure(
+    'Delete this progress?',
+    'Saves, settings, scores and achievements of this version are gone then. You can save them as a file before.',
+    'Delete progress'
+  );
+  if (yes) await shelves.delete(fingerprint);
+  return yes;
+};
+
+/** Why a file doesn't open, for a person. */
+function why(error: OpenError): string {
+  const { answer, problems: [first] = [], message } = error;
+  if (answer === 'damaged') return 'This file is damaged. Get it again from where you have it.';
+  if (answer === 'version')
+    return 'This file follows a later version of the format than this player knows. A newer player opens it.';
+  if (answer === 'size') return first?.message ?? 'This file is too large for this player.';
+  if (message === 'gone')
+    return 'The browser has deleted this file to make room. Open it again from where you have it. Your progress is still here.';
+  if (message === 'unreachable') return 'This file can’t be reached. Look at your connection.';
+  if (!answer) return 'The browser can’t read this file.';
+  if (first?.rule === 'ZIP-1' || /^ZIP-/.test(first?.rule ?? ''))
+    return `This isn’t an .ayr file, or it isn’t a right one. ${first!.message}`;
+  return `This .ayr file breaks a rule of the format, so the player doesn’t open it. ${first?.message ?? ''}`;
+}
+
+/** Opens a file and shows what it is. */
+async function openWork(from: From, name: string) {
+  app.show(
+    'Opening',
+    h('p', { class: 'busy', role: 'status' }, 'Opening ', theirs(name, null, 100), '…')
+  );
+  try {
+    app.opened = null;
+    app.opened = { ...(await app.reader.open(from)), name };
+  } catch (error) {
+    return app.home(why(error as OpenError));
+  }
+  const address = `#work=${app.opened.fingerprint}`;
+  // An address that opens a file would do so again on the way back.
+  if (/^#open=/.test(location.hash)) history.replaceState(null, '', address);
+  else if (location.hash !== address) history.pushState(null, '', address);
+  await details(app, app.opened);
+}
+
+/** A file that the person chose, dropped or opened with the player. */
+async function openChosen(file: File) {
+  const start = await file.slice(0, 200).text();
+  if (looksLikeProgress(start)) return bringProgress(file);
+  await openWork({ blob: file }, file.name);
+}
+
+async function bringProgress(file: File) {
+  const { shelves } = app;
+  if (!shelves) return home('This window can’t keep progress.');
+  const found = file.size < 64 * 2 ** 20 && fromFile(await file.text());
+  if (!found) return home('This file with progress isn’t right, so nothing of it was taken.');
+  const { fingerprint, work, values } = found;
+  const there = (await shelves.list()).find((one) => one.fingerprint === fingerprint);
+  const answer = await ask(
+    'Bring in this progress?',
+    [
+      h(
+        'p',
+        null,
+        'It says that it is for ',
+        theirs(work.title, work.language, 200),
+        ` ${work.version}.`
+      ),
+      there &&
+        h(
+          'p',
+          null,
+          `There is progress for this version here already, from ${dayOf(there.savedAt)}. It would be replaced.`
+        ),
+    ],
+    { yes: there ? 'Replace it' : 'Bring it in' }
+  );
+  if (answer !== 'yes') return;
+  await shelves.replace(fingerprint, work, values);
+  await home('The progress is here. Open the same version of the work to go on.');
+}
+
+const chooser = h('input', {
+  type: 'file',
+  accept: '.ayr,application/vnd.ayrport.ayr+zip,.json,application/json',
+  class: 'unseen',
+  id: 'file',
+  change: () => {
+    const [file] = chooser.files ?? [];
+    chooser.value = '';
+    if (file) void openChosen(file);
+  },
+});
+
+interface Example {
+  file: string;
+  picture: string;
+  title: string;
+  makers: string;
+  text: string;
+}
+
+/** Pictures are for the page as long as it is there. */
+export function pictureOf(picture: KeptWork['picture'] | undefined, alt = ''): HTMLElement {
+  if (!picture) return h('div', { class: 'picture none' }, icon('file'));
+  const address = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type }));
+  return h('img', { class: 'picture', src: address, alt });
+}
+
+const card = (address: string, picture: HTMLElement, lines: (Node | null)[]) =>
+  h('li', null, h('a', { class: 'card', href: address }, picture, h('div', null, lines)));
+
+function keptCard(work: KeptWork, progress: Kept | undefined) {
+  const about = [`Version ${work.version}`, progress && `progress of ${dayOf(progress.savedAt)}`];
+  return card(`#work=${work.fingerprint}`, pictureOf(work.picture), [
+    h('strong', null, theirs(work.title, work.language, 120)),
+    h('span', null, theirs(work.creators.join(', '), null, 120)),
+    h('span', { class: 'small' }, about.filter(Boolean).join(', ')),
+  ]);
+}
+
+/** Progress of a work whose file isn't here. */
+function progressRow(progress: Kept, shelves: Shelves) {
+  const { fingerprint } = progress;
+  return h(
+    'li',
+    { class: 'line' },
+    h(
+      'div',
+      null,
+      h('strong', null, theirs(progress.title, progress.language, 120)),
+      h(
+        'span',
+        { class: 'small' },
+        theirs(progress.creators.join(', '), null, 120),
+        `, version ${progress.version}, progress of ${dayOf(progress.savedAt)}`
+      )
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      button('Save as a file', () => saveProgress(shelves, fingerprint, progress), 'quiet'),
+      button(
+        'Delete',
+        async () => {
+          if (await deleteProgress(shelves, fingerprint)) await home('The progress is deleted.');
+        },
+        'quiet'
+      )
+    )
+  );
+}
+
+export async function forget(work: { fingerprint: string }, hasProgress: boolean) {
+  const answer = await ask<'file' | 'all'>(
+    'Remove this work from this device?',
+    [
+      h(
+        'p',
+        null,
+        'The player deletes its copy of the file. The one you opened stays where it is.'
+      ),
+    ],
+    hasProgress
+      ? { file: 'Remove the file, keep progress', all: 'Remove both' }
+      : { file: 'Remove the file' }
+  );
+  if (!answer) return;
+  await app.records?.deleteWork(work.fingerprint);
+  await forgetFile(work.fingerprint);
+  if (answer === 'all') await app.shelves?.delete(work.fingerprint);
+  app.home('The work is removed.');
+}
+
+/** What this browser can't do, as far as one can know it before. */
+async function limits(): Promise<string[]> {
+  const all: string[] = [];
+  if (!navigator.serviceWorker)
+    all.push(
+      'This window can’t play works. Private windows of some browsers can’t. Open the player in an ordinary one.'
+    );
+  if (!app.records || !app.shelves)
+    all.push('This window keeps nothing: neither works nor progress will be here the next time.');
+  else if (!(await navigator.storage?.persisted?.().catch(() => false)))
+    all.push(
+      'This browser doesn’t promise to keep works and progress for good: it may delete them when space runs out, or when you don’t come back for a while. Save progress that matters to you as a file.'
+    );
+  return all;
+}
+
+const about = () =>
+  h(
+    'details',
+    { class: 'about' },
+    h('summary', null, 'About this player'),
+    h(
+      'p',
+      null,
+      'Files stay on this device. Nothing about you or them is sent anywhere, there is no sign-in, and the player sets no cookies. After your first visit it also works without a network.'
+    ),
+    h(
+      'p',
+      null,
+      'A work runs at an address of its own. It can’t see your other works, their progress, this page or your files. In Chrome and Edge from version 152 on it can’t reach the internet either. Firefox and Safari leave ways open that no player can close, so there a work could send something to another computer.'
+    ),
+    h(
+      'p',
+      null,
+      'Tested in Chromium, Firefox and WebKit on a computer. Not tested yet: an iPhone or iPad, Safari without a network after it was closed, screen readers on phones, and real gamepads.'
+    ),
+    h(
+      'p',
+      { class: 'small' },
+      `Ayrport Player ${VERSION}. Its code is open, under the Apache License 2.0: `,
+      h(
+        'a',
+        { href: 'https://github.com/jagveerllc/ayr', rel: 'noopener' },
+        'github.com/jagveerllc/ayr'
+      )
+    )
+  );
+
+async function home(message?: string) {
+  const { records, shelves } = app;
+  app.opened = null;
+  const [works, progress, notes, examples] = await Promise.all([
+    records?.works().catch(() => []) ?? [],
+    shelves?.list().catch(() => []) ?? [],
+    limits(),
+    fetch('/examples/index.json')
+      .then((answer): Promise<Example[]> | [] => (answer.ok ? answer.json() : []))
+      .catch((): Example[] => []),
+  ]);
+  works.sort((a, b) => (a.usedAt < b.usedAt ? 1 : -1));
+  const kept = new Set(works.map(({ fingerprint }) => fingerprint));
+  const others = progress.filter(({ fingerprint }) => !kept.has(fingerprint));
+  app.show(
+    '',
+    h(
+      'div',
+      { class: 'hero' },
+      h('p', { class: 'mark' }, 'Ayrport Player'),
+      h('h1', null, 'Open an .ayr file'),
+      h(
+        'p',
+        { class: 'lead' },
+        'A game, a story, a picture or music, in one file. It stays on this device.'
+      ),
+      message && h('p', { class: 'message', role: 'alert' }, message),
+      h(
+        'div',
+        { class: 'row' },
+        chooser,
+        h('label', { class: 'button main', for: 'file' }, 'Choose a file'),
+        h('span', { class: 'small drop' }, 'or drop it anywhere on this page')
+      )
+    ),
+    works.length > 0 &&
+      h(
+        'section',
+        { 'aria-labelledby': 'here' },
+        h('h2', { id: 'here' }, 'On this device'),
+        h(
+          'ul',
+          { class: 'cards' },
+          works.map((work) =>
+            keptCard(
+              work,
+              progress.find(({ fingerprint }) => fingerprint === work.fingerprint)
+            )
+          )
+        )
+      ),
+    others.length > 0 &&
+      h(
+        'section',
+        { 'aria-labelledby': 'others' },
+        h('h2', { id: 'others' }, 'Progress of works whose file isn’t here'),
+        h('p', { class: 'small' }, 'Open the file again to go on.'),
+        h(
+          'ul',
+          { class: 'lines' },
+          others.map((one) => progressRow(one, shelves!))
+        )
+      ),
+    examples.length > 0 &&
+      h(
+        'section',
+        { 'aria-labelledby': 'examples' },
+        h('h2', { id: 'examples' }, 'Try one'),
+        h(
+          'ul',
+          { class: 'cards' },
+          examples.map(({ file, picture, title, makers, text }) =>
+            card(
+              `#open=/examples/${file}`,
+              h('img', { class: 'picture', src: `/examples/${picture}`, alt: '', loading: 'lazy' }),
+              [
+                h('strong', null, title),
+                h('span', null, makers),
+                h('span', { class: 'small' }, text),
+              ]
+            )
+          )
+        )
+      ),
+    h(
+      'section',
+      { class: 'notes' },
+      notes.map((note) => h('p', { class: 'small' }, note)),
+      about()
+    )
+  );
+}
+
+/** Shows what the address says. */
+async function route() {
+  const [, kept] = /^#work=([0-9a-f]{64})$/.exec(location.hash) ?? [];
+  const [, address] = /^#open=(\/[\w./%-]+)$/.exec(location.hash) ?? [];
+  if (kept) {
+    if (app.opened?.fingerprint === kept) return details(app, app.opened);
+    const work = await app.records?.work(kept).catch(() => undefined);
+    if (work) return openWork({ kept, size: work.size }, work.name);
+    history.replaceState(null, '', '/');
+    return home(
+      'The player has no copy of this file. Open it again to go on. Progress that you had is still here.'
+    );
+  }
+  // Only from this site, and never from another one: `//` would begin the name of a host.
+  if (address && !address.startsWith('//'))
+    return openWork({ address }, decodeURIComponent(address.slice(address.lastIndexOf('/') + 1)));
+  return home(takeMessage());
+}
+
+/** A message for the page after this one. */
+const MESSAGE = 'message';
+export const leaveMessage = (text: string) => sessionStorage.setItem(MESSAGE, text);
+function takeMessage() {
+  const text = sessionStorage.getItem(MESSAGE) ?? undefined;
+  sessionStorage.removeItem(MESSAGE);
+  return text;
+}
+
+/** Whether a work plays. Then the address and dropped files have to wait. */
+export const isPlaying = () => document.body.classList.contains('playing');
+
+async function begin() {
+  [app.records, app.shelves] = await Promise.all([
+    openRecords().catch(() => null),
+    openShelves().catch(() => null),
+  ]);
+  addEventListener('popstate', () => {
+    if (!isPlaying()) void route();
+  });
+  // A page that comes back as it was has lost its addresses and workers.
+  addEventListener('pageshow', ({ persisted }) => persisted && location.reload());
+  addEventListener('dragover', (event) => event.preventDefault());
+  addEventListener('drop', (event) => {
+    event.preventDefault();
+    const [file] = event.dataTransfer?.files ?? [];
+    if (file && !isPlaying()) void openChosen(file);
+  });
+  await route();
+  // A file that the system opened with the player.
+  const { launchQueue } = window as unknown as {
+    launchQueue?: {
+      setConsumer(take: (launch: { files: FileSystemFileHandle[] }) => void): void;
+    };
+  };
+  launchQueue?.setConsumer(async ({ files: [first] }) => {
+    if (first && !isPlaying()) await openChosen(await first.getFile());
+  });
+  navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+  if (app.records) {
+    await tidy(app.records).catch(() => {});
+    if (navigator.serviceWorker && navigator.onLine)
+      await prepareSlots(app.records, app.preparing.signal).catch(() => {});
+  }
+}
+
+void begin();

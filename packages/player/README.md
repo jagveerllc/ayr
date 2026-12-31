@@ -1,10 +1,69 @@
 # ayrport-player
 
-The part of a player for [`.ayr` files](../../README.md) that talks to the work: it answers the greeting, checks and answers what the
-work asks, tells it about pauses and sound, and lets it save before it goes. Any player can use it, with a server or without. The
-player that opens files comes next.
+The Ayrport Player: a page that opens [`.ayr` files](../../README.md) in a browser, plays them, keeps them with the person's progress, and
+needs no network after the first time. It has no sign-in and no cookies, and sends nothing anywhere. Nobody else sees which files a person opens.
 
-It doesn't isolate the work. That is up to the address, the headers and the frame, as [the specification](../../spec/security.md) says.
+- [Use it](#use-it)
+- [Put it on a server](#put-it-on-a-server)
+- [How it keeps a work apart](#how-it-keeps-a-work-apart)
+- [Make a player of your own](#make-a-player-of-your-own) with the part that talks to a work
+- [Test it](#test-it)
+
+## Use it
+
+`ayrport play moon.ayr`, from [the command](../ayrport/README.md#play), opens it on your computer. A person chooses a file or drops it on the
+page. A computer that has the player installed as an app, which Chrome and Edge offer, also opens files with a double click.
+
+Before anything of a work runs, the page shows its cover, its makers, its license and what the file says about its content, and asks where
+[the specification](../../spec/README.md) wants a question. While a work plays, the person can pause it, turn off its sound and fill the
+screen. The page for each work can save its progress as a file, and the work as one HTML page that opens without a player.
+
+## Put it on a server
+
+The player is only files. `npm run build` puts them into `dist/site`, and any web server that can set headers will do. It needs a domain of its own, on
+which nothing else runs and nobody signs in ([SEC-22](../../spec/security.md)), with HTTPS for all these names:
+
+| Address | Files | Headers |
+| --- | --- | --- |
+| `https://player.example` | `dist/site/player` | `pageHeaders(player, path)` |
+| `https://s0.player.example` to `https://s15.player.example` | `dist/site/work` | `slotHeaders(player, path)`, with the status of the answer |
+
+Both functions are in `@jagveerllc/ayrport-player/hosting`, and `player` is the origin of the page. Make the configuration of your server from
+them, or compare it with them in a test, because the rules that keep a work apart are in these headers:
+
+```js
+import { CLEAR, KEEPER, WORKER, pageHeaders, slotHeaders } from '@jagveerllc/ayrport-player/hosting';
+
+const player = 'https://player.example';
+console.log(pageHeaders(player, '/'));
+for (const path of [KEEPER, WORKER, `${CLEAR}1`, '/anything-else']) console.log(path, slotHeaders(player, path));
+```
+
+- An address of a work answers 200 for `KEEPER` and `WORKER`, 204 for everything that begins with `CLEAR`, and 404 for the rest. The files of a
+  work never come from the server.
+- Nothing may change these answers on the way: no script that a network adds, no other error pages, and no cache at the addresses of works.
+- Give `.webmanifest` the type `application/manifest+json`, `.js` `text/javascript` and `.ayr` `application/vnd.ayrport.ayr+zip`.
+
+[`src/serve.ts`](src/serve.ts) is a small server that does all this for one computer.
+
+## How it keeps a work apart
+
+- The page reads and checks a file itself. A work gets nothing before that.
+- A work runs in a frame at one of the sixteen addresses, never at the player's. Before it starts and after it ends, the player removes everything
+  that a work can leave there, and doesn't use an address while something of another work still runs at it.
+- A service worker at that address answers every request of the work with bytes from the file, and refuses all others. The headers say the same to
+  the browser. Only Chrome and Edge from version 152 on can close every way to the internet, and the page tells people so.
+- Cookies are the only thing that works at different addresses could share. The player removes them at every start and end. A browser removes the
+  ones that a page can't see only over HTTPS.
+
+What it can't keep apart is a work that was saved as an HTML page. It says so before it saves one.
+
+## Make a player of your own
+
+`@jagveerllc/ayrport-player/messages` is the part that talks to the work: it answers the greeting, checks and answers what the work asks, tells it
+about pauses and sound, and lets it save before it goes. Any player can use it, with a server or without. It doesn't isolate the work. That is
+up to the address, the headers and the frame, as [the specification](../../spec/security.md) says. `@jagveerllc/ayrport-player/serving` has
+those headers.
 
 ```js
 import { Host, deviceServices, openShelves } from '@jagveerllc/ayrport-player/messages';
@@ -37,7 +96,7 @@ has to be there before the frame gets its address, or it misses the greeting.
 | `await host.close()` | The work saves, and everything it asked for is stored. It takes two seconds at most. Then take the frame away |
 | `host.send(event, about)` | An event of an addition |
 
-## Services
+### Services
 
 `deviceServices(shelf, contents)` keeps saves, settings, scores and achievements on a shelf: `openShelves()` has one for each file in the
 browser's database, and `memoryShelf()` one that is gone with the page. Which shelf a work gets, and whether it goes on with that of
@@ -65,3 +124,21 @@ Every error that isn't a `RequestError` becomes `failed`. With any other code a 
 
 `on.wrong(rule, text)` says what a work does against the specification, for tests and editors. [`ayrport test`](../ayrport/README.md)
 uses it.
+
+## Test it
+
+```sh
+npm run build
+CHROME=/path/to/chrome node --test packages/player/tests/*.test.mjs
+```
+
+| Variable | |
+| --- | --- |
+| `CHROME` | the path of Chrome or Chromium. Without it, the tests that need a browser are skipped |
+| `BROWSER=firefox` or `webkit` | another browser: the one that Playwright brings |
+| `PLAYER=https://player.example/` | a player on a server instead of one on this computer |
+| `SHOW=1` | with a window. Some of the pictures in WebKit need one |
+
+`collection.test.mjs` plays every work of [the test collection](../../tests/README.md#test-a-player), `site.test.mjs` uses the page like a person,
+also with the keyboard, on a narrow screen and without a network, and `hostile.test.mjs` has works that try to get at others. What was tested where is
+on the page itself, under "About this player".

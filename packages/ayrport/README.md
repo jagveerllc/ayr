@@ -7,6 +7,7 @@ music in one file.
 | --- | --- |
 | [`ayrport pack`](#pack) | makes an `.ayr` file from a folder |
 | [`ayrport check`](#check) | says what is wrong with a file or a folder, and what could be better |
+| [`ayrport play`](#play) | opens a file in the player, in your browser |
 | [`ayrport test`](#test) | plays a work on a computer's screen and on a phone's, and says what goes wrong |
 
 It needs Node 22.22.3+ or 24.15+. It isn't on npm yet, so for now it runs from a copy of this repository:
@@ -54,8 +55,8 @@ has it. The cover is a PNG, JPEG or WebP picture, best with 1,200 pixels or more
 list](../../spec/contents.md) explains every member, and what else can be there: a license, chapters, previews, what the work is for
 people who don't see or hear it.
 
-The page can't load anything from the internet, so put fonts, scripts and pictures into the folder. Then play it with
-`ayrport test moon`.
+The page can't load anything from the internet, so put fonts, scripts and pictures into the folder. Then play the file that you have
+with `ayrport play`, and let `ayrport test moon` look for mistakes.
 
 ## Pack
 
@@ -119,6 +120,20 @@ number of the rule in the [specification](../../spec/README.md). A folder is che
 It reads everything in the file. In pages and style sheets it also looks for what they load from the internet, which a work can't, and
 for files that aren't in the work. It can't say what a script loads, whether the work runs, whether a description is right or whether
 something flashes. For the first two, there is `test`.
+
+## Play
+
+`ayrport play` opens a file in [the player](../player/README.md), as people see it: with its cover and what it says about itself first.
+
+```sh
+ayrport play moon.ayr
+```
+
+The player runs on your computer, and only programs on it can reach it. It ends with Ctrl+C. Without a file, it opens with those that you had
+before. It keeps files and progress in your browser, for its address `http://player.localhost:4297`. With another `--port` it has another
+address, and nothing from before. `--no-open` only prints the address.
+
+Chrome, Edge and Firefox find addresses that end in `.localhost` by themselves. Safari may not, so use one of the others there.
 
 ## Test
 

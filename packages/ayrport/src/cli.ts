@@ -8,6 +8,7 @@ For .ayr files of the Ayrport format: a game, a story, a picture or a piece of m
   check <file or folder>...   say what is wrong with a work, and what could be better
   pack <folder>               make an .ayr file from a folder
   test <file or folder>...    play a work, and say what goes wrong
+  play [file]                 open an .ayr file in the player, in your browser
 
 ayrport <command> --help tells more about each. They end with 0 when all is well, with 1 when a work has a problem, and with 2 when
 they can't run.`;
@@ -16,6 +17,7 @@ const COMMANDS: Record<string, () => Promise<{ run(args: string[]): Promise<numb
   check: () => import('./commands/check.js'),
   pack: () => import('./commands/pack.js'),
   test: () => import('./commands/testing.js'),
+  play: () => import('./commands/play.js'),
 };
 
 async function main([name, ...args]: string[]): Promise<number> {

@@ -1,7 +1,7 @@
 {
   "name": "@jagveerllc/ayrport-player",
   "version": "0.9.0",
-  "description": "The part of a player for .ayr files that answers a work's messages. The player itself comes next.",
+  "description": "The player for .ayr files: a page that opens, shows, plays and keeps them, and the part of a player that answers a work's messages.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -11,7 +11,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./messages": "./dist/messages/index.js"
+    "./messages": "./dist/messages/index.js",
+    "./serving": "./dist/serving.js",
+    "./hosting": "./dist/hosting.js",
+    "./serve": "./dist/serve.js"
   },
   "files": [
     "dist",
@@ -19,12 +22,19 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.build.json && node build.mjs"
   },
   "dependencies": {
     "@jagveerllc/ayrport-sdk": "0.9.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@fontsource-variable/golos-text": "6.0.1",
+    "@jagveerllc/ayrport-file": "0.9.0",
+    "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
+    "es-module-lexer": "3.0.6"
   }
 }

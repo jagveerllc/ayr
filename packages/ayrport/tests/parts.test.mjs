@@ -5,23 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { alike } from '../dist/play/eye.js';
 import { openWork, readRoute, screenOf } from '../dist/play/index.js';
-import { answerType, rangeOf } from '../dist/play/server.js';
 import { file, folder } from './works.mjs';
-
-test('answers ranges and types', () => {
-  assert.equal(rangeOf(undefined, 10), null);
-  assert.deepEqual(rangeOf('bytes=2-4', 10), [2, 4]);
-  assert.deepEqual(rangeOf('bytes=2-', 10), [2, 9]);
-  assert.deepEqual(rangeOf('bytes=-3', 10), [7, 9]);
-  assert.deepEqual(rangeOf('bytes=5-99', 10), [5, 9]);
-  assert.equal(rangeOf('bytes=10-', 10), 'none');
-  assert.equal(rangeOf('bytes=-0', 10), 'none');
-  assert.equal(rangeOf('bytes=0-1,4-5', 10), null);
-  assert.equal(answerType('text/html'), 'text/html; charset=utf-8');
-  assert.equal(answerType('application/xml'), 'application/xml; charset=utf-8');
-  assert.equal(answerType('image/png'), 'image/png');
-  assert.equal(answerType('text/pdf'), 'application/octet-stream');
-});
 
 test('opens a folder with what is in it now, and follows no link out of it', async () => {
   const outside = await folder({ 'secret.txt': 'secret' });

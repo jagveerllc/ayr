@@ -1,7 +1,9 @@
 // The commands as a person types them. What makes a file right or wrong has its tests in packages/file.
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { get } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -202,4 +204,44 @@ test('a file that breaks a rule can’t be packed again', async () => {
   assert.equal(code, 1);
   assert.match(said, /^FAIL .*\n {5}error: .*\[ZIP-\d+\]\n {5}Nothing was written\./);
   assert.deepEqual(await readdir(join(path, 'out')), []);
+});
+
+test('play serves the player and the file, until Ctrl+C', { timeout: 20_000 }, async () => {
+  const play = spawn(
+    process.execPath,
+    [cli, 'play', 'right-everything.ayr', '--no-open', '--port=0'],
+    {
+      cwd: collection,
+    }
+  );
+  const ended = once(play, 'exit');
+  const [said] = await once(play.stdout, 'data');
+  const [, address, given] = /(http:\/\/\S+)#open=(\S+)/.exec(said);
+  const { host, port } = new URL(address);
+  const ask = async (path) => {
+    const [answer] = await once(
+      get({ host: '127.0.0.1', port, path, headers: { host } }),
+      'response'
+    );
+    return { status: answer.statusCode, body: Buffer.concat(await answer.toArray()) };
+  };
+  assert.match(String((await ask('/')).body), /<title>Ayrport Player<\/title>/);
+  assert.deepEqual(await ask(given), {
+    status: 200,
+    body: await readFile(join(collection, 'right-everything.ayr')),
+  });
+  play.kill('SIGINT');
+  assert.deepEqual(await ended, [0, null]);
+});
+
+test('play says why it has nothing to open', async () => {
+  const { path } = await moon();
+  const run = (...given) => ayrport(path, 'play', ...given);
+  assert.match((await run('moon')).said, /moon is a folder\. `ayrport pack` makes/);
+  assert.equal((await run('moon')).code, 2);
+  assert.match((await run('none.ayr')).said, /none\.ayr isn't there/);
+  assert.equal((await run('--port', 'x')).code, 2);
+  const { code, said } = await run('--help');
+  assert.equal(code, 0);
+  assert.match(said, /^ayrport play \[file\]/);
 });

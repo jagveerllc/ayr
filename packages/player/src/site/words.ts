@@ -1,0 +1,116 @@
+// What a contents list says, in words for a person.
+import type { Board, Contents, License, Preview } from '@jagveerllc/ayrport-file';
+
+const ACTION: Record<string, string> = {
+  play: 'Play',
+  read: 'Read',
+  watch: 'Watch',
+  listen: 'Listen',
+  view: 'View',
+  explore: 'Explore',
+};
+export const actionOf = ({ action }: Contents): string => ACTION[action ?? ''] ?? 'Start';
+
+/** `fullKeyboardControl` as “full keyboard control”. A word that a later version adds reads well in this way too. */
+const plain = (word: string) =>
+  WORDS[word] ??
+  (/^[a-z]+([A-Z][a-z]+)*$/.test(word)
+    ? word.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
+    : word);
+
+const WORDS: Record<string, string> = {
+  fullKeyboardControl: 'all of it with the keyboard',
+  fullMouseControl: 'all of it with the mouse',
+  fullTouchControl: 'all of it by touch',
+  fullSwitchControl: 'all of it with switches',
+  fullVideoControl: 'all of it by camera',
+  fullVoiceControl: 'all of it by voice',
+  noFlashingHazard: 'nothing flashes',
+  noMotionSimulationHazard: 'no motion that can make you dizzy',
+  noSoundHazard: 'no sound that can be a danger',
+  flashing: 'it flashes',
+  motionSimulation: 'motion that can make you dizzy',
+  sound: 'sound that can be a danger',
+  unknownFlashingHazard: 'flashing: not stated',
+  unknownMotionSimulationHazard: 'motion: not stated',
+  unknownSoundHazard: 'sound: not stated',
+  reducedMotion: 'less motion when you ask for it',
+  transcript: 'what is said, as text',
+  alternativeText: 'text for pictures',
+  gamepad: 'gamepad',
+  wasm: 'WebAssembly',
+  webgl2: '3D graphics (WebGL 2)',
+  webgpu: '3D graphics (WebGPU)',
+  threads: 'shared memory (threads)',
+  'pointer-lock': 'catching the mouse pointer',
+  fullscreen: 'the full screen',
+  saves: 'keeping your progress',
+  settings: 'keeping settings',
+  scores: 'keeping scores',
+  achievements: 'achievements',
+  person: 'a name for you',
+};
+
+export const NOT_STATED = 'Not stated';
+
+/** Words of a list as one text. `unknown` in it is a statement: the maker says nothing. */
+export const wordsOf = (words: readonly string[]): string => {
+  const said = words.filter((word) => word !== 'unknown');
+  if (!said.length) return words.length ? NOT_STATED : 'None';
+  const text = said.map((word) => (word === 'none' ? 'none' : plain(word))).join(', ');
+  return text[0]!.toUpperCase() + text.slice(1);
+};
+export const nameOf = plain;
+
+export const audienceOf = ({ content }: Contents): string =>
+  ({ everyone: 'Everyone', mature: 'Adults (mature)' })[content.audience as string] ?? NOT_STATED;
+
+const SOUND: Record<string, string> = {
+  none: 'It has none',
+  optional: 'It works without',
+  needed: 'It needs sound',
+};
+export const soundOf = ({ display }: Contents): string => SOUND[display?.sound ?? ''] ?? NOT_STATED;
+
+export const licenseOf = (license: License | undefined): string =>
+  [license?.name, license?.spdx].filter(Boolean).join(', ') || '';
+
+export const sizeOf = (bytes: number): string =>
+  bytes < 2 ** 20
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 2 ** 20).toFixed(1)} MB`;
+
+export const dayOf = (time: string): string =>
+  new Date(time).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export const lengthOf = ({ seconds }: Preview): string =>
+  seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;
+
+/** A score as the board wants it shown. */
+export function scoreOf({ format, decimals = 0 }: Board, score: number): string {
+  if (format !== 'time')
+    return (score / 10 ** decimals).toLocaleString('en', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+  const all = Math.max(0, Math.round(score / 10));
+  const [minutes, seconds] = [Math.floor(all / 6000), (all % 6000) / 100];
+  return `${minutes}:${seconds.toFixed(2).padStart(5, '0')}`;
+}
+
+/** The title and the description in the person's language, when the file has them, and otherwise as they are. */
+export function titleIn(
+  contents: Contents,
+  languages: readonly string[]
+): { title: string; description: string; language: string } {
+  const base = (language: string) => language.toLowerCase().split('-')[0];
+  const all = Object.entries(contents.translations ?? {});
+  for (const wanted of languages) {
+    if (base(wanted) === base(contents.language)) break;
+    const found =
+      all.find(([language]) => language.toLowerCase() === wanted.toLowerCase()) ??
+      all.find(([language]) => base(language) === base(wanted));
+    if (found) return { ...found[1], language: found[0] };
+  }
+  return contents;
+}

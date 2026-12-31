@@ -19,4 +19,9 @@ changes for people who have files, and for people who have programs.
   runs without a player.
 - `ayrport-player` answers what works ask, for every player: the checks, the saves on the device, pauses and the last moment
   before the end.
+- The Ayrport Player, a page that opens `.ayr` files in a browser. It checks a file and shows what it says about itself before anything
+  runs, keeps files and progress on the device, works without a network, moves progress from one device to another, and saves a work as
+  one HTML page. Each work runs at an address of its own, away from the player and from other works.
+- `ayrport play` opens a file in that player, on your own computer.
+- `ayrport-player/hosting` has the headers for everybody who puts the player on a server.
 - `eval/` measures how usable the works of an AI model are, with 20 ideas and 20 changes.

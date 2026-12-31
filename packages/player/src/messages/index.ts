@@ -1,5 +1,12 @@
 // The part of a player that answers a work (spec/messages.md).
-export { deviceServices, memoryShelf, openShelves, type Shelves } from './device.js';
+export {
+  deviceServices,
+  type Kept,
+  memoryShelf,
+  openShelves,
+  type Owner,
+  type Shelves,
+} from './device.js';
 export { type Finished, type Heard, Host, type HostOptions, type WorkError } from './host.js';
 export {
   type Achievement,
