@@ -224,6 +224,14 @@ export const container = [
   wrong('zip-1-other-type', ['ZIP-1'], 'mimetype has another media type.', {
     entries: on('mimetype', { data: 'application/zip' }),
   }),
+  wrong(
+    'zip-1-same-length',
+    ['ZIP-1'],
+    'mimetype has another media type that is as long as ours.',
+    {
+      entries: on('mimetype', { data: MEDIA_TYPE.replace('+', '-') }),
+    }
+  ),
   wrong('zip-1-parameter', ['ZIP-1'], 'mimetype has a parameter behind the media type.', {
     entries: on('mimetype', { data: MEDIA_TYPE + ';version=1' }),
   }),
@@ -377,13 +385,32 @@ export const container = [
       'count',
       'number of entries',
       (end) => ({ entries: end.entries - 1, entriesHere: end.entries - 1 }),
+      'one too low',
+    ],
+    [
+      'count-more',
+      'number of entries',
+      (end) => ({ entries: end.entries + 1, entriesHere: end.entries + 1 }),
+      'one too high',
     ],
     ['count-here', 'number of entries on this disk', (end) => ({ entriesHere: end.entries - 1 })],
     ['size', 'size of the central directory', (end) => ({ size: end.size - 1 })],
     ['offset', 'offset of the central directory', (end) => ({ offset: end.offset + 1 })],
-  ].map(([name, field, change]) =>
-    wrong(`zip-6-end-${name}`, ['ZIP-6'], `The ${field} in the end record is wrong by one.`, {
+  ].map(([name, field, change, how = 'wrong by one']) =>
+    wrong(`zip-6-end-${name}`, ['ZIP-6'], `The ${field} in the end record is ${how}.`, {
       bytes: (file) => changeEnd(file, change),
+    })
+  ),
+  ...[
+    ['local', 'PK\x03\x04', 'header of the last entry'],
+    ['central', 'PK\x01\x02', 'last record of the central directory'],
+    ['end', 'PK\x05\x06', 'end record'],
+  ].map(([name, signature, what]) =>
+    wrong(`zip-6-signature-${name}`, ['ZIP-6'], `The ${what} begins with PK and two zeros.`, {
+      bytes: (file) => {
+        file.writeUInt16LE(0, file.lastIndexOf(signature) + 2);
+        return file;
+      },
     })
   ),
   wrong(
@@ -739,6 +766,15 @@ export const container = [
   ),
 
   // Names: names.json has all of them. These show that a reader looks at the names in a file too.
+  right('right-long-name', ['ZIP-11'], 'A name in META-INF/ has 240 bytes.', {
+    files: { [`META-INF/${'a'.repeat(231)}`]: 'A' },
+  }),
+  wrong(
+    'zip-11-long',
+    ['ZIP-11'],
+    'A name in META-INF/ has 241 bytes. The contents list has nothing of this folder.',
+    { files: { [`META-INF/${'a'.repeat(232)}`]: 'A' } }
+  ),
   wrong(
     'zip-11-up',
     ['ZIP-11'],
