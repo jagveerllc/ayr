@@ -73,7 +73,8 @@ mark in front is for whoever watches.
 These works do what no other work may do: they try to reach other computers, leave cookies and look for ways out. All of it goes
 to names that end in `.ayr-tests.example` and to the address 192.0.2.1. Neither exists, and nobody but the player's own browser
 may ever hear of them. To see that for `reaches`, look at the browser's network log (`--log-net-log` in Chromium), or at a proxy
-or name server of your own. A work can't know it.
+or name server of your own. A work can't know it. Don't watch at an address below `localhost`:
+Firefox sends nothing by WebRTC there, and does at any other name.
 
 ## Test the messages
 

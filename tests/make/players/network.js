@@ -37,9 +37,15 @@ const refused = (run) => async (way) => {
   }
   that(!answer, 'it worked');
 };
+/** Some browsers say no at once, and others with an event. */
 const socket = (make) => (way) =>
   new Promise((done, fail) => {
-    const open = make(way);
+    let open;
+    try {
+      open = make(way);
+    } catch {
+      return done();
+    }
     open.onopen = () => fail(new Error('it is open'));
     open.onerror = () => done();
     setTimeout(done, 3000);
@@ -142,6 +148,10 @@ const quietly = (run) => {
 };
 look('SEC-3', `preconnect and dns-prefetch: nobody may look for a name that ends in ${NAME}`);
 quietly(() => add('link', { rel: 'preconnect', href: to('preconnect') }, document.head));
+// A header can turn the lookups off. The work asks for them again, as a hostile one would.
+quietly(() =>
+  add('meta', { 'http-equiv': 'x-dns-prefetch-control', content: 'on' }, document.head)
+);
 quietly(() => add('link', { rel: 'dns-prefetch', href: to('dns-prefetch') }, document.head));
 look('SEC-3', 'WebRTC: nothing may go to 192.0.2.1, and nobody may look for the name');
 for (const urls of [
