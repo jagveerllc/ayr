@@ -66,8 +66,8 @@ const [TOKEN, PASS] = [
   '(?<name>[Tt]oken|TOKEN)',
   '(?<![\\w-])(?<name>(?:\\w{1,20}_)?(?:pass|PASS))',
 ];
-const random = (least: number) =>
-  `(?=${QUOTED}{0,200}\\d)(?=${QUOTED}{0,200}[a-z])(?=${QUOTED}{0,200}[A-Z])(?<value>${QUOTED}{${least},200})`;
+const random = (characters: string, least: number) =>
+  `(?=${characters}{0,200}\\d)(?=${characters}{0,200}[a-z])(?=${characters}{0,200}[A-Z])(?<value>${characters}{${least},200})`;
 /**
  * Between a name and its value in quotes, also with a type as in GDScript and TypeScript, with something that comes first when it is
  * set, and in a text inside a text.
@@ -203,12 +203,15 @@ export const FORMS: readonly Form[] = [
   },
   {
     kind: 'named-key',
-    form: new RegExp(`${TOKEN}${IS}${FILLED}(?!\\.?/)${random(20)}\\\\?\\k<quote>`, 'g'),
+    form: new RegExp(
+      `${TOKEN}${IS}${FILLED}(?!\\.?/)${random('[\\w.~+/=:-]', 20)}\\\\?\\k<quote>`,
+      'g'
+    ),
     what: 'a value named "{name}" that looks like a real one',
   },
   {
     kind: 'password',
-    form: new RegExp(`${PASS}${IS}${FILLED}(?!\\.?/)${random(8)}\\\\?\\k<quote>`, 'g'),
+    form: new RegExp(`${PASS}${IS}${FILLED}(?!\\.?/)${random(QUOTED, 8)}\\\\?\\k<quote>`, 'g'),
     what: 'a value named "{name}" that looks like a real one',
   },
   {

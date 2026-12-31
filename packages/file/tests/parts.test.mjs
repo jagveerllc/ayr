@@ -247,6 +247,7 @@ test('finds the usual mistakes with passwords and keys', () => {
     'const vue_type_template_id_7ba5bd90_scoped_true_lang_js = 1',
     'export_Everything_does_not_export_a_default_1195',
     'const token = "keyword.operator.new2"; const pass = "shadow1"; TOKEN = "/v1/accounts:signInWithCustomToken"',
+    'output_token:"StreamDescription.Shards[-1].ShardId"',
   ])
     assert.deepEqual(kinds(quiet), [], quiet);
 });
@@ -285,10 +286,11 @@ test('finds what a page and a style sheet load', () => {
     [
       ...linksOfStyle(
         `/* url(no.png) */@namespace url(http://no.example/);@import"a.css";@import url("b.css") print;
-        p::before { content: "\\"url(no.png)" } p { background: url("c/*.png") } b { background: image-set('d.png' 1x) }`
+        p::before { content: "\\"url(no.png)" } p { background: url("c/*.png") } b { background: image-set('d.png' 1x) }
+        .before\\:content-\\[\\'\\']::before { content: "" } p { background: url("e.png") }`
       ),
     ],
-    ['a.css', 'b.css', 'c/*.png', 'd.png']
+    ['a.css', 'b.css', 'c/*.png', 'd.png', 'e.png']
   );
 
   // As a browser reads them, although something is wrong or unusual.
@@ -333,6 +335,12 @@ test('finds what a page and a style sheet load', () => {
     ],
   ])
     assert.deepEqual(linksOfPage(page).addresses, expected, page);
+  assert.deepEqual(
+    linksOfPage(
+      '<svg><title/><style/><script href=a.js /></svg><script src=b.js /><img src=no.png></script><img src=c.png>'
+    ).addresses,
+    ['a.js', 'b.js', 'c.png']
+  );
   assert.equal(linksOfPage('<base target="_blank"><base href=""><base href="/no/">').base, '');
 
   assert.deepEqual(

@@ -97,11 +97,11 @@ function* addressesOf(srcset: string): Generator<string> {
 }
 
 /**
- * Comments and texts are in there too, so that nothing inside of them is taken for an address. A text without an end is taken in
- * pieces, because an expression can only repeat something so often.
+ * Comments and texts are in there too, so that nothing inside of them is taken for an address, and escaped quotes in names, which
+ * begin no text. A text without an end is taken in pieces, because an expression can only repeat something so often.
  */
 const STYLE =
-  /\/\*[^]*?(?:\*\/|$)|@namespace[^;]*|(?:\burl\(\s*|@import\s*|\bimage-set\(\s*)(?:"([^"\n]*)"|'([^'\n]*)')|\burl\(\s*([^\s"')]+)|"(?:[^"\\\n]|\\[^]){0,9999}"?|'(?:[^'\\\n]|\\[^]){0,9999}'?/gi;
+  /\\[^]|\/\*[^]*?(?:\*\/|$)|@namespace[^;]*|(?:\burl\(\s*|@import\s*|\bimage-set\(\s*)(?:"([^"\n]*)"|'([^'\n]*)')|\burl\(\s*([^\s"')]+)|"(?:[^"\\\n]|\\[^]){0,99999}"?|'(?:[^'\\\n]|\\[^]){0,99999}'?/gi;
 
 export function* linksOfStyle(css: string): Generator<string> {
   for (const [, double, single, bare] of css.matchAll(STYLE)) {
@@ -148,10 +148,12 @@ interface Element {
  * strange page doesn't take longer than another.
  */
 function* elements(html: string): Generator<Element> {
-  const start = /<(?:(!--)|[!?/]|([a-z][^\s/>]*))/gi;
+  const start = /<(?:(!--)|(\/svg(?=[\s/>]))|[!?/]|([a-z][^\s/>]*))/gi;
   const comment = /-?>|[^]*?--!?>/y;
   const attribute =
     /[\s/]*(?:(>)|(=[^\s/>=]*|[^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|["'][^]*|(?=>)|([^\s>"'][^\s>]*)))?)/y;
+  // Only there an element without content can end itself with "/>".
+  let inSvg = false;
   for (let found; (found = start.exec(html));) {
     if (found[1]) {
       comment.lastIndex = start.lastIndex;
@@ -159,26 +161,32 @@ function* elements(html: string): Generator<Element> {
       start.lastIndex = comment.lastIndex;
       continue;
     }
-    if (!found[2]) {
+    if (found[2]) inSvg = false;
+    if (!found[3]) {
       const end = html.indexOf('>', start.lastIndex);
       if (end < 0) return;
       start.lastIndex = end;
       continue;
     }
-    const name = found[2].toLowerCase();
+    const name = found[3].toLowerCase();
     const attributes = new Map<string, string>();
     attribute.lastIndex = start.lastIndex;
+    let isClosed = false;
     for (;;) {
       const next = attribute.exec(html);
       if (!next) return;
       const [, end, key, double, single, bare] = next;
-      if (end) break;
+      if (end) {
+        isClosed = inSvg && next[0].endsWith('/>');
+        break;
+      }
       const is = key!.toLowerCase();
       if (!attributes.has(is)) attributes.set(is, decode(double ?? single ?? bare ?? ''));
     }
     let at = attribute.lastIndex;
     let text = '';
-    if (TEXT.test(name)) {
+    if (name === 'svg') inSvg = true;
+    if (TEXT.test(name) && !isClosed) {
       const end = new RegExp(`</${name}(?=[\\s/>])`, 'gi');
       end.lastIndex = at;
       const to = end.exec(html)?.index ?? html.length;
