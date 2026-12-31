@@ -248,6 +248,9 @@ addEventListener('error', ({ error }) => {
     say('The game stopped because of a mistake in it.', true);
 });
 
+/** Set when the first scene is there. */
+let hasBegun = false;
+
 function loading(part) {
   progress.value = part;
   player.loading(part);
@@ -276,6 +279,8 @@ async function start() {
     onProgress: (now, all) => loading((DOWNLOAD * now) / (all || Infinity)),
     onExit: (code) => {
       if (code) say('The game stopped because of a mistake in it.', true);
+      // It would end again and again.
+      else if (!hasBegun) say("The game can't start.", true);
       // Who leaves the game by its own menu comes back to its beginning.
       else void closing.then(() => location.reload());
     },
@@ -321,6 +326,7 @@ function expose(files) {
     settle: (isMerged) => settle?.(isMerged),
     loading(part) {
       if (part < 1) return loading(DOWNLOAD + part * (1 - DOWNLOAD));
+      hasBegun = true;
       progress.hidden = true;
       player.ready();
     },

@@ -18,7 +18,7 @@ signal closing
 ## The files in [code]user://[/code] are saved. After [signal not_saved] it says that it works again. It never comes in the
 ## editor, in other exports and in a preview, where nobody saves them.
 signal saved
-## The files in [code]user://[/code] couldn't be saved. [param code] is [code]too-large[/code] when they have more than
+## The files in [code]user://[/code] couldn't be saved. [param code] is [code]too-large[/code] when they need more than
 ## 1 MiB, and otherwise why the player refused. The game can say so to the person.
 signal not_saved(code: String)
 
@@ -43,6 +43,8 @@ const PATIENCE := 1000
 const LATER := 5000
 ## What Godot itself writes to user://.
 const NOT_KEPT := ["logs", "shader_cache"]
+## Files that are never there, for when it isn't known what is saved. Then everything is sent again.
+const NOTHING := { "": "" }
 
 ## The ID of the preview that this is, or an empty text. A preview starts right with its task, without a menu, and ends with
 ## [method finish]. To try one in the editor, give the game the argument [code]-- --preview=ID[/code].
@@ -71,6 +73,7 @@ var _is_loading := false
 var _kept := {}
 var _seen := ""
 var _next_look := 0
+var _are_too_large := false
 
 
 func _init() -> void:
@@ -187,10 +190,14 @@ func _hear(said: Array) -> void:
 			closing.emit()
 			_look()
 		"saved":
+			_are_too_large = false
 			saved.emit()
 		"not saved":
+			if said[1] == "too-large":
+				_refuse()
+				return
 			# Nothing is forgotten: it is sent again later.
-			_kept = {}
+			_kept = NOTHING
 			_seen = ""
 			_next_look = Time.get_ticks_msec() + LATER
 			not_saved.emit(said[1])
@@ -241,12 +248,13 @@ func _look() -> void:
 	_page.save(JSON.stringify(files))
 
 
+## They are sent again when they changed, and the game hears of it once.
 func _refuse() -> void:
-	if _kept.has(""):
+	_kept = NOTHING
+	if _are_too_large:
 		return
-	# No file has this name. It says that this was said.
-	_kept = { "": "" }
-	push_warning("The files in user:// have more than 1 MiB together, so they aren't saved any more.")
+	_are_too_large = true
+	push_warning("The files in user:// need more than 1 MiB together, so none of them is saved any more. What isn't text needs a third more than its size.")
 	not_saved.emit("too-large")
 
 

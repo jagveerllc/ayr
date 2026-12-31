@@ -6,6 +6,7 @@ extends EditorExportPlatformExtension
 const Work := preload("work.gd")
 const Zip := preload("zip.gd")
 const LeaveOut := preload("leave_out.gd")
+const Pack := preload("pack.gd")
 
 const NAME := "Ayrport (.ayr)"
 const ADDON := "res://addons/ayrport/"
@@ -18,6 +19,8 @@ const GODOT_LICENSE := "licenses/godot.txt"
 const OUR_LICENSE := "licenses/ayrport.txt"
 ## The most that every player opens.
 const MOST_BYTES := 256 * 1024 * 1024
+## How often it packs a game that another export disturbs.
+const TRIES := 3
 
 const KEYBOARD := "page/keyboard_on_phones"
 const SHARP := "page/full_sharpness_on_phones"
@@ -71,9 +74,12 @@ func _get_export_option_visibility(_preset: EditorExportPreset, _option: String)
 	return true
 
 
-func _has_valid_export_configuration(_preset: EditorExportPreset, debug: bool) -> bool:
+func _has_valid_export_configuration(preset: EditorExportPreset, debug: bool) -> bool:
 	if ClassDB.class_exists("CSharpScript"):
 		set_config_error("Godot can't export to browsers with C#. Without C# in the game, use the edition of Godot without .NET.")
+		return false
+	if preset.get_encrypt_pck():
+		set_config_error("Godot's engine for browsers can't read an encrypted game. Turn off Encrypt Exported PCK.")
 		return false
 	var found: Dictionary = find_export_template(_template(debug))
 	if found.result != OK:
@@ -83,10 +89,11 @@ func _has_valid_export_configuration(_preset: EditorExportPreset, debug: bool) -
 	return true
 
 
-func _has_valid_project_configuration(_preset: EditorExportPreset) -> bool:
+func _has_valid_project_configuration(preset: EditorExportPreset) -> bool:
 	var work := Work.new()
 	if work.contents:
 		work.complete()
+	_look_at_first_scene(preset, work)
 	set_config_error("\n".join(work.errors))
 	return work.errors.is_empty()
 
@@ -96,11 +103,11 @@ func _export_project(preset: EditorExportPreset, debug: bool, path: String, _fla
 	if not work.contents and not work.errors:
 		work.begin()
 	work.complete()
+	_look_at_first_scene(preset, work)
 	if _failed(work):
 		return ERR_INVALID_DATA
 
 	var files: Dictionary[String, PackedByteArray] = {}
-	leave_out.begin(preset.get(ALLOW))
 	var error := _add_game(preset, debug, files)
 	work.errors.append_array(leave_out.end())
 	if error == OK:
@@ -148,18 +155,31 @@ func _failed(work: Work) -> bool:
 	return not work.errors.is_empty()
 
 
+## Without a scene to begin with, the game would end at once.
+func _look_at_first_scene(preset: EditorExportPreset, work: Work) -> void:
+	var features := _get_platform_features() + preset.get_custom_features().split(",", false)
+	var scene: String = ProjectSettings.get_setting_with_override_and_custom_features("application/run/main_scene", features)
+	if not scene or not ResourceLoader.exists(scene):
+		work.errors.append("The game has no scene to begin with. Choose one in Project Settings > Application > Run > Main Scene.")
+
+
 func _add_game(preset: EditorExportPreset, debug: bool, files: Dictionary[String, PackedByteArray]) -> Error:
 	var folder := DirAccess.create_temp("ayrport")
 	var path := folder.get_current_dir().path_join("index.pck")
-	var saved := save_pack(preset, debug, path)
-	if saved.result != OK:
-		add_message(EXPORT_MESSAGE_ERROR, NAME, "Godot can't pack the game: %s." % error_string(saved.result))
-		return saved.result
-	if saved.so_files:
-		add_message(EXPORT_MESSAGE_ERROR, NAME, "The game uses a GDExtension, and an .ayr file can't have one yet: %s" % saved.so_files[0].path)
-		return ERR_UNAVAILABLE
-	files["index.pck"] = FileAccess.get_file_as_bytes(path)
-	return OK
+	for i in TRIES:
+		leave_out.begin(preset.get(ALLOW))
+		var saved := save_pack(preset, debug, path)
+		if saved.result != OK:
+			add_message(EXPORT_MESSAGE_ERROR, NAME, "Godot can't pack the game: %s." % error_string(saved.result))
+			return saved.result
+		if saved.so_files:
+			add_message(EXPORT_MESSAGE_ERROR, NAME, "The game uses a GDExtension, and an .ayr file can't have one yet: %s" % saved.so_files[0].path)
+			return ERR_UNAVAILABLE
+		if Pack.is_whole(path):
+			files["index.pck"] = FileAccess.get_file_as_bytes(path)
+			return OK
+	add_message(EXPORT_MESSAGE_ERROR, NAME, "Another export of Godot disturbs this one. Export one game after the other.")
+	return ERR_BUSY
 
 
 ## The engine as Godot publishes it. A platform with many games of one version can keep it once, because it is the same in all.
@@ -187,7 +207,7 @@ func _add_page(preset: EditorExportPreset, contents: Dictionary, files: Dictiona
 	}
 	var page := FileAccess.get_file_as_string(ADDON + "page/index.html").format({
 		"language": contents.language,
-		"title": str(contents.title).xml_escape(),
+		"title": str(contents.title).xml_escape(true),
 		"background": "#" + background.to_html(false),
 		"settings": JSON.stringify(settings).replace("<", "\\u003c"),
 	}, "$_$")

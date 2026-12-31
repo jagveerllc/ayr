@@ -10,12 +10,16 @@ const AUTOLOAD := ADDON + "ayrport.gd"
 ## The import setting of a picture that a graphics card unpacks itself, and its value for that.
 const COMPRESSION := "compress/mode"
 const FOR_CARDS := 2
+## What Godot turns into pictures and models. No text in it goes into the game.
+const DRAWN := ["svg", "gltf", "obj", "dae", "fbx"]
 
 ## What is worth a look, each a sentence.
 var warnings: PackedStringArray = []
 
 var _secrets: Secrets
 var _broken: PackedStringArray = []
+## A script inside of a scene or another resource.
+var _built_in := RegEx.create_from_string('(?m)^\\[sub_resource type="GDScript" id="([^"]+)"')
 
 
 ## Begins with an export of an .ayr file. [param allowed] are the keys that may be in it.
@@ -45,20 +49,26 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 	var is_imported := FileAccess.file_exists(path + ".import")
 	if is_imported:
 		_look_at_picture(path)
-	elif _secrets and path != AUTOLOAD:
+	if not _secrets or path == AUTOLOAD:
+		return
+	if not is_imported or path.get_extension().to_lower() not in DRAWN:
 		_secrets.search(path)
-		if type == "GDScript":
-			_look_at_script(path)
-	if _secrets and type == "PackedScene" and (is_imported or path.get_extension() == "tscn"):
-		_add_scene(path, "" if is_imported else FileAccess.get_file_as_string(path))
+	if type == "GDScript":
+		_look_at_script(load(path), path)
+	var text := FileAccess.get_file_as_string(path) if path.get_extension() in ["tscn", "tres"] else ""
+	var whole := load(path) if 'type="GDScript"' in text else null
+	if whole:
+		for part in _built_in.search_all(text):
+			_look_at_script(load("%s::%s" % [path, part.get_string(1)]), "A script in " + path)
+	if type == "PackedScene" and (is_imported or text):
+		_add_scene(path, text)
 
 
 ## Godot packs a script with a mistake like any other, and then the game does nothing.
-func _look_at_script(path: String) -> void:
-	var script: Script = load(path)
+func _look_at_script(script: Script, name: String) -> void:
 	if not script or not script.get_instance_base_type():
-		_broken.append(("%s has a mistake, so it can't run. The editor shows where. If the game doesn't need this script, " +
-				"leave it out under Resources in the export window.") % path)
+		_broken.append(("%s has a mistake, so it can't run. The editor shows where. If the game doesn't need it, " +
+				"leave it out under Resources in the export window.") % name)
 
 
 ## A picture for computers' graphics cards alone is missing on phones, and nothing else says so.

@@ -270,8 +270,7 @@ static func _hint(word: String, known: Array) -> String:
 func _wrong_days() -> PackedStringArray:
 	var wrong: PackedStringArray = []
 	var date := str(contents.get("date", ""))
-	var day := Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string(date)) if date else ""
-	if date != day or date.begins_with("0000"):
+	if contents.has("date") and not _is_day(date):
 		wrong.append('"date" is "%s", which isn\'t a day of the calendar.' % date)
 	var translations: Variant = contents.get("translations")
 	var languages := [str(contents.get("language")).to_lower()]
@@ -280,6 +279,15 @@ func _wrong_days() -> PackedStringArray:
 			wrong.append('"translations" has "%s", which is there already or is the main language.' % language)
 		languages.append(language.to_lower())
 	return wrong
+
+
+## Godot itself prints a fault about a day such as 30 February.
+static func _is_day(date: String) -> bool:
+	var form := RegEx.create_from_string("^(?!0000)\\d{4}-(0[1-9]|1[0-2])-\\d{2}\\z")
+	if not form.search(date):
+		return false
+	var first := Time.get_unix_time_from_datetime_string(date.left(8) + "01")
+	return date == Time.get_date_string_from_unix_time(first + (int(date.right(2)) - 1) * 86400)
 
 
 ## Names of files that aren't in the work, and pages that aren't pages.

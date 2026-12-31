@@ -104,7 +104,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
   });
 
   test('says what is wrong with a contents list', async () => {
-    const [form, json, id, cover, small, name, names, member] = await Promise.all([
+    const [form, json, id, cover, small, name, names, member, scene] = await Promise.all([
       refused(
         'form',
         list((one) => {
@@ -131,6 +131,9 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         'member',
         list((one) => (one.files[0].descripton = 'A square'))
       ),
+      refused('scene', {
+        'project.godot': (text) => text.replace(/^run\/main_scene=.*$/m, ''),
+      }),
     ]);
     assert.match(form, /In ayr\.json: "previews\[0\]\.seconds" has to be a whole number/);
     assert.match(form, /"categories" has "musik", .* Did you mean "music"\?/);
@@ -142,17 +145,31 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     assert.match(name, /"\.\.\/license\.txt"/);
     assert.match(names, /"files" has to be a list of objects, each with a "path"/);
     assert.match(member, /descripton" isn't a member .* Did you mean "description"/);
+    assert.match(scene, /The game has no scene to begin with/);
   });
 
   test("refuses a game with a script that can't run", async () => {
-    const said = await refused('broken', { 'broken.gd': 'extends Node\n\nvar x := nothing\n' });
+    /** A scene with a script inside of it. */
+    const scene = (line) =>
+      `[gd_scene format=3]\n\n[sub_resource type="GDScript" id="GDScript_1"]\nscript/source = "extends Node\n\n${line}\n"\n\n` +
+      '[node name="A" type="Node"]\nscript = SubResource("GDScript_1")\n';
+    const said = await refused('broken', {
+      'broken.gd': 'extends Node\n\nvar x := nothing\n',
+      'broken.tscn': scene('var x := nothing'),
+      'whole.tscn': scene('const Main := preload(\\"main.gd\\")'),
+    });
     assert.match(said, /res:\/\/broken\.gd has a mistake/);
-    assert.doesNotMatch(said, /(main|early)\.gd has a mistake/);
+    assert.match(said, /A script in res:\/\/broken\.tscn has a mistake/);
+    assert.doesNotMatch(said, /(main\.gd|early\.gd|whole\.tscn) has a mistake/);
   });
 
   test('refuses a game with a password or a key in it, until somebody allows it', async () => {
     const script = { 'key.gd': `extends Node\n\nconst API_KEY := "${'k7Qw2ZpX'.repeat(4)}"\n` };
-    const said = await refused('key', script);
+    const table = {
+      'texts.csv': `keys,en\nHELLO,Hello\nTOKEN,ghp_${'k7Qw2ZpX'.repeat(5).slice(4)}\n`,
+    };
+    const said = await refused('key', { ...script, ...table });
+    assert.match(said, /res:\/\/texts\.csv: There is .* in line 3/);
     assert.match(said, /res:\/\/key\.gd: There is a value named "API_KEY" .* in line 3/);
     const [permission] = /named-key:[0-9a-f]{8}/.exec(said);
     const allowed = await changed('allowed', {
@@ -167,12 +184,32 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     assert.match(more, /WARNING: .*"accessibility\.controls" has "telepathy"/);
   });
 
+  test('knows a pack that has the settings of another game', async () => {
+    const work = await openWork(file());
+    const own = Buffer.from(await work.read('index.pck'));
+    await work.close();
+    // Two exports at the same time can do both of this to each other.
+    const name = "The add-on's test";
+    const at = own.indexOf(name, own.indexOf('ECFG'));
+    assert.ok(at > 0);
+    const [other, empty] = [Buffer.from(own), Buffer.from(own)];
+    other.write('Another game here', at);
+    empty.fill(0, empty.indexOf('ECFG'), at + name.length);
+    const packs = [own, other, empty].map((pack, i) => [join(folder, `${i}.pck`), pack]);
+    for (const pack of packs) await writeFile(...pack);
+    const { said } = await godot(
+      ...[game, '--script', here('whole.gd'), '--'],
+      ...packs.map(([path]) => path)
+    );
+    assert.deepEqual(said.match(/(?<=whole: )\w+/g), ['true', 'false', 'false']);
+  });
+
   test('makes a new project ready, and gives the game one ID for good', async () => {
     const project = join(folder, 'new');
     await cp(here('../addons'), join(project, 'addons'), { recursive: true });
     await writeFile(
       join(project, 'project.godot'),
-      'config_version=5\n\n[application]\n\nconfig/name="Hello"\nrun/main_scene="res://main.tscn"\n'
+      'config_version=5\n\n[application]\n\nconfig/name="Rae \\"Lucky\\" Day"\nrun/main_scene="res://main.tscn"\n'
     );
     await writeFile(
       join(project, 'main.tscn'),
@@ -195,10 +232,19 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       ]);
       const work = await openWork(made);
       const { id, title, version, uses, requires } = work.contents;
+      assert.match(
+        Buffer.from(await work.read('index.html')).toString(),
+        / aria-label="Rae &quot;Lucky&quot; Day"/
+      );
       await work.close();
       assert.deepEqual(
         { title, version, uses, requires },
-        { title: 'Hello', version: '1.0.0', uses: ['saves'], requires: ['wasm', 'webgl2'] }
+        {
+          title: 'Rae "Lucky" Day',
+          version: '1.0.0',
+          uses: ['saves'],
+          requires: ['wasm', 'webgl2'],
+        }
       );
       ids.push(id);
     }
@@ -219,7 +265,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     const { ok, said } = await exportGame(project, 'icon.ayr');
     assert.ok(ok, said);
     assert.doesNotMatch(said, /empty area/);
-    assert.equal(await alt(), 'The icon of Hello');
+    assert.equal(await alt(), 'The icon of Rae "Lucky" Day');
   });
 
   describe(
@@ -322,6 +368,17 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
           reduced_motion: true,
         });
         assert.equal(await frame.title(), "The add-on's test");
+      });
+
+      test("says that it can't start, and doesn't try for ever", async () => {
+        await open({ entry: 'index.html?chapter=ends' });
+        const text = () => frame.locator('#message span').textContent();
+        assert.equal(await text(), "The game can't start.");
+        await frame.evaluate(() => (window.isTheSame = true));
+        await page.waitForTimeout(1500);
+        assert.ok(await frame.evaluate(() => window.isTheSame));
+        await frame.getByRole('button', { name: 'Start again' }).click();
+        await frame.waitForFunction(() => !window.isTheSame);
       });
 
       test('has its files again', async () => {
@@ -446,15 +503,21 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       });
 
       test('says when its files are too large, and when they are saved again', async () => {
-        await open();
-        await press('b');
-        await page.waitForTimeout(1500);
-        const { heard: said, saves } = await press('l');
-        assert.deepEqual([said, saves], [['not saved: too-large'], 0]);
-        const saved = heard('saves.save');
-        await press('b');
-        await saved;
-        assert.equal((await press('l')).saves, 1);
+        // The files that are too large, and those that get too large on their way.
+        for (const key of ['b', 'v']) {
+          await open();
+          await press(key);
+          await page.waitForTimeout(1500);
+          // It isn't said again when they changed and are still too large.
+          await press('c');
+          await page.waitForTimeout(1500);
+          const { heard: said, saves } = await press('l');
+          assert.deepEqual([said, saves], [['not saved: too-large'], 0]);
+          const saved = heard('saves.save');
+          await press(key);
+          await saved;
+          assert.equal((await press('l')).saves, 1);
+        }
       });
 
       test('asks where to go on when somebody else saved', async () => {

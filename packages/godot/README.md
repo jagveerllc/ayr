@@ -41,6 +41,9 @@ The command ends with 1 when there is no file. A path that isn't absolute begins
 A small game has about 10 MB, nearly all of it Godot. The same project always gives the same file, also on another computer. For that,
 keep the `.import` and `.uid` files that Godot writes with the project. The folder `.godot` isn't needed.
 
+Export one game after the other. All exports of Godot on a computer write the settings of their project into the same file for a moment,
+so two at once can disturb each other. This add-on notices that, packs the game again and in the end refuses. Other exports don't.
+
 Then look at it as others will, with [`ayrport`](../ayrport/README.md): `ayrport check my-game.ayr` says what could be better, and
 `ayrport test my-game.ayr` plays it on a wide screen and on a phone's.
 
@@ -54,9 +57,10 @@ Then look at it as others will, with [`ayrport`](../ayrport/README.md): `ayrport
 
 ### What stops the export
 
-- **A script with a mistake.** Godot packs it without a word, and the game then does nothing.
-- **What looks like a password or a key.** Everybody who has the file can read all of it, also the scripts. The message says where it is,
-  and what to add to the option when it may be there.
+- **No scene to begin with.** Choose one in Project Settings > Application > Run > Main Scene.
+- **A script with a mistake**, also one inside of a scene. Godot packs it without a word, and the game then does nothing.
+- **What looks like a password or a key**, also in a table of texts. Everybody who has the file can read all of it, also the scripts. The
+  message says where it is, and what to add to the option when it may be there.
 - **A contents list that breaks a rule** of the format.
 
 Leave out scripts and files that the game doesn't need, such as its tests, in the tab Resources of the preset.
@@ -99,15 +103,34 @@ To say more about a file, add it to `files` with its `path`. The export adds the
 }
 ```
 
+Name everybody who made a part of the game in `creators`, with a `role` such as `Music`. What others published for everybody, such as a font
+or a model, belongs into `basedOn`, with its license. The text of a license can be a file of the project:
+
+```json
+{
+  "creators": [{ "name": "Mara Example" }, { "name": "Ilo Example", "role": "Music" }],
+  "basedOn": [
+    {
+      "title": "Example Sans, a font",
+      "creators": [{ "name": "The Example Sans authors" }],
+      "license": { "spdx": "OFL-1.1", "file": "about/example-sans.txt" }
+    }
+  ]
+}
+```
+
+A font or a piece of music that is in `files` is packed a second time, beside the game.
+
 ## Talk to the player
 
 The add-on adds an autoload, `Ayrport`. All of it also works in the editor and in other exports, where no player answers.
 
 ### Saves
 
-Write to `user://` as in every other game. The add-on sees new and changed files within a second and gives them to the player, up to 1 MiB for
-all together. They are there again before the first script runs. Save when something happened, and not only at the end: a tab that is closed
-says nothing.
+Write to `user://` as in every other game. The add-on sees new and changed files within a second and gives them to the player. They are there
+again before the first script runs. Save when something happened, and not only at the end: a tab that is closed says nothing.
+
+All files together can have 1 MiB, and what isn't text counts a third more than its size. With more than that, none of them is saved.
 
 ```gdscript
 func _on_level_won(level: int) -> void:

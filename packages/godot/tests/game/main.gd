@@ -35,6 +35,10 @@ func _ready() -> void:
 	add_child(tone)
 	if Ayrport.preview:
 		Ayrport.finish("won", state())
+	elif Ayrport.chapter == "ends":
+		Ayrport.loading(0.5)
+		await get_tree().create_timer(0.5).timeout
+		get_tree().quit()
 
 
 func _process(_delta: float) -> void:
@@ -67,6 +71,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				DirAccess.remove_absolute("user://large.txt")
 			else:
 				write("user://large.txt", "large ".repeat(200_000))
+			tell({})
+		"V":
+			# Large only on its way: what isn't text gets longer there.
+			var video := PackedByteArray([0, 1, 254, 255])
+			if not FileAccess.file_exists("user://video.bin"):
+				video.resize(900 * 1024)
+			FileAccess.open("user://video.bin", FileAccess.WRITE).store_buffer(video)
 			tell({})
 		"L":
 			tell(state())
