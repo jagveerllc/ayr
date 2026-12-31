@@ -262,7 +262,11 @@ describe('in a browser', { concurrency: 2, skip: browser ? false : 'CHROME is no
           ['ACC-3']
         );
         // Not to its end: nobody wins a whole game by pressing here and there.
-        const { runs } = await tester.test(file, { previews: true, seconds: 15 });
+        // The build machine has no graphics card, and draws a 3D scene for the first time in half a minute or more.
+        const patience = { startWithin: 150, answerWithin: 60 };
+        const whole = await tester.test(file, { seconds: 15, ...patience });
+        const previews = { previews: true, onlyPreviews: true, seconds: 300, ...patience };
+        const runs = [...whole.runs, ...(await tester.test(file, previews)).runs];
         assert.deepEqual(problemsOf(runs), []);
         assert.ok(runs.some(({ preview }) => preview));
       }

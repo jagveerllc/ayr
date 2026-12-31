@@ -51,7 +51,7 @@ export interface TestOptions {
   everything?: boolean;
   /** Only opens the work and looks at it. */
   onlyStart?: boolean;
-  /** Seconds that the script plays alone on each screen. */
+  /** Seconds that the script plays alone on each screen. A preview gets more when it needs that. */
   seconds?: number;
   /** Seconds that the work has to start. */
   startWithin?: number;
@@ -186,7 +186,8 @@ export class Tester {
       if (route) await follow(session, route);
       else {
         // A 3D game on a computer without a graphics card is drawn so slowly that its time passes slowly too.
-        const most = preview ? preview.seconds * 5000 + 10_000 : (options.seconds ?? 60) * 1000;
+        const given = (options.seconds ?? (preview ? 0 : 60)) * 1000;
+        const most = preview ? Math.max(preview.seconds * 5000 + 10_000, given) : given;
         await playAlone(session, {
           most,
           ends: preview !== null,

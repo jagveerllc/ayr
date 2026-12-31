@@ -832,7 +832,7 @@ export class Session {
     if (this.#greeted) {
       await this.send('closing', {});
       const saves = Object.keys(this.requests).some((request) => /^(saves|settings)/.test(request));
-      const until = this.at + 2000;
+      const until = this.at + Math.max(2000, this.options.answerWithin ?? 0);
       while (saves && !this.#closed && this.at < until) await wait(50);
       if (saves && !this.#closed)
         this.problem('message', 'The work never answered closing with closed.', {
