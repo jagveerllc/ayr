@@ -53,7 +53,11 @@ const steps = (): HTMLElement =>
           ['When it shows “Open as Web App”, leave that on. Then tap “Add”.'],
         ]
       : [
-          ['Open the menu of your browser. In Chrome it is ', icon('more'), ' at the top.'],
+          [
+            'Open the menu of your browser. In Chrome it is the three dots ',
+            icon('more'),
+            ' at the top.',
+          ],
           ['Tap “Add to Home screen”. Some browsers call it “Install”.'],
           ['Tap “Install” or “Add”.'],
         ]
@@ -117,10 +121,11 @@ export function install(place: 'first' | 'last', again: () => void): HTMLElement
         )
     )
   );
-  installed.push(() =>
-    section.replaceChildren(
-      h('div', null, picture(), h('p', { role: 'status' }, 'The player is on your home screen.'))
-    )
-  );
+  installed.push(() => {
+    // The button that had the focus is gone. A screen reader reads out what gets it next.
+    const said = h('p', { tabindex: '-1' }, 'The player is on your home screen.');
+    section.replaceChildren(h('div', null, picture(), said));
+    said.focus();
+  });
   return section;
 }

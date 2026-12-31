@@ -66,6 +66,7 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     assert.equal(await page.getByRole('dialog').count(), 0);
     await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
     await page.getByText('The player is on your home screen.').waitFor();
+    assert.match(await page.evaluate(() => document.activeElement.innerText), /is on your home/);
     await page.reload();
     await page.getByRole('heading', { name: 'Try one' }).waitFor();
     assert.equal(await add.count(), 0);

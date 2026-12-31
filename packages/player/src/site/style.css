@@ -214,7 +214,7 @@ svg {
 .install h2 {
   font-size: 1.2rem;
 }
-.install :is(h2, [role='status']) {
+.install > :first-child > * {
   margin: 0;
 }
 .install p {
