@@ -489,6 +489,33 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         await page.waitForTimeout(1500);
         assert.match(await page.evaluate(() => window.ayrportGodot.state), /count.*1/);
       });
+
+      // Without a player, because Chromium gives a frame a wrong width when it only pretends to have such a screen.
+      const isNoPhone = BROWSER === 'firefox' && 'Playwright has no phone with Firefox';
+      test('draws two pixels for each of the page on a phone', { skip: isNoPhone }, async () => {
+        await page?.context().close();
+        const screen = { width: 390, height: 844 };
+        page = await browser.newPage({
+          viewport: screen,
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        });
+        await page.goto(`http://work.${site}/index.html`);
+        await page.locator('progress').waitFor({ state: 'hidden', timeout: 30_000 });
+        const drawn = (width, height) =>
+          page.waitForFunction(
+            (is) => {
+              const { width, height, clientWidth, clientHeight } = document.querySelector('canvas');
+              return is === [width, height, clientWidth, clientHeight].join();
+            },
+            [width * 2, height * 2, width, height].join(),
+            { timeout: 5000 }
+          );
+        await drawn(390, 844);
+        await page.setViewportSize({ width: screen.height, height: screen.width });
+        await drawn(844, 390);
+      });
     }
   );
 });
