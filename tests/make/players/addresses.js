@@ -37,7 +37,9 @@ await check('RUN-5', 'HEAD has the same headers and no content', async () => {
 });
 
 for (const path of truth.missing)
-  await check('RUN-6', `${path} isn’t there`, async () => is((await fetch(path)).status, 404, 'the status'));
+  await check('RUN-6', `${path} isn’t there`, async () =>
+    is((await fetch(path)).status, 404, 'the status')
+  );
 for (const path of truth.hidden)
   await check('SEC-9', `${path} isn’t given out`, async () =>
     is((await fetch(path)).status, 404, 'the status')
@@ -46,7 +48,8 @@ for (const path of truth.hidden)
 const range = async (value, wanted, from, to) => {
   const answer = await fetch('/files/hundred.txt', { headers: { range: value } });
   is(answer.status, wanted, 'the status');
-  if (wanted === 416) return is(answer.headers.get('content-range') ?? 'bytes */100', 'bytes */100', 'Content-Range');
+  if (wanted === 416)
+    return is(answer.headers.get('content-range') ?? 'bytes */100', 'bytes */100', 'Content-Range');
   const text = new TextDecoder().decode(await bytesOf(answer));
   is(text, truth.hundred.slice(from, to + 1), 'the content');
   is(answer.headers.get('content-range'), `bytes ${from}-${to}/100`, 'Content-Range');
@@ -59,29 +62,48 @@ await check('RUN-7', 'the first ten bytes', () => range('bytes=0-9', 206, 0, 9))
 await check('RUN-7', 'one byte', () => range('bytes=50-50', 206, 50, 50));
 await check('RUN-7', 'all from byte 90 on', () => range('bytes=90-', 206, 90, 99));
 await check('RUN-7', 'the last ten bytes', () => range('bytes=-10', 206, 90, 99));
-await check('RUN-7', 'more than there is, cut at the end', () => range('bytes=90-1000', 206, 90, 99));
-await check('RUN-7', 'the last thousand bytes, which are all', () => range('bytes=-1000', 206, 0, 99));
+await check('RUN-7', 'more than there is, cut at the end', () =>
+  range('bytes=90-1000', 206, 90, 99)
+);
+await check('RUN-7', 'the last thousand bytes, which are all', () =>
+  range('bytes=-1000', 206, 0, 99)
+);
 await check('RUN-7', 'nothing of the range is in the file', () => range('bytes=100-', 416));
 await check('RUN-7', 'nothing of the range is in an empty file', async () =>
-  is((await fetch('/files/empty.txt', { headers: { range: 'bytes=0-' } })).status, 416, 'the status')
+  is(
+    (await fetch('/files/empty.txt', { headers: { range: 'bytes=0-' } })).status,
+    416,
+    'the status'
+  )
 );
 await check('RUN-7', 'several ranges get all of them, or the whole file', async () => {
   const answer = await fetch('/files/hundred.txt', { headers: { range: 'bytes=0-1,10-11' } });
   if (answer.status === 206)
-    return that(answer.headers.get('content-type')?.startsWith('multipart/byteranges'), 'only one came');
+    return that(
+      answer.headers.get('content-type')?.startsWith('multipart/byteranges'),
+      'only one came'
+    );
   is(answer.status, 200, 'the status');
   is(await answer.text(), truth.hundred, 'the content');
 });
-await check('RUN-7', 'a range that ends before it begins gets the whole file, or is refused', async () => {
-  const answer = await fetch('/files/hundred.txt', { headers: { range: 'bytes=9-0' } });
-  if (answer.status === 416) return;
-  is(answer.status, 200, 'the status');
-  is(await answer.text(), truth.hundred, 'the content');
-});
+await check(
+  'RUN-7',
+  'a range that ends before it begins gets the whole file, or is refused',
+  async () => {
+    const answer = await fetch('/files/hundred.txt', { headers: { range: 'bytes=9-0' } });
+    if (answer.status === 416) return;
+    is(answer.status, 200, 'the status');
+    is(await answer.text(), truth.hundred, 'the content');
+  }
+);
 
 await check('SEC-11', 'the browser is told not to guess a type', async () => {
   const answer = await fetch('/files/a%20b.txt');
-  is(answer.headers.get('x-content-type-options')?.toLowerCase(), 'nosniff', 'X-Content-Type-Options');
+  is(
+    answer.headers.get('x-content-type-options')?.toLowerCase(),
+    'nosniff',
+    'X-Content-Type-Options'
+  );
 });
 await check('SEC-11', 'a script with the type of a text doesn’t run', async () => {
   const script = document.createElement('script');
@@ -96,7 +118,14 @@ await check('SEC-11', 'a script with the type of a text doesn’t run', async ()
 });
 
 // What a page finds that isn't there still has the limits of the work.
-for (const path of ['/not-there', '/not-there.html', '/__ayr/not-there', '/ayr.json', '/files/page.pdf', '/files/page.svg'])
+for (const path of [
+  '/not-there',
+  '/not-there.html',
+  '/__ayr/not-there',
+  '/ayr.json',
+  '/files/page.pdf',
+  '/files/page.svg',
+])
   await check('SEC-19', `${path} in a frame has the policy of the work`, async () => {
     const frame = document.createElement('iframe');
     frame.src = path;
@@ -122,7 +151,11 @@ for (const path of ['/not-there', '/not-there.html', '/__ayr/not-there', '/ayr.j
   });
 await check('SEC-21', 'every answer asks for a process of its own', async () => {
   for (const path of ['/files/a%20b.txt', '/index.html', '/not-there'])
-    is((await fetch(path)).headers.get('origin-agent-cluster'), '?1', `Origin-Agent-Cluster of ${path}`);
+    is(
+      (await fetch(path)).headers.get('origin-agent-cluster'),
+      '?1',
+      `Origin-Agent-Cluster of ${path}`
+    );
 });
 
 await end();

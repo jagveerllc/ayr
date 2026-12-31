@@ -63,11 +63,15 @@ export async function fails(run) {
 
 /** The end: `won` when nothing was wrong. `more` goes into the details too. */
 export async function end(more = {}) {
-  const wrong = checks.filter(({ right }) => !right).map(({ rule, what, why }) => ({ rule, what, why }));
+  const wrong = checks
+    .filter(({ right }) => !right)
+    .map(({ rule, what, why }) => ({ rule, what, why }));
   const right = checks.length - wrong.length;
   const result = wrong.length ? 'lost' : 'won';
   const head = document.querySelector('h2');
-  head.textContent = wrong.length ? `${wrong.length} of ${checks.length} are wrong` : `All ${right} are right`;
+  head.textContent = wrong.length
+    ? `${wrong.length} of ${checks.length} are wrong`
+    : `All ${right} are right`;
   document.documentElement.dataset.result = result;
   // Details have at most 4 KiB.
   const details = { right, wrong, ...more };

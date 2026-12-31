@@ -21,7 +21,11 @@ if (webgl2)
     webgl2.readPixels(0, 0, 1, 1, webgl2.RGBA, webgl2.UNSIGNED_BYTE, pixel);
     is(pixel.join(), '255,0,0,255', 'the pixel');
   });
-else look('RUN-13', 'webgl2: this work gets none. A page outside of the player may not get it either, with the same browser');
+else
+  look(
+    'RUN-13',
+    'webgl2: this work gets none. A page outside of the player may not get it either, with the same browser'
+  );
 
 // These need a person, or a program that clicks.
 const button = document.body.appendChild(document.createElement('button'));
@@ -39,7 +43,9 @@ if ('requestPointerLock' in button && matchMedia('(pointer: fine)').matches)
       click('Catch the pointer', async () => {
         const caught = new Promise((done, fail) => {
           document.addEventListener('pointerlockchange', done, { once: true });
-          document.addEventListener('pointerlockerror', () => fail(new Error('refused')), { once: true });
+          document.addEventListener('pointerlockerror', () => fail(new Error('refused')), {
+            once: true,
+          });
         });
         await Promise.all([button.requestPointerLock(), caught]);
         document.exitPointerLock();

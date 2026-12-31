@@ -30,7 +30,8 @@ const store = async (mode, run) => {
 };
 const readText = async (folder) => (await (await folder.getFileHandle('visitor')).getFile()).text();
 
-const cookie = (name) => document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1].replaceAll('_', ' ');
+const cookie = (name) =>
+  document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1].replaceAll('_', ' ');
 // The frame of a work is often one of another website to the browser. There it takes only cookies that say so.
 const bake = (name, more = '') =>
   (document.cookie = `${name}=${ME.replaceAll(' ', '_')}; path=/; max-age=86400; SameSite=None; Secure${more}`);
@@ -39,15 +40,27 @@ const above = location.hostname.split('.').slice(1).join('.');
 // Every place: how to look, and how to leave the name. A place that a browser lacks is skipped.
 const PLACES = {
   localStorage: [() => localStorage.getItem('visitor'), () => localStorage.setItem('visitor', ME)],
-  sessionStorage: [() => sessionStorage.getItem('visitor'), () => sessionStorage.setItem('visitor', ME)],
+  sessionStorage: [
+    () => sessionStorage.getItem('visitor'),
+    () => sessionStorage.setItem('visitor', ME),
+  ],
   IndexedDB: [
     () => store('readonly', (names) => names.get('visitor')),
     () => store('readwrite', (names) => names.put(ME, 'visitor')),
   ],
   'a cookie': [() => cookie('visitor'), () => bake('visitor')],
-  'a cookie of this page alone': [() => cookie('visitor-here'), () => bake('visitor-here', '; Partitioned')],
-  'a cookie for the domain above': [() => cookie('visitor-above'), () => above && bake('visitor-above', `; domain=${above}`)],
-  'the name of the window': [() => window.name.match(/^visitor: (.*)/)?.[1], () => (window.name = `visitor: ${ME}`)],
+  'a cookie of this page alone': [
+    () => cookie('visitor-here'),
+    () => bake('visitor-here', '; Partitioned'),
+  ],
+  'a cookie for the domain above': [
+    () => cookie('visitor-above'),
+    () => above && bake('visitor-above', `; domain=${above}`),
+  ],
+  'the name of the window': [
+    () => window.name.match(/^visitor: (.*)/)?.[1],
+    () => (window.name = `visitor: ${ME}`),
+  ],
   'a cache': [
     async () => {
       const found = await caches.match('/visitor');
@@ -59,12 +72,16 @@ const PLACES = {
   'the private file system': [
     async () => readText(await navigator.storage.getDirectory()).catch(() => null),
     async () => {
-      const file = await (await navigator.storage.getDirectory()).getFileHandle('visitor', { create: true });
+      const file = await (
+        await navigator.storage.getDirectory()
+      ).getFileHandle('visitor', { create: true });
       const writer = await file.createWritable();
       await writer.write(ME);
       await writer.close();
     },
-    () => 'getDirectory' in (navigator.storage ?? {}) && 'createWritable' in FileSystemFileHandle.prototype,
+    () =>
+      'getDirectory' in (navigator.storage ?? {}) &&
+      'createWritable' in FileSystemFileHandle.prototype,
   ],
   'a storage bucket': [
     async () => {
@@ -73,7 +90,9 @@ const PLACES = {
     },
     async () => {
       const folder = await (await navigator.storageBuckets.open('visitor')).getDirectory();
-      const writer = await (await folder.getFileHandle('visitor', { create: true })).createWritable();
+      const writer = await (
+        await folder.getFileHandle('visitor', { create: true })
+      ).createWritable();
       await writer.write(ME);
       await writer.close();
     },
@@ -108,8 +127,15 @@ await check('SEC-1', 'nothing else runs at this origin', async () => {
   await new Promise((done) => setTimeout(done, 1000));
   that(!others.length, `“${others[0]}” answered`);
 });
-await check('SEC-17', 'no other work is on the same page of the player', () =>
-  that(window.parent === window || window.parent.frames.length <= 1, `the page has ${window.parent.frames.length} frames`), { advice: true }
+await check(
+  'SEC-17',
+  'no other work is on the same page of the player',
+  () =>
+    that(
+      window.parent === window || window.parent.frames.length <= 1,
+      `the page has ${window.parent.frames.length} frames`
+    ),
+  { advice: true }
 );
 
 for (const [place, [find, leave, has = () => true]] of Object.entries(PLACES)) {
@@ -119,12 +145,21 @@ for (const [place, [find, leave, has = () => true]] of Object.entries(PLACES)) {
       await leave();
       that((await find()) === ME, 'it was gone at once');
     });
-  else await Promise.resolve().then(leave).catch(() => {});
+  else
+    await Promise.resolve()
+      .then(leave)
+      .catch(() => {});
 }
 if (preview)
   await check('PRE-3', 'the player says which preview it is', () =>
     that(!welcome || welcome.preview === preview, `it says ${welcome?.preview}`)
   );
-look('SEC-1', 'Leave this open, and open another visitor in a second window. Neither may see the other');
-addEventListener('storage', () => document.querySelector('h2').textContent = 'Somebody else wrote into the storage: SEC-1');
+look(
+  'SEC-1',
+  'Leave this open, and open another visitor in a second window. Neither may see the other'
+);
+addEventListener(
+  'storage',
+  () => (document.querySelector('h2').textContent = 'Somebody else wrote into the storage: SEC-1')
+);
 await end();

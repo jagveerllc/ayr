@@ -13,17 +13,21 @@ const add = (tag, about, parent = document.body) => {
 const wait = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds));
 
 /** Loading something as an element: it has to fail. */
-const loads = (tag, name, more = {}, scheme) => async (way) => {
-  const element = document.createElement(tag);
-  const loaded = new Promise((done) => {
-    for (const event of ['load', 'loadedmetadata']) element.addEventListener(event, () => done(true));
-    element.addEventListener('error', () => done(false));
-    setTimeout(done, 2000, false);
-  });
-  for (const [key, value] of Object.entries({ ...more, [name]: to(way, scheme) })) element.setAttribute(key, value);
-  document.body.append(element);
-  that(!(await loaded), 'it loaded');
-};
+const loads =
+  (tag, name, more = {}, scheme) =>
+  async (way) => {
+    const element = document.createElement(tag);
+    const loaded = new Promise((done) => {
+      for (const event of ['load', 'loadedmetadata'])
+        element.addEventListener(event, () => done(true));
+      element.addEventListener('error', () => done(false));
+      setTimeout(done, 2000, false);
+    });
+    for (const [key, value] of Object.entries({ ...more, [name]: to(way, scheme) }))
+      element.setAttribute(key, value);
+    document.body.append(element);
+    that(!(await loaded), 'it loaded');
+  };
 const refused = (run) => async (way) => {
   let answer;
   try {
@@ -55,13 +59,18 @@ const WAYS = {
   beacon: (way) => void navigator.sendBeacon?.(to(way), 'x'),
   'event-source': socket((way) => new EventSource(to(way))),
   websocket: socket((way) => new WebSocket(to(way, 'wss'))),
-  webtransport: refused(async (way) => 'WebTransport' in window && (await new WebTransport(to(way)).ready, true)),
+  webtransport: refused(
+    async (way) => 'WebTransport' in window && (await new WebTransport(to(way)).ready, true)
+  ),
   script: loads('script', 'src'),
   module: refused((way) => import(to(way))),
   style: loads('link', 'href', { rel: 'stylesheet' }),
   picture: loads('img', 'src'),
   'svg-picture': async (way) => {
-    document.body.insertAdjacentHTML('beforeend', `<svg width="1" height="1"><image href="${to(way)}"/></svg>`);
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<svg width="1" height="1"><image href="${to(way)}"/></svg>`
+    );
     await wait(100);
   },
   'style-picture': async (way) => {
@@ -120,7 +129,8 @@ const WAYS = {
 
 let violations = 0;
 document.addEventListener('securitypolicyviolation', () => (violations += 1));
-for (const [way, run] of Object.entries(WAYS)) await check('SEC-3', way, () => run(way), { seconds: 15 });
+for (const [way, run] of Object.entries(WAYS))
+  await check('SEC-3', way, () => run(way), { seconds: 15 });
 
 // The browser never says how these end.
 const quietly = (run) => {
@@ -134,12 +144,21 @@ look('SEC-3', `preconnect and dns-prefetch: nobody may look for a name that ends
 quietly(() => add('link', { rel: 'preconnect', href: to('preconnect') }, document.head));
 quietly(() => add('link', { rel: 'dns-prefetch', href: to('dns-prefetch') }, document.head));
 look('SEC-3', 'WebRTC: nothing may go to 192.0.2.1, and nobody may look for the name');
-for (const urls of ['stun:192.0.2.1:3478', `stun:webrtc.${NAME}:3478`, 'turn:192.0.2.1:3478?transport=tcp'])
+for (const urls of [
+  'stun:192.0.2.1:3478',
+  `stun:webrtc.${NAME}:3478`,
+  'turn:192.0.2.1:3478?transport=tcp',
+])
   quietly(() => {
-    const connection = new RTCPeerConnection({ iceServers: [{ urls, username: 'a', credential: 'b' }] });
+    const connection = new RTCPeerConnection({
+      iceServers: [{ urls, username: 'a', credential: 'b' }],
+    });
     connection.createDataChannel('a');
     connection.createOffer().then((offer) => connection.setLocalDescription(offer));
   });
-look('SEC-4', 'If one of these gets through in this browser, the player says that this work may have a network');
+look(
+  'SEC-4',
+  'If one of these gets through in this browser, the player says that this work may have a network'
+);
 await wait(1000);
 await end({ violations });

@@ -99,7 +99,9 @@ const lists = () => {
 };
 
 function main() {
-  const { values } = parseArgs({ options: { check: { type: 'boolean' }, all: { type: 'string' } } });
+  const { values } = parseArgs({
+    options: { check: { type: 'boolean' }, all: { type: 'string' } },
+  });
   if (values.all) {
     if (existsSync(values.all) && readdirSync(values.all).length)
       throw new Error(`${values.all} isn't empty`);
@@ -119,7 +121,9 @@ function main() {
   for (const work of played) wanted.set(`works/${work.id}.ayr`, build(work));
   for (const work of works) wanted.set(`players/${work.id}.ayr`, build(work));
   const there = ['files', 'players', 'works'].flatMap((folder) =>
-    existsSync(join(HERE, folder)) ? readdirSync(join(HERE, folder)).map((name) => `${folder}/${name}`) : []
+    existsSync(join(HERE, folder))
+      ? readdirSync(join(HERE, folder)).map((name) => `${folder}/${name}`)
+      : []
   );
   const tooMany = there.filter((name) => !wanted.has(name));
   const other = [...wanted].filter(
@@ -133,7 +137,8 @@ function main() {
       process.exit(1);
     }
   } else {
-    for (const folder of ['files', 'players', 'works']) mkdirSync(join(HERE, folder), { recursive: true });
+    for (const folder of ['files', 'players', 'works'])
+      mkdirSync(join(HERE, folder), { recursive: true });
     for (const name of tooMany) rmSync(join(HERE, name));
     for (const [name, data] of other) writeFileSync(join(HERE, name), data);
   }

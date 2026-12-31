@@ -13,7 +13,7 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | Part | What it is | State |
 | --- | --- | --- |
 | [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
-| Test collection | Files that are right and files that are wrong in one way each, with the expected answer | Next |
+| [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
 | `ayrport` | The command that packs, checks and plays files, and the library behind it | Planned |
 | SDK | What a work calls to save progress, keep scores or say that it is finished | Planned |
 | Player | Opens files in a browser, also offline | Planned |
@@ -21,7 +21,8 @@ Any program can open one. No permission is needed, and nothing in the format bel
 
 ## Read on
 
-- **To make or read files with a program of your own**, start with the [specification](spec/README.md).
+- **To make or read files with a program of your own**, start with the [specification](spec/README.md), and try your program with the [test
+  collection](tests/README.md).
 - **To propose a change**, read [CONTRIBUTING.md](CONTRIBUTING.md).
 - **To report a security problem**, follow [SECURITY.md](SECURITY.md), in private.
 - **To use the name**, see [TRADEMARKS.md](TRADEMARKS.md). You can say that your program opens `.ayr` files without asking.

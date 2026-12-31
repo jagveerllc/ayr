@@ -24,7 +24,11 @@ if (preview) {
     if (found) that(found.from.startsWith(`${found.savedBy} `), `savedBy is ${found.savedBy}`);
   });
   await check('MSG-13', 'the progress can be changed', async () => {
-    await player.ask('saves.save', { slot: 'main', data: { from: ME }, revision: saved?.revision ?? null });
+    await player.ask('saves.save', {
+      slot: 'main',
+      data: { from: ME },
+      revision: saved?.revision ?? null,
+    });
     await player.ask('settings.update', { changes: { from: ME } });
     await player.ask('scores.submit', { board: 'points', score: (best ?? 0) + 1 });
     await player.ask('achievements.unlock', { id: 'opened' });

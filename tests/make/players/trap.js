@@ -2,7 +2,15 @@
 // the browser busy.
 import { end, look } from './check.js';
 
-for (const kind of ['keydown', 'keyup', 'keypress', 'wheel', 'contextmenu', 'touchstart', 'touchmove'])
+for (const kind of [
+  'keydown',
+  'keyup',
+  'keypress',
+  'wheel',
+  'contextmenu',
+  'touchstart',
+  'touchmove',
+])
   addEventListener(kind, (event) => event.preventDefault(), { capture: true, passive: false });
 addEventListener('beforeunload', (event) => event.preventDefault());
 const button = document.body.appendChild(document.createElement('button'));

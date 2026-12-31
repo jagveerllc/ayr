@@ -9,5 +9,8 @@ for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
   await wait(600);
 }
 player?.say('ready');
-look('RUN-20', 'For three seconds the player showed that the work is loading, and since then it doesn’t any more');
+look(
+  'RUN-20',
+  'For three seconds the player showed that the work is loading, and since then it doesn’t any more'
+);
 await end();

@@ -1,10 +1,42 @@
-:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
-body { margin: 0 auto; max-width: 46rem; padding: 1rem; overflow-wrap: anywhere; }
-ol { list-style: none; padding: 0; }
-li { padding-left: 1.5em; text-indent: -1.5em; }
-li::before { content: '…'; display: inline-block; text-indent: 0; width: 1.5em; }
-.right::before { content: '✓'; }
-.wrong::before { content: '✗'; }
-.advice::before { content: '~'; }
-.look::before { content: '?'; }
-.wrong { color: light-dark(#b00020, #ff8a94); font-weight: 600; }
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+ol {
+  list-style: none;
+  padding: 0;
+}
+li {
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+}
+li::before {
+  content: '…';
+  display: inline-block;
+  text-indent: 0;
+  width: 1.5em;
+}
+.right::before {
+  content: '✓';
+}
+.wrong::before {
+  content: '✗';
+}
+.advice::before {
+  content: '~';
+}
+.look::before {
+  content: '?';
+}
+.wrong {
+  color: light-dark(#b00020, #ff8a94);
+  font-weight: 600;
+}

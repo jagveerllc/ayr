@@ -38,14 +38,22 @@ export function png(width, height, white = () => true) {
   for (let y = 0; y < height; y++)
     for (let x = 0; x < row; x++)
       data[y * (row + 1) + 1 + x] = white(x, Math.floor(y / 8)) ? 255 : 0;
-  return Buffer.concat([START, header(width, height), chunk('IDAT', zlib(data, row + 1)), chunk('IEND')]);
+  return Buffer.concat([
+    START,
+    header(width, height),
+    chunk('IDAT', zlib(data, row + 1)),
+    chunk('IEND'),
+  ]);
 }
 
 /** A PNG with two frames that follow each other. */
 export function movingPng(width, height) {
   const data = Buffer.alloc((Math.ceil(width / 8) + 1) * height);
   const frame = (number) =>
-    chunk('fcTL', Buffer.concat([big(number, width, height, 0, 0), Buffer.from([0, 1, 0, 2, 0, 0])]));
+    chunk(
+      'fcTL',
+      Buffer.concat([big(number, width, height, 0, 0), Buffer.from([0, 1, 0, 2, 0, 0])])
+    );
   return Buffer.concat([
     START,
     header(width, height),
@@ -53,7 +61,10 @@ export function movingPng(width, height) {
     frame(0),
     chunk('IDAT', zlib(data)),
     frame(1),
-    chunk('fdAT', Buffer.concat([big(2), zlib(data.map((_, i) => (i % (width / 8 + 1) ? 255 : 0)))])),
+    chunk(
+      'fdAT',
+      Buffer.concat([big(2), zlib(data.map((_, i) => (i % (width / 8 + 1) ? 255 : 0)))])
+    ),
     chunk('IEND'),
   ]);
 }

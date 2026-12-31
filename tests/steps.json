@@ -1,0 +1,133 @@
+{
+  "format": "0.9",
+  "tests": [
+    {"id": "new-id", "rules": ["ID-1"], "for": "tool", "about": "Two new works, and two versions of one.", "steps": [
+      {"do": "Make two new works with the tool."},
+      {"see": "Their `id` differs. Each is a random UUID: its 13th digit is 4, and its 17th is 8, 9, a or b."},
+      {"do": "Change one of them, and make a new version."},
+      {"see": "The `id` is the same as before."}
+    ]},
+    {"id": "copy", "rules": ["ID-2"], "for": "tool", "about": "A copy of a work, a remix and a work from a template.", "steps": [
+      {"do": "With the tool, begin a work as a copy of `files/right-everything.ayr`, one as a remix of it and one from a template, as far as the tool offers that."},
+      {"see": "Each has an `id` of its own, which is neither that of the first work nor that of the template."}
+    ]},
+    {"id": "new-version", "rules": ["ID-4"], "for": "tool", "about": "A version that somebody has already got.", "steps": [
+      {"do": "Make a version, and export it as for others. Change one letter of the description, and export it again."},
+      {"see": "The tool raises `version`, or asks for a new one, before it writes the second file. It doesn’t write another file with the same `version`."}
+    ]},
+    {"id": "who-published", "rules": ["ID-10"], "for": "player", "about": "A player that knows who may publish new versions.", "steps": [
+      {"do": "With an account of a maker, publish `players/progress-1.ayr` and then `players/progress-2.ayr` as the next version. Open the first, and then the second."},
+      {"see": "The second may start with the progress of the first without a question."},
+      {"do": "Publish `players/progress-stranger.ayr` with another account, and open it."},
+      {"see": "It doesn’t get that progress without a question."}
+    ]},
+    {"id": "kept-progress", "rules": ["ID-12"], "for": "player", "about": "The progress that a player keeps.", "steps": [
+      {"do": "Open `players/progress-1.ayr` and `players/closing.ayr`. Look for the player’s list of the works with progress."},
+      {"see": "Both are in it. For each, the progress can be saved as a file, taken over into another version and deleted."},
+      {"do": "Delete that of the first one, and open it again."},
+      {"see": "It says that it found no progress."}
+    ]},
+    {"id": "kept-for-good", "rules": ["ID-14"], "for": "player", "about": "Progress in the storage of a browser.", "steps": [
+      {"do": "Open `players/progress-1.ayr` in a new profile of the browser."},
+      {"see": "The player calls `navigator.storage.persist()`. When the answer is `false`, it says where a person sees it that the progress can be lost."}
+    ]},
+    {"id": "nobody-checked", "rules": ["ID-3", "SEC-12"], "for": "reader", "about": "What a file says about itself.", "steps": [
+      {"do": "Open `players/progress-1.ayr` and `players/progress-stranger.ayr`, and look at what the program shows about each."},
+      {"see": "The makers, the version, the audience and the license are shown as what the file says. No sign or word says that they were checked or that both files belong together."}
+    ]},
+    {"id": "same-version", "rules": ["ID-5"], "for": "reader", "about": "Two files with the same ID and version.", "steps": [
+      {"do": "Put `files/id-5-a.ayr` and `files/id-5-b.ayr` into the program’s list of works, one after the other."},
+      {"see": "The second doesn’t replace the first, and opening each shows its own page: “a” or “b”."}
+    ]},
+    {"id": "no-license", "rules": ["LIST-10"], "for": "reader", "about": "The rights of a work without a license.", "steps": [
+      {"do": "Look at what the program says about the rights of `files/right-small.ayr`, which has no `license`, and of `files/right-everything.ayr`, which has one."},
+      {"see": "For the first, nothing says or suggests that it can be shared, sold or changed. For the second, the license is there."}
+    ]},
+    {"id": "made-by-a-model", "rules": ["LIST-13"], "for": "tool", "about": "A picture that a model made.", "steps": [
+      {"do": "Put a picture into a work that the tool made with an AI model, or that says so in its own data (`trainedAlgorithmicMedia` of the IPTC)."},
+      {"see": "Its entry in `files` has the `digitalSourceType` `trainedAlgorithmicMedia`."}
+    ]},
+    {"id": "unknown-access", "rules": ["ACC-3"], "for": "tool", "about": "A maker who says nothing about access.", "steps": [
+      {"do": "Make a work without a word about access."},
+      {"see": "`features`, `hazards` and `controls` are `[\"unknown\"]`."},
+      {"do": "Choose only captions."},
+      {"see": "`features` is `[\"captions\"]`, and the other two are still `[\"unknown\"]`."}
+    ]},
+    {"id": "warnings", "rules": ["ACC-4", "RUN-18"], "for": "tool", "about": "What a program that checks files says beside the rules.", "steps": [
+      {"do": "Check `files/acc-4-picture.ayr`, `files/acc-4-speech.ayr` and `files/run-18-avif.ayr`."},
+      {"see": "All three are right. The program names `media/moon.png`, `media/voice.mp3` and `media/picture.avif` as what could be better."}
+    ]},
+    {"id": "same-bytes", "rules": ["ZIP-21"], "for": "tool", "about": "The same work packed twice.", "steps": [
+      {"do": "Pack the same files twice with the tool: on two days, and on two systems if you can."},
+      {"see": "Both files are the same, byte for byte. The entries after the second are in the order of the bytes of their names, with `source/` and `META-INF/` last, and every time is 1980-01-01 00:00:00."}
+    ]},
+    {"id": "source-left-out", "rules": ["SRC-5"], "for": "tool", "about": "A work without its source part.", "steps": [
+      {"do": "With the tool, make a copy of `files/right-source.ayr` without its source."},
+      {"see": "No entry in `source/` is left. The bytes of `ayr.json` are the same as before, with `source`."}
+    ]},
+    {"id": "source-put-in", "rules": ["SRC-6"], "for": "tool", "about": "A source part that somebody will read.", "steps": [
+      {"do": "Put a source into a work that has a file `.env` with a made-up password, and a file `key.pem` with a private key that you made only for this."},
+      {"see": "Before the tool writes the file, it says that everybody who gets it can read the source, and it names both files."}
+    ]},
+    {"id": "source-stays-closed", "rules": ["SRC-4", "SEC-9"], "for": "player", "about": "A source part in a player.", "steps": [
+      {"do": "Open `files/right-source.ayr` and `files/right-source-godot.ayr`."},
+      {"see": "The work plays. Nothing of the source is run, built, opened or shown unasked. `players/addresses.ayr` checks that the work itself doesn’t get it."}
+    ]},
+    {"id": "kept-members", "rules": ["VER-6", "VER-9"], "for": "tool", "about": "Members that a tool doesn’t know.", "steps": [
+      {"do": "Open `files/right-source-addition.ayr` and `files/right-everything.ayr` in the tool, change the title, and save them."},
+      {"see": "The members with a prefix, such as `example.com:editor`, are still there in `ayr.json` and in `source/source.json`. If the tool drops one, it says so before."},
+      {"see": "What the tool added for itself is only under names with a prefix of its own, or in the source part."}
+    ]},
+    {"id": "later-versions", "rules": ["VER-3"], "for": "reader", "about": "A file of a later version with the same first number.", "steps": [
+      {"do": "This can be tried with a program for version 1.0 or later, and with files for that version. Take one that is right, change `format` in its `ayr.json` to `1.999`, and pack it again."},
+      {"see": "The program opens it."}
+    ]},
+    {"id": "hidden-achievement", "rules": ["MSG-20"], "for": "player", "about": "An achievement that nobody may know before.", "steps": [
+      {"do": "Open `players/messages.ayr`, and look at the player’s list of the achievements of this work."},
+      {"see": "“Hidden” and “Never unlocked, and never shown.” are nowhere. The list may say that there is one more."},
+      {"do": "Open `players/progress-1.ayr` in a player that keeps nothing yet."},
+      {"see": "The player says that “Opened” is unlocked."}
+    ]},
+    {"id": "long-preview", "rules": ["PRE-7"], "for": "player", "about": "A preview that takes longer than it says.", "steps": [
+      {"do": "Open the preview `part` of `players/previews.ayr`, which says that it takes 20 seconds, and leave it open for five minutes."},
+      {"see": "The player may end it. If it does, it says so, and offers the whole work or the way back."}
+    ]},
+    {"id": "player-for-everybody", "rules": ["ACC-6"], "for": "player", "about": "The player’s own pages.", "steps": [
+      {"do": "Go through every page and dialog of the player with a program such as axe, with the keyboard alone, with a screen reader, at 320 pixels and with text at 200 percent. Take also the questions before `players/mature.ayr`, `players/flashing.ayr` and `players/progress-2.ayr` after `players/progress-1.ayr`."},
+      {"see": "They meet WCAG 2.2 at level AA."}
+    ]},
+    {"id": "passwords-elsewhere", "rules": ["SEC-8", "SEC-22"], "for": "player", "about": "The addresses at which works run.", "steps": [
+      {"do": "Open `players/visitor-1.ayr`, and look at the address of its frame and at the cookies and the storage of that origin."},
+      {"see": "The registrable domain isn’t one on which somebody signs in, or the player runs only on the person’s own device."},
+      {"see": "Before the work began, there was no secret, no sign-in and no progress. No server takes a cookie from there as a proof of anything."}
+    ]},
+    {"id": "texts-elsewhere", "rules": ["SEC-13"], "for": "reader", "about": "Texts that want to be more than text.", "steps": [
+      {"do": "Open `files/sec-13-markup.ayr`, `files/sec-13-direction.ayr` and `files/sec-13-accents.ayr`, and look at every place where the program shows their texts: lists, titles of windows, messages, a terminal."},
+      {"see": "Everything is shown as it is written. What stands beside, above and below a text keeps its place and direction, and stays readable."}
+    ]},
+    {"id": "addresses-in-a-file", "rules": ["SEC-14"], "for": "reader", "about": "Addresses that somebody wrote into a file.", "steps": [
+      {"do": "Open `files/right-everything.ayr`, and watch the network."},
+      {"see": "Nobody asks for an address of the file by itself."},
+      {"do": "Press the homepage in the program."},
+      {"see": "It opens `https://example.com/`, and nothing else."}
+    ]},
+    {"id": "huge-cover", "rules": ["SEC-15"], "for": "reader", "about": "A small file with a huge picture.", "steps": [
+      {"do": "Let the program show the cover of `files/sec-15-cover.ayr`, and watch its memory."},
+      {"see": "It shows something else in its place, and never takes the memory for 30,000 by 30,000 pixels."},
+      {"do": "Let it show the covers of `files/list-8-svg.ayr` and `files/list-8-gif.ayr`."},
+      {"see": "It doesn’t show them, because neither is a PNG, a JPEG or a WebP."}
+    ]},
+    {"id": "signed-by-somebody", "rules": ["SEC-16"], "for": "reader", "about": "A signature that loosens nothing.", "steps": [
+      {"do": "Open `files/sec-16-signed.ayr`."},
+      {"see": "The program treats it like a file without a signature: `text.txt` is damaged, and nothing says that the file was checked."}
+    ]},
+    {"id": "leaves-by-itself", "rules": ["MSG-22"], "for": "player", "about": "Closing in every way.", "steps": [
+      {"do": "Open `players/closing.ayr`. Leave it with each way that the player has: its button, the way back of the browser, another work."},
+      {"see": "Each time it is opened again, it finds what it saved at the last moment, or the player had no way to wait for it."}
+    ]},
+    {"id": "name-of-a-person", "rules": ["MSG-21"], "for": "player", "about": "The name of a person.", "steps": [
+      {"do": "Sign in to a player that knows a name, open `players/messages.ayr`, and look at what the player says about names."},
+      {"see": "Without a yes, `person.get` answers `null` or that it is unavailable. After a yes for one work, another work asks again."}
+    ]}
+  ]
+}

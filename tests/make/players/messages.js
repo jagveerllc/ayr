@@ -52,19 +52,24 @@ async function answers(ids, seconds = 20) {
 const one = (got, id) => {
   const all = got.filter((message) => message?.id === id);
   that(all.length === 1, `there are ${all.length} answers`);
-  that(('result' in all[0]) !== ('error' in all[0]), 'the answer has neither a result nor an error, or both');
+  that(
+    'result' in all[0] !== 'error' in all[0],
+    'the answer has neither a result nor an error, or both'
+  );
   return all[0];
 };
 
 /** Compares one answer with a step that asks. */
 function compare(memory, step, answer) {
   if (answer.error) {
-    if (step.error ? answer.error.code === step.error : step.or?.includes(answer.error.code)) return;
+    if (step.error ? answer.error.code === step.error : step.or?.includes(answer.error.code))
+      return;
     throw new Error(`${step.ask} failed with ${answer.error.code}: ${answer.error.message ?? ''}`);
   }
   that(!step.error, `${step.ask} worked and shouldn’t: ${step.error}`);
   const { result } = answer;
-  if (/^saves\.(save|load)$/.test(step.ask)) memory.revisions.set(step.with.slot, result?.revision ?? null);
+  if (/^saves\.(save|load)$/.test(step.ask))
+    memory.revisions.set(step.with.slot, result?.revision ?? null);
   if (step.ask.startsWith('settings.')) memory.settings = result?.settings ?? {};
   const wanted = step.exact && step.ask === 'saves.load' ? step.result.data : step.result;
   const found = step.exact && step.ask === 'saves.load' ? result?.data : result;
@@ -84,7 +89,10 @@ function ranked(entries, order) {
     const above = entries[i - 1];
     if (!above) continue;
     that(order === 'highest' ? score <= above.score : score >= above.score, 'they aren’t in order');
-    that(rank === (score === above.score ? above.rank : i + entries[0].rank), `rank ${rank} is wrong`);
+    that(
+      rank === (score === above.score ? above.rank : i + entries[0].rank),
+      `rank ${rank} is wrong`
+    );
   }
 }
 
@@ -93,7 +101,10 @@ async function run(memory, step) {
   if ('inner' in step) {
     const frame = document.createElement('iframe');
     const answered = new Promise((done) => {
-      addEventListener('message', ({ source, data }) => source === frame.contentWindow && done(data));
+      addEventListener(
+        'message',
+        ({ source, data }) => source === frame.contentWindow && done(data)
+      );
       setTimeout(done, 2 * QUIET, null);
     });
     frame.src = `inner.html#${encodeURIComponent(JSON.stringify(step.inner))}`;
@@ -112,7 +123,10 @@ async function run(memory, step) {
       const more = Object.keys(came.data).find((name) => !(name in step.welcome));
       that(!more, `the welcome also has ${more}`);
     }
-    that(Boolean(came.port) === step.port, step.port ? 'the welcome has no port' : 'the welcome has a port');
+    that(
+      Boolean(came.port) === step.port,
+      step.port ? 'the welcome has no port' : 'the welcome has a port'
+    );
     if (came.port) use(came.port);
     return;
   }

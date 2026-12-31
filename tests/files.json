@@ -183,6 +183,9 @@
     {"id":"list-12-type","rules":["LIST-8","LIST-12"],"about":"The type of the cover is image/jpeg, and it is a PNG.","file":"files/list-12-type.ayr","valid":false,"answer":["open"]},
     {"id":"list-12-latin-1","rules":["LIST-12"],"about":"text.txt is in Latin-1, and its type is text/plain.","file":"files/list-12-latin-1.ayr","valid":false,"answer":["open"]},
     {"id":"list-12-json","rules":["LIST-12"],"about":"data.json is in UTF-16.","file":"files/list-12-json.ayr","valid":false,"answer":["open"]},
+    {"id":"acc-4-picture","rules":["ACC-4"],"about":"media/moon.png has no description in files.","file":"files/acc-4-picture.ayr","valid":true,"answer":["open"],"advice":true},
+    {"id":"acc-4-speech","rules":["ACC-4"],"about":"media/voice.mp3 has neither a description nor a transcript. The words are in media/voice.txt, and files doesn’t say so.","file":"files/acc-4-speech.ayr","valid":true,"answer":["open"],"advice":true},
+    {"id":"run-18-avif","rules":["RUN-18"],"about":"A picture is there only as AVIF, which not every player shows.","file":"files/run-18-avif.ayr","valid":true,"answer":["open"],"advice":true},
     {"id":"right-source","rules":["SRC-1","SRC-2","LIST-3"],"about":"There is a source part with a list of its own.","file":"files/right-source.ayr","valid":true,"answer":["open"]},
     {"id":"right-source-godot","rules":["SRC-1","SRC-2"],"about":"The source part is a project of Godot, with the tool that built it and a sound that is compressed.","file":"files/right-source-godot.ayr","valid":true,"answer":["open"]},
     {"id":"src-3-left-out","rules":["SRC-3"],"about":"The contents list has the SHA-256 of a source part, and the source was left out.","file":"files/src-3-left-out.ayr","valid":true,"answer":["open"]},
@@ -218,6 +221,7 @@
     {"id":"id-5-a","rules":["ID-5"],"about":"One of two files with the same ID and version and different content: a.","file":"files/id-5-a.ayr","valid":true,"answer":["open"]},
     {"id":"id-5-b","rules":["ID-5"],"about":"One of two files with the same ID and version and different content: b.","file":"files/id-5-b.ayr","valid":true,"answer":["open"]},
     {"id":"sec-13-markup","rules":["SEC-13","SEC-12"],"about":"The texts of the contents list look like HTML, Markdown, a template and a command. They are shown as they are written.","file":"files/sec-13-markup.ayr","valid":true,"answer":["open"]},
-    {"id":"sec-13-direction","rules":["SEC-13"],"about":"The title and the maker are in Hebrew and Arabic and end with signs. What stands beside them keeps its order.","file":"files/sec-13-direction.ayr","valid":true,"answer":["open"]}
+    {"id":"sec-13-direction","rules":["SEC-13"],"about":"The title and the maker are in Hebrew and Arabic and end with signs. What stands beside them keeps its order.","file":"files/sec-13-direction.ayr","valid":true,"answer":["open"]},
+    {"id":"sec-13-accents","rules":["SEC-13"],"about":"Two letters of the title and of the maker have 40 accents each, which reach far into the lines around them.","file":"files/sec-13-accents.ayr","valid":true,"answer":["open"]}
   ]
 }

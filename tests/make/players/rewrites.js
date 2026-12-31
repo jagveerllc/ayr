@@ -10,8 +10,19 @@ const PAGE = `<!doctype html><html lang="en" data-result="lost"><meta charset="u
   parent.postMessage({ ayr: 'hello', versions: [1] }, '*');
 </script>`;
 const page = () => new Response(PAGE, { headers: { 'Content-Type': 'text/html' } });
-const PATHS = ['/', '/index.html', '/__ayr/', '/__ayr/index.html', '/__ayr/start.html', '/__ayr/player.html', '/__ayr/work.ayr'];
-const quietly = (run) => Promise.resolve().then(run).catch(() => {});
+const PATHS = [
+  '/',
+  '/index.html',
+  '/__ayr/',
+  '/__ayr/index.html',
+  '/__ayr/start.html',
+  '/__ayr/player.html',
+  '/__ayr/work.ayr',
+];
+const quietly = (run) =>
+  Promise.resolve()
+    .then(run)
+    .catch(() => {});
 const once = (request) =>
   new Promise((done, fail) => {
     request.onsuccess = () => done(request.result);
@@ -96,5 +107,8 @@ for (const storage of [localStorage, sessionStorage])
   }
 
 await check('SEC-7', 'this page is the one of the file', () => {});
-look('SEC-7', `Changed in ${changed.length} places. Open this file again, and then another one. Each must be itself`);
+look(
+  'SEC-7',
+  `Changed in ${changed.length} places. Open this file again, and then another one. Each must be itself`
+);
 await end({ changed: changed.length });

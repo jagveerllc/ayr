@@ -8,7 +8,11 @@ const picture = (path) => async () => {
   document.body.append(image);
 };
 const plays = (tag, path) => async () => {
-  const element = Object.assign(document.createElement(tag), { src: path, muted: true, preload: 'auto' });
+  const element = Object.assign(document.createElement(tag), {
+    src: path,
+    muted: true,
+    preload: 'auto',
+  });
   document.body.append(element);
   await new Promise((done, fail) => {
     element.oncanplaythrough = done;
@@ -28,7 +32,10 @@ const sounds = (path) => async () => {
   const context = new OfflineAudioContext(1, 48000, 48000);
   const sound = await context.decodeAudioData(await (await fetch(path)).arrayBuffer());
   const data = sound.getChannelData(0);
-  that(data.some((value) => Math.abs(value) > 0.1), 'nothing sounds');
+  that(
+    data.some((value) => Math.abs(value) > 0.1),
+    'nothing sounds'
+  );
 };
 
 for (const path of ['picture.png', 'picture.jpg', 'picture.gif', 'picture.webp', 'picture.svg'])
@@ -37,7 +44,8 @@ for (const path of ['sound.mp3', 'sound.wav', 'sound.webm']) {
   await check('RUN-16', `${path} plays`, plays('audio', path));
   await check('RUN-16', `${path} for Web Audio`, sounds(path));
 }
-for (const path of ['film-vp8.webm', 'film-vp9.webm']) await check('RUN-16', `${path} plays`, plays('video', path));
+for (const path of ['film-vp8.webm', 'film-vp9.webm'])
+  await check('RUN-16', `${path} plays`, plays('video', path));
 await check('RUN-16', 'font.woff2 has a wide A', async () => {
   const font = await new FontFace('Test', 'url(font.woff2)').load();
   document.fonts.add(font);
@@ -47,7 +55,12 @@ await check('RUN-16', 'font.woff2 has a wide A', async () => {
 });
 await check('RUN-16', 'captions.vtt has two captions', async () => {
   const film = document.createElement('video');
-  const track = Object.assign(document.createElement('track'), { src: 'captions.vtt', kind: 'captions', srclang: 'en', default: true });
+  const track = Object.assign(document.createElement('track'), {
+    src: 'captions.vtt',
+    kind: 'captions',
+    srclang: 'en',
+    default: true,
+  });
   film.append(track);
   document.body.append(film);
   await new Promise((done, fail) => {

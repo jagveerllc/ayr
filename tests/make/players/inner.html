@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>A page in a frame of the work</title>
-<script>
-  // Greets the player from inside, and tells the page around it when there is an answer.
-  addEventListener('message', ({ data, ports }) => parent.postMessage({ data, ports: ports.length }, location.origin));
-  parent.parent.postMessage(JSON.parse(decodeURIComponent(location.hash.slice(1))), '*');
-</script>
+  <meta charset="utf-8" />
+  <title>A page in a frame of the work</title>
+  <script>
+    // Greets the player from inside, and tells the page around it when there is an answer.
+    addEventListener('message', ({ data, ports }) =>
+      parent.postMessage({ data, ports: ports.length }, location.origin)
+    );
+    parent.parent.postMessage(JSON.parse(decodeURIComponent(location.hash.slice(1))), '*');
+  </script>
+</html>

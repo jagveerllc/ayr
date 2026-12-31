@@ -36,7 +36,9 @@ const MADE = {
   '<half a moon>': () => '\ud83c',
   '<an object with half a moon as a name>': () => ({ '\ud83c': 1 }),
   '<names of JavaScript>': () =>
-    JSON.parse('{"__proto__":{"a":1},"constructor":2,"hasOwnProperty":3,"toString":4,"length":5,"0":6}'),
+    JSON.parse(
+      '{"__proto__":{"a":1},"constructor":2,"hasOwnProperty":3,"toString":4,"length":5,"0":6}'
+    ),
   '<60 deep>': () => deep(60),
   '<2,000 deep>': () => deep(2000),
   '<1 MiB>': () => text(MIB - 2),
@@ -51,7 +53,8 @@ const FITS = {
   '<text or null>': (found) => found === null || typeof found === 'string',
   '<number>': (found) => Number.isInteger(found),
   '<yes or no>': (found) => typeof found === 'boolean',
-  '<time>': (found) => typeof found === 'string' && TIME.test(found) && !Number.isNaN(Date.parse(found)),
+  '<time>': (found) =>
+    typeof found === 'string' && TIME.test(found) && !Number.isNaN(Date.parse(found)),
 };
 
 /** What one conversation remembers: ids, revisions, times, and the settings that are there. */
@@ -70,7 +73,9 @@ export class Memory {
   make(value, slot = value?.slot ?? value?.with?.slot) {
     if (Array.isArray(value)) return value.map((inner) => this.make(inner, slot));
     if (value && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, this.make(inner, slot)]));
+      return Object.fromEntries(
+        Object.entries(value).map(([name, inner]) => [name, this.make(inner, slot)])
+      );
     if (typeof value !== 'string' || !/^<.*>$/.test(value)) return value;
     if (MADE[value]) return MADE[value]();
     if (value === '<id>') return this.id ?? (this.id = this.nextId());
@@ -95,8 +100,13 @@ export class Memory {
     if (Array.isArray(wanted)) {
       if (!Array.isArray(found)) return no;
       if (wanted[0] === '<these, in any order>')
-        return wanted.slice(1).every((one) => found.some((other) => !this.differs(other, one, exact))) ? null : no;
-      if (wanted[0] === '<none of these>') return wanted.slice(1).some((one) => found.includes(one)) ? no : null;
+        return wanted
+          .slice(1)
+          .every((one) => found.some((other) => !this.differs(other, one, exact)))
+          ? null
+          : no;
+      if (wanted[0] === '<none of these>')
+        return wanted.slice(1).some((one) => found.includes(one)) ? no : null;
       if (found.length !== wanted.length) return no;
       for (const [i, one] of wanted.entries()) {
         const other = this.differs(found[i], one, exact, `${where}[${i}]`);
@@ -107,7 +117,12 @@ export class Memory {
     if (wanted && typeof wanted === 'object') {
       if (!found || typeof found !== 'object' || Array.isArray(found)) return no;
       for (const name of Object.keys(wanted)) {
-        const other = this.differs(Object.hasOwn(found, name) ? found[name] : undefined, wanted[name], exact, `${where}.${name}`);
+        const other = this.differs(
+          Object.hasOwn(found, name) ? found[name] : undefined,
+          wanted[name],
+          exact,
+          `${where}.${name}`
+        );
         if (other) return other;
       }
       const more = exact && Object.keys(found).find((name) => !Object.hasOwn(wanted, name));
@@ -120,7 +135,8 @@ export class Memory {
   #numbered(found, wanted) {
     const [, kind, number] = wanted.match(/^<(revision|time) (\d+)>$/);
     if (this.#known.has(wanted)) return this.#known.get(wanted) === found;
-    if (kind === 'time' ? !FITS['<time>'](found) : !(Number.isSafeInteger(found) && found >= 1)) return false;
+    if (kind === 'time' ? !FITS['<time>'](found) : !(Number.isSafeInteger(found) && found >= 1))
+      return false;
     const before = this.#known.get(`<${kind} ${number - 1}>`);
     if (before !== undefined && kind === 'revision' && found <= before) return false;
     this.#known.set(wanted, found);

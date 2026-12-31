@@ -13,7 +13,9 @@ await check('ZIP-20', 'not one byte of the damaged file comes', async () => {
 await check('ZIP-20', 'also not when only a part is asked for', async () => {
   let got;
   try {
-    got = (await (await fetch('damaged.txt', { headers: { range: 'bytes=0-18' } })).text()).includes('Nobody checked this');
+    got = (
+      await (await fetch('damaged.txt', { headers: { range: 'bytes=0-18' } })).text()
+    ).includes('Nobody checked this');
   } catch {
     return;
   }

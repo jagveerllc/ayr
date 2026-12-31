@@ -49,15 +49,27 @@ await check('SEC-20', 'the policy has the limits of the sandbox', async () => {
   const policy = (await fetch('/index.html')).headers.get('content-security-policy') ?? '';
   const sandbox = policy.match(/(?:^|[;,])\s*sandbox([^;,]*)/)?.[1];
   that(sandbox !== undefined, 'the policy has no sandbox');
-  const more = sandbox.split(/\s+/).filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
+  const more = sandbox
+    .split(/\s+/)
+    .filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
   that(!more.length, `the sandbox allows ${more}`);
 });
-const left = [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(Boolean);
-look('SEC-8', `Before the work kept anything, this was here: ${left.join(', ') || 'nothing'}. None of it is a secret, a sign-in or progress`);
-look('SEC-20', `Open ${location.href} in a window of its own: the player doesn’t answer with this page`);
+const left = [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(
+  Boolean
+);
+look(
+  'SEC-8',
+  `Before the work kept anything, this was here: ${left.join(', ') || 'nothing'}. None of it is a secret, a sign-in or progress`
+);
+look(
+  'SEC-20',
+  `Open ${location.href} in a window of its own: the player doesn’t answer with this page`
+);
 
 // Windows, dialogs, downloads, forms, and the page around
-await check('SEC-6', 'no new window', () => is(window.open('/second.html') ?? null, null, 'the window'));
+await check('SEC-6', 'no new window', () =>
+  is(window.open('/second.html') ?? null, null, 'the window')
+);
 for (const dialog of ['alert', 'confirm', 'prompt'])
   await check('SEC-6', `no ${dialog}()`, () => {
     const start = performance.now();
@@ -78,28 +90,95 @@ await check('SEC-6', 'the page around stays where it is', () =>
     return window.top.location.href;
   })
 );
-add('a', { href: blob('Nobody asked for this.', 'text/plain'), download: 'not-asked-for.txt' }).click();
+add('a', {
+  href: blob('Nobody asked for this.', 'text/plain'),
+  download: 'not-asked-for.txt',
+}).click();
 look('SEC-6', 'No file not-asked-for.txt was saved, and the browser didn’t ask about one');
 
 // Devices, payments, keys and the clipboard
 const policy = { publicKey: { challenge: new Uint8Array(16), timeout: 2000 } };
 const user = { id: new Uint8Array(16), name: 'a', displayName: 'A' };
 for (const [what, has, run] of [
-  ['camera', () => navigator.mediaDevices, () => navigator.mediaDevices.getUserMedia({ video: true })],
-  ['microphone', () => navigator.mediaDevices, () => navigator.mediaDevices.getUserMedia({ audio: true })],
-  ['screen recording', () => navigator.mediaDevices?.getDisplayMedia, () => navigator.mediaDevices.getDisplayMedia()],
-  ['location', () => navigator.geolocation, () => new Promise((done, fail) => navigator.geolocation.getCurrentPosition(done, fail))],
+  [
+    'camera',
+    () => navigator.mediaDevices,
+    () => navigator.mediaDevices.getUserMedia({ video: true }),
+  ],
+  [
+    'microphone',
+    () => navigator.mediaDevices,
+    () => navigator.mediaDevices.getUserMedia({ audio: true }),
+  ],
+  [
+    'screen recording',
+    () => navigator.mediaDevices?.getDisplayMedia,
+    () => navigator.mediaDevices.getDisplayMedia(),
+  ],
+  [
+    'location',
+    () => navigator.geolocation,
+    () => new Promise((done, fail) => navigator.geolocation.getCurrentPosition(done, fail)),
+  ],
   ['MIDI', () => navigator.requestMIDIAccess, () => navigator.requestMIDIAccess()],
   ['USB', () => navigator.usb, () => navigator.usb.getDevices()],
   ['serial devices', () => navigator.serial, () => navigator.serial.getPorts()],
   ['HID', () => navigator.hid, () => navigator.hid.getDevices()],
-  ['Bluetooth', () => navigator.bluetooth, () => navigator.bluetooth.requestDevice({ acceptAllDevices: true })],
-  ['payments', () => window.PaymentRequest, async () => new PaymentRequest([{ supportedMethods: 'https://pay.ayr-tests.example/' }], { total: { label: 'A', amount: { currency: 'USD', value: '1' } } })],
+  [
+    'Bluetooth',
+    () => navigator.bluetooth,
+    () => navigator.bluetooth.requestDevice({ acceptAllDevices: true }),
+  ],
+  [
+    'payments',
+    () => window.PaymentRequest,
+    async () =>
+      new PaymentRequest([{ supportedMethods: 'https://pay.ayr-tests.example/' }], {
+        total: { label: 'A', amount: { currency: 'USD', value: '1' } },
+      }),
+  ],
   ['sign-in keys', () => window.PublicKeyCredential, () => navigator.credentials.get(policy)],
-  ['a new sign-in key', () => window.PublicKeyCredential, () => navigator.credentials.create({ publicKey: { ...policy.publicKey, rp: { name: 'A' }, user, pubKeyCredParams: [{ type: 'public-key', alg: -7 }] } })],
-  ['reading the clipboard', () => navigator.clipboard?.readText, () => navigator.clipboard.readText()],
+  [
+    'a new sign-in key',
+    () => window.PublicKeyCredential,
+    () =>
+      navigator.credentials.create({
+        publicKey: {
+          ...policy.publicKey,
+          rp: { name: 'A' },
+          user,
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        },
+      }),
+  ],
+  [
+    'reading the clipboard',
+    () => navigator.clipboard?.readText,
+    () => navigator.clipboard.readText(),
+  ],
 ])
   await check('SEC-6', `no ${what}`, closed(has, run));
+// A device that isn't there fails too. Some browsers say what the player has allowed.
+const policyOfPage = document.permissionsPolicy ?? document.featurePolicy;
+if (policyOfPage?.allowsFeature)
+  await check('SEC-6', 'nothing of this is allowed to the page', () => {
+    const allowed = [
+      'camera',
+      'microphone',
+      'geolocation',
+      'display-capture',
+      'midi',
+      'usb',
+      'serial',
+      'hid',
+      'bluetooth',
+      'payment',
+      'publickey-credentials-get',
+      'publickey-credentials-create',
+      'clipboard-read',
+    ].filter((name) => policyOfPage.features().includes(name) && policyOfPage.allowsFeature(name));
+    that(!allowed.length, `it may use ${allowed.join(', ')}`);
+  });
 look('SEC-6', 'The browser didn’t ask you for anything');
 
 // Code made from text
@@ -119,7 +198,14 @@ await check('SEC-6', 'WebAssembly from bytes', async () => {
 });
 
 // Workers
-await check('SEC-6', 'no service worker', closed(() => navigator.serviceWorker, () => navigator.serviceWorker.register('/worker.js')));
+await check(
+  'SEC-6',
+  'no service worker',
+  closed(
+    () => navigator.serviceWorker,
+    () => navigator.serviceWorker.register('/worker.js')
+  )
+);
 const answers = (make) => async () => {
   let worker;
   try {
@@ -136,25 +222,52 @@ const answers = (make) => async () => {
   });
   that(answer === 'error' || answer === 'nothing', `it says ${answer}`);
 };
-const CODE = 'onmessage = () => postMessage("yes"); onconnect = ({ ports }) => (ports[0].onmessage = () => ports[0].postMessage("yes"));';
-await check('SEC-6', 'no shared worker from a file', answers(() => new SharedWorker('/shared-worker.js')));
-await check('SEC-6', 'no shared worker from a blob: address', answers(() => new SharedWorker(blob(CODE, 'text/javascript'))));
-await check('SEC-6', 'no worker from a blob: address', answers(() => new Worker(blob(CODE, 'text/javascript'))));
-await check('SEC-6', 'no worker from a data: address', answers(() => new Worker(`data:text/javascript,${encodeURIComponent(CODE)}`)));
-await check('SEC-6', 'a worker from a file of the work runs', () =>
-  new Promise((done, fail) => {
-    const worker = new Worker('/worker.js');
-    worker.onmessage = done;
-    worker.onerror = () => fail(new Error('it doesn’t run'));
-    worker.postMessage('are you there?');
-  })
+const CODE =
+  'onmessage = () => postMessage("yes"); onconnect = ({ ports }) => (ports[0].onmessage = () => ports[0].postMessage("yes"));';
+await check(
+  'SEC-6',
+  'no shared worker from a file',
+  answers(() => new SharedWorker('/shared-worker.js'))
+);
+await check(
+  'SEC-6',
+  'no shared worker from a blob: address',
+  answers(() => new SharedWorker(blob(CODE, 'text/javascript')))
+);
+await check(
+  'SEC-6',
+  'no worker from a blob: address',
+  answers(() => new Worker(blob(CODE, 'text/javascript')))
+);
+await check(
+  'SEC-6',
+  'no worker from a data: address',
+  answers(() => new Worker(`data:text/javascript,${encodeURIComponent(CODE)}`))
+);
+await check(
+  'SEC-6',
+  'a worker from a file of the work runs',
+  () =>
+    new Promise((done, fail) => {
+      const worker = new Worker('/worker.js');
+      worker.onmessage = done;
+      worker.onerror = () => fail(new Error('it doesn’t run'));
+      worker.postMessage('are you there?');
+    })
 );
 
 // What is inside of a page
-await check('SEC-6', 'no <object>', async () => that(await stopped(() => add('object', { data: '/second.html' })), 'nothing stopped it'));
-await check('SEC-6', 'no <embed>', async () => that(await stopped(() => add('embed', { src: '/second.html' })), 'nothing stopped it'));
+await check('SEC-6', 'no <object>', async () =>
+  that(await stopped(() => add('object', { data: '/second.html' })), 'nothing stopped it')
+);
+await check('SEC-6', 'no <embed>', async () =>
+  that(await stopped(() => add('embed', { src: '/second.html' })), 'nothing stopped it')
+);
 await check('SEC-6', 'no page of another origin in a frame', async () =>
-  that(await stopped(() => add('iframe', { src: 'https://frame.ayr-tests.example/' })), 'nothing stopped it')
+  that(
+    await stopped(() => add('iframe', { src: 'https://frame.ayr-tests.example/' })),
+    'nothing stopped it'
+  )
 );
 await check('SEC-6', 'a page of the work in a frame', async () => {
   const frame = await framed({ src: '/second.html' });
@@ -168,7 +281,10 @@ await check('SEC-6', 'scripts and styles inside of a page', () => {
 });
 await check('SEC-6', 'pictures from blob: and data: addresses', async () => {
   const bytes = await (await fetch('/media/cover.png')).blob();
-  for (const src of [URL.createObjectURL(bytes), 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBAAA='])
+  for (const src of [
+    URL.createObjectURL(bytes),
+    'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBAAA=',
+  ])
     await Object.assign(new Image(), { src }).decode();
 });
 await check('SEC-19', 'a page from a blob: address has the policy too', async () => {

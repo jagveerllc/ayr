@@ -8,10 +8,19 @@ player.listen(async (event) => {
   if (event !== 'closing') return;
   // A second is less than the two that a player waits.
   await new Promise((done) => setTimeout(done, 1000));
-  await player.ask('saves.save', { slot: 'closing', data: 'saved at the last moment', revision: saved?.revision ?? null });
+  await player.ask('saves.save', {
+    slot: 'closing',
+    data: 'saved at the last moment',
+    revision: saved?.revision ?? null,
+  });
   player.say('closed');
 });
 if (saved)
-  await check('MSG-22', 'what the work saved while it was closed is there', () => is(saved.data, 'saved at the last moment', 'the save'), { advice: true });
+  await check(
+    'MSG-22',
+    'what the work saved while it was closed is there',
+    () => is(saved.data, 'saved at the last moment', 'the save'),
+    { advice: true }
+  );
 else look('MSG-22', 'Close this work in the player, and open it again');
 await end({ found: saved?.data ?? null });

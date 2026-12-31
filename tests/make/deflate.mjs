@@ -81,11 +81,15 @@ function* tokens(data, row = 0) {
   const repeat = (at, far) => {
     let length = 0;
     if (far > 0 && far <= Math.min(at, 32768))
-      while (length < 258 && at + length < data.length && data[at + length - far] === data[at + length])
+      while (
+        length < 258 &&
+        at + length < data.length &&
+        data[at + length - far] === data[at + length]
+      )
         length++;
     return length;
   };
-  for (let at = 0; at < data.length; ) {
+  for (let at = 0; at < data.length;) {
     let distance = row;
     let length = repeat(at, row);
     if (data.length - at >= 3) {
