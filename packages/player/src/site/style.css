@@ -99,6 +99,8 @@ ul {
 /* A letter with a hundred accents stays in its line. */
 .theirs {
   display: inline-block;
+  /* The line under a link doesn't reach into such a box by itself. */
+  text-decoration: inherit;
   max-width: 100%;
   overflow: clip;
   overflow-clip-margin: 0.2em;

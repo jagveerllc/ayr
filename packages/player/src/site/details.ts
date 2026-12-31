@@ -3,6 +3,7 @@
 import {
   type Contents,
   type License,
+  type ListedFile,
   type Preview,
   compareVersions,
 } from '@jagveerllc/ayrport-file';
@@ -26,6 +27,7 @@ import {
   actionOf,
   audienceOf,
   dayOf,
+  kindsOf,
   lengthOf,
   momentOf,
   nameOf,
@@ -121,6 +123,67 @@ async function showText(app: App, title: string, path: string) {
   );
 }
 
+/** The names of files, for whoever wants to know them, with the addresses they were taken from. */
+function names(files: ListedFile[]): HTMLElement {
+  const most = 200;
+  return h(
+    'details',
+    null,
+    h('summary', null, 'Show the files'),
+    h(
+      'ul',
+      null,
+      files.slice(0, most).map(({ path, origin }) => {
+        const address = linkTo(origin);
+        return h('li', null, theirs(path, null, 200), address && [', from ', address]);
+      }),
+      files.length > most && h('li', null, `and ${files.length - most} more`)
+    )
+  );
+}
+
+/** The files of which the maker says that a model made them, by the words of the IPTC. No word is no answer, so nothing is said then. */
+function madeWith(files: ListedFile[], words: string[]) {
+  const found = files.filter(({ digitalSourceType: word }) => word && words.includes(word));
+  return found.length > 0 && [kindsOf(found), names(found)];
+}
+
+/** Whose single files are, when they aren't of those who made the work. Files with the same answer are together. */
+function credits(app: App, { files, language }: Contents) {
+  const groups = new Map<string, ListedFile[]>();
+  for (const file of files) {
+    const { creators, copyright, license, origin } = file;
+    if (!creators && !copyright && !license && !origin) continue;
+    const key = JSON.stringify([creators, copyright, license]);
+    const group = groups.get(key);
+    if (group) group.push(file);
+    else groups.set(key, [file]);
+  }
+  const all = [...groups.values()];
+  const most = 50;
+  return (
+    all.length > 0 && [
+      h(
+        'ul',
+        null,
+        all.slice(0, most).map((group) => {
+          const { creators, copyright, license } = group[0]!;
+          return h(
+            'li',
+            null,
+            kindsOf(group),
+            creators && h('span', null, ' by ', makersOf(creators, language)),
+            copyright && h('div', null, theirs(copyright, language, 300)),
+            license && h('div', null, 'License: ', licenseParts(app, license, language)),
+            names(group)
+          );
+        }),
+        all.length > most && h('li', null, `and ${all.length - most} more in ayr.json`)
+      ),
+    ]
+  );
+}
+
 function statements(app: App, contents: Contents): HTMLElement {
   const {
     content,
@@ -129,6 +192,7 @@ function statements(app: App, contents: Contents): HTMLElement {
     requires = [],
     license,
     basedOn = [],
+    files,
     language,
   } = contents;
   const rows: [string, (Node | string | null | false | undefined)[]][] = [
@@ -159,6 +223,12 @@ function statements(app: App, contents: Contents): HTMLElement {
       ],
     ],
     ['Copyright', [contents.copyright && theirs(contents.copyright, language, 300)]],
+    ['Single files', credits(app, contents)],
+    ['Made with AI', madeWith(files, ['trainedAlgorithmicMedia'])],
+    [
+      'Partly made with AI',
+      madeWith(files, ['compositeWithTrainedAlgorithmicMedia', 'compositeSynthetic']),
+    ],
     [
       'Made from',
       basedOn.length > 0 && [

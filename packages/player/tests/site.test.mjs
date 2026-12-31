@@ -756,6 +756,56 @@ document.body.append('before: ' + before);
     await context.close();
   });
 
+  test('says which files an AI model made, and whose single files are', async () => {
+    const [player, context] = await person();
+    const { page } = player;
+    const made = (path, digitalSourceType, more) => ({ path, digitalSourceType, ...more });
+    const picture = await readFile(example('the-last-lamp').replace(/ayr$/, 'webp'));
+    const cc = { creators: [{ name: 'Ed Example' }], license: { spdx: 'CC-BY-4.0' } };
+    await player.choose(
+      await workOf(
+        {
+          files: [
+            made('cover.webp', 'trainedAlgorithmicMedia'),
+            made('a.webp', 'trainedAlgorithmicMedia'),
+            made('index.html', 'compositeSynthetic'),
+            made('ayrport.js', 'compositeWithTrainedAlgorithmicMedia'),
+            made('b.webp', 'digitalCreation', { ...cc, origin: 'https://example.com/b' }),
+            made('c.webp', undefined, cc),
+            made('d.txt', undefined, { copyright: '© 2026 Kim Example' }),
+          ],
+        },
+        '<p>Here it is.</p>',
+        { 'a.webp': picture, 'b.webp': picture, 'c.webp': picture, 'd.txt': 'Hello' }
+      )
+    );
+    await page.locator('#start').waitFor();
+    const said = () =>
+      page
+        .locator('dl > div')
+        .evaluateAll((all) =>
+          Object.fromEntries(
+            all.map((row) => [
+              row.querySelector('dt').textContent,
+              row.querySelector('dd').innerText.replace(/\s+/g, ' ').trim(),
+            ])
+          )
+        );
+    const closed = await said();
+    assert.equal(closed['Made with AI'], '2 pictures Show the files');
+    assert.equal(closed['Partly made with AI'], '1 page, the code Show the files');
+    for (const one of await page.locator('dl summary').all()) await one.click();
+    const open = await said();
+    assert.equal(open['Made with AI'], '2 pictures Show the files cover.webp a.webp');
+    assert.equal(
+      open['Single files'],
+      '2 pictures by Ed Example License: CC-BY-4.0 Show the files b.webp, from https://example.com/b c.webp ' +
+        '1 text © 2026 Kim Example Show the files d.txt'
+    );
+    await look(player, 'what an AI model made');
+    await context.close();
+  });
+
   test('says the language of every text of a work', async () => {
     const [player, context] = await person();
     const { page } = player;

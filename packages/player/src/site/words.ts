@@ -1,5 +1,5 @@
 // What a contents list says, in words for a person.
-import type { Board, Contents, Preview } from '@jagveerllc/ayrport-file';
+import type { Board, Contents, ListedFile, Preview } from '@jagveerllc/ayrport-file';
 
 const ACTION: Record<string, string> = {
   play: 'Play',
@@ -75,6 +75,28 @@ const SOUND: Record<string, string> = {
   needed: 'It needs sound',
 };
 export const soundOf = ({ display }: Contents): string => SOUND[display?.sound ?? ''] ?? NOT_STATED;
+
+const KINDS: [RegExp, one: string, more: string][] = [
+  [/^image\//, 'picture', 'pictures'],
+  [/^audio\//, 'sound', 'sounds'],
+  [/^video\//, 'film', 'films'],
+  [/^text\/html$/, 'page', 'pages'],
+  [/^text\/(?!javascript|css)/, 'text', 'texts'],
+  // Nobody counts how many files a program has.
+  [/^text\/|^application\/(wasm|json)$/, 'the code', 'the code'],
+  [/^/, 'other file', 'other files'],
+];
+
+/** What these files are, such as “5 pictures, 1 sound, the code”. */
+export const kindsOf = (files: ListedFile[]): string => {
+  const counts = KINDS.map(() => 0);
+  for (const { type } of files) counts[KINDS.findIndex(([form]) => form.test(type))]!++;
+  const text = KINDS.flatMap(([, one, more], n) => {
+    const count = counts[n]!;
+    return count ? [one === more ? one : `${count} ${count === 1 ? one : more}`] : [];
+  }).join(', ');
+  return text[0]!.toUpperCase() + text.slice(1);
+};
 
 export const sizeOf = (bytes: number): string =>
   bytes < 2 ** 20

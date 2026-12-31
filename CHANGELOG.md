@@ -35,6 +35,8 @@ changes for people who have files, and for people who have programs.
   gallery. Words and buttons of the two Godot games stay large enough to read on a phone and in a small frame.
 - The specification has a page about privacy that gathers these rules, and says how a Godot game tells that a model made parts of it.
 - A screen reader reads all texts that a file gives about a work in the work's language, and not only the title and the description.
+- The page of a work says which of its files an AI model made, wholly or in part, and names the makers and licenses of single files. It says
+  only what the file says.
 
 ## 0.9.0-rc.1
 
