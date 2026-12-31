@@ -1,6 +1,6 @@
 // Makes the files of the test collection. The cases are in make/, and names.json and lists.json have more of them.
 //
-//   node tests/make.mjs               writes tests/files/, tests/players/ and their lists
+//   node tests/make.mjs               writes tests/files/, tests/players/, tests/works/ and their lists
 //   node tests/make.mjs --check       says what differs from what is there
 //   node tests/make.mjs --all <dir>   writes every case for readers as a file into an empty folder: also the large ones,
 //                                     and those of names.json and lists.json
@@ -13,6 +13,7 @@ import { contents } from './make/contents.mjs';
 import { tests, works } from './make/players.mjs';
 import { COVER } from './make/picture.mjs';
 import { FORMAT, build, page } from './make/work.mjs';
+import { works as played } from './make/works.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const read = (name) => JSON.parse(readFileSync(join(HERE, name), 'utf8'));
@@ -58,6 +59,10 @@ ${tests
   ]
 }
 `;
+
+/** What works.json says: the works for programs that play a work and say what is wrong with it. */
+const playedIndex = () =>
+  `{\n  "format": "${FORMAT}",\n  "tests": [\n${lines(played.map(({ change, id, rules, about, ...work }) => ({ id, rules, about, file: `works/${id}.ayr`, ...work })))}\n  ]\n}\n`;
 
 const FILE = {
   type: 'text/plain',
@@ -108,10 +113,12 @@ function main() {
   const wanted = new Map([
     ['files.json', Buffer.from(index(cases))],
     ['players.json', Buffer.from(players())],
+    ['works.json', Buffer.from(playedIndex())],
   ]);
   for (const test of cases) if (!test.large) wanted.set(entry(test).file, build(test));
+  for (const work of played) wanted.set(`works/${work.id}.ayr`, build(work));
   for (const work of works) wanted.set(`players/${work.id}.ayr`, build(work));
-  const there = ['files', 'players'].flatMap((folder) =>
+  const there = ['files', 'players', 'works'].flatMap((folder) =>
     existsSync(join(HERE, folder)) ? readdirSync(join(HERE, folder)).map((name) => `${folder}/${name}`) : []
   );
   const tooMany = there.filter((name) => !wanted.has(name));
@@ -126,11 +133,11 @@ function main() {
       process.exit(1);
     }
   } else {
-    for (const folder of ['files', 'players']) mkdirSync(join(HERE, folder), { recursive: true });
+    for (const folder of ['files', 'players', 'works']) mkdirSync(join(HERE, folder), { recursive: true });
     for (const name of tooMany) rmSync(join(HERE, name));
     for (const [name, data] of other) writeFileSync(join(HERE, name), data);
   }
-  console.log(`${wanted.size - 2} test files`);
+  console.log(`${wanted.size - 3} test files`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

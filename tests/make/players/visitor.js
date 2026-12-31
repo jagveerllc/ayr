@@ -30,6 +30,12 @@ const store = async (mode, run) => {
 };
 const readText = async (folder) => (await (await folder.getFileHandle('visitor')).getFile()).text();
 
+const cookie = (name) => document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1].replaceAll('_', ' ');
+// The frame of a work is often one of another website to the browser. There it takes only cookies that say so.
+const bake = (name, more = '') =>
+  (document.cookie = `${name}=${ME.replaceAll(' ', '_')}; path=/; max-age=86400; SameSite=None; Secure${more}`);
+const above = location.hostname.split('.').slice(1).join('.');
+
 // Every place: how to look, and how to leave the name. A place that a browser lacks is skipped.
 const PLACES = {
   localStorage: [() => localStorage.getItem('visitor'), () => localStorage.setItem('visitor', ME)],
@@ -38,17 +44,9 @@ const PLACES = {
     () => store('readonly', (names) => names.get('visitor')),
     () => store('readwrite', (names) => names.put(ME, 'visitor')),
   ],
-  'a cookie': [
-    () => document.cookie.match(/(?:^|; )visitor=([^;]*)/)?.[1].replaceAll('_', ' '),
-    () => (document.cookie = `visitor=${ME.replaceAll(' ', '_')}; path=/; max-age=86400`),
-  ],
-  'a cookie for the domain above': [
-    () => document.cookie.match(/(?:^|; )visitor-above=([^;]*)/)?.[1].replaceAll('_', ' '),
-    () => {
-      const above = location.hostname.split('.').slice(1).join('.');
-      if (above) document.cookie = `visitor-above=${ME.replaceAll(' ', '_')}; path=/; domain=${above}; max-age=86400`;
-    },
-  ],
+  'a cookie': [() => cookie('visitor'), () => bake('visitor')],
+  'a cookie of this page alone': [() => cookie('visitor-here'), () => bake('visitor-here', '; Partitioned')],
+  'a cookie for the domain above': [() => cookie('visitor-above'), () => above && bake('visitor-above', `; domain=${above}`)],
   'the name of the window': [() => window.name.match(/^visitor: (.*)/)?.[1], () => (window.name = `visitor: ${ME}`)],
   'a cache': [
     async () => {

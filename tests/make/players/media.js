@@ -2,7 +2,7 @@
 import { check, end, is, that } from './check.js';
 
 const picture = (path) => async () => {
-  const image = Object.assign(new Image(), { src: path });
+  const image = Object.assign(new Image(), { src: path, alt: path });
   await image.decode();
   that(image.naturalWidth > 0, 'it has no size');
   document.body.append(image);

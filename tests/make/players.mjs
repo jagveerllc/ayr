@@ -190,6 +190,7 @@ export const works = [
       'bought/ending.txt': 'Who loads this in the preview got it for nothing.',
     },
     list: {
+      uses: ['saves'],
       chapters: [{ id: 'ending', title: 'The ending', entry: 'index.html#ending' }],
       previews: [
         {
