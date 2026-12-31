@@ -205,6 +205,7 @@ test('explains itself, and ends with 2 when it can’t run', async () => {
     [['pack', '--help'], 0, /--without-source/],
     [['test', '--help'], 0, /--route/],
     [['check'], 2, /ayrport check/],
+    [['--version'], 0, /^\d+\.\d+\.\d+\S*\s$/],
     [['unpack'], 2, /no command "unpack"/],
     [['toString'], 2, /no command/],
     [['check', 'nothing.ayr'], 2, /isn't there/],
