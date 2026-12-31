@@ -59,6 +59,7 @@ Then look at it as others will, with [`ayrport`](../ayrport/README.md): `ayrport
 
 - **No scene to begin with.** Choose one in Project Settings > Application > Run > Main Scene.
 - **A script with a mistake**, also one inside of a scene. Godot packs it without a word, and the game then does nothing.
+- **A scene that needs a file that is gone.** The editor shows the rest of it, and the game can't load it at all.
 - **What looks like a password or a key**, also in a table of texts. Everybody who has the file can read all of it, also the scripts. The
   message says where it is, and what to add to the option when it may be there.
 - **A contents list that breaks a rule** of the format.

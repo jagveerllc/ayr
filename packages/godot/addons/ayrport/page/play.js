@@ -111,6 +111,11 @@ addEventListener('focus', () => {
   if (document.activeElement === document.body && !dialog.open) canvas.focus();
 });
 
+/** Whether the person did something since this page is here. The browser's own answer also counts what they did before. */
+let isUsed = false;
+for (const type of ['keydown', 'pointerdown', 'gamepadconnected'])
+  addEventListener(type, ({ isTrusted }) => (isUsed ||= isTrusted), true);
+
 // Godot takes every key. These lead from the game back to the player and the browser, for a person without a mouse.
 const leadsOut = ({ key, shiftKey, ctrlKey, metaKey }) =>
   (key === 'Tab' && shiftKey) || key === 'F6' || (/^l$/i.test(key) && (ctrlKey || metaKey));
@@ -281,8 +286,12 @@ async function start() {
       if (code) say('The game stopped because of a mistake in it.', true);
       // It would end again and again.
       else if (!hasBegun) say("The game can't start.", true);
-      // Who leaves the game by its own menu comes back to its beginning.
-      else void closing.then(() => location.reload());
+      else
+        void closing.then(() => {
+          // Who leaves the game by its own menu comes back to its beginning. A game that ends by itself would do so for ever.
+          if (isUsed) location.reload();
+          else say('The game has ended.', true);
+        });
     },
   });
   try {

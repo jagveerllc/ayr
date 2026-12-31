@@ -55,6 +55,8 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 		_secrets.search(path)
 	if type == "GDScript":
 		_look_at_script(load(path), path)
+	if path.get_extension() in ["tscn", "scn", "tres", "res"]:
+		_look_at_needs(path)
 	var text := FileAccess.get_file_as_string(path) if path.get_extension() in ["tscn", "tres"] else ""
 	var whole := load(path) if 'type="GDScript"' in text else null
 	if whole:
@@ -69,6 +71,16 @@ func _look_at_script(script: Script, name: String) -> void:
 	if not script or not script.get_instance_base_type():
 		_broken.append(("%s has a mistake, so it can't run. The editor shows where. If the game doesn't need it, " +
 				"leave it out under Resources in the export window.") % name)
+
+
+## Without a file that it needs, a scene or another resource can't be loaded in the game. The editor shows the rest of it.
+func _look_at_needs(path: String) -> void:
+	for need in ResourceLoader.get_dependencies(path):
+		# A path, or an ID, a type and the path at which it was
+		var parts := need.split("::")
+		if not ResourceLoader.exists(parts[0]) and not ResourceLoader.exists(parts[-1]):
+			_broken.append(("%s needs %s, which isn't there, so it can't be loaded. If the game doesn't need it, " +
+					"leave it out under Resources in the export window.") % [path, parts[-1]])
 
 
 ## A picture for computers' graphics cards alone is missing on phones, and nothing else says so.

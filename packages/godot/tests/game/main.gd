@@ -39,6 +39,9 @@ func _ready() -> void:
 		Ayrport.loading(0.5)
 		await get_tree().create_timer(0.5).timeout
 		get_tree().quit()
+	elif Ayrport.chapter == "leaves":
+		await get_tree().create_timer(0.3).timeout
+		get_tree().quit()
 
 
 func _process(_delta: float) -> void:

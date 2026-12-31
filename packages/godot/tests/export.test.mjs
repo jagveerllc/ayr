@@ -156,11 +156,15 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
     const said = await refused('broken', {
       'broken.gd': 'extends Node\n\nvar x := nothing\n',
       'broken.tscn': scene('var x := nothing'),
+      'lost.tscn':
+        '[gd_scene format=3]\n\n[ext_resource type="PackedScene" path="res://gone.tscn" id="1"]\n\n' +
+        '[node name="A" type="Node"]\n\n[node name="B" parent="." instance=ExtResource("1")]\n',
       'whole.tscn': scene('const Main := preload(\\"main.gd\\")'),
     });
     assert.match(said, /res:\/\/broken\.gd has a mistake/);
     assert.match(said, /A script in res:\/\/broken\.tscn has a mistake/);
-    assert.doesNotMatch(said, /(main\.gd|early\.gd|whole\.tscn) has a mistake/);
+    assert.match(said, /res:\/\/lost\.tscn needs res:\/\/gone\.tscn, which isn't there/);
+    assert.doesNotMatch(said, /(main\.gd|early\.gd|whole\.tscn) has a mistake|main\.tscn needs/);
   });
 
   test('refuses a game with a password or a key in it, until somebody allows it', async () => {
@@ -370,10 +374,11 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         assert.equal(await frame.title(), "The add-on's test");
       });
 
-      test("says that it can't start, and doesn't try for ever", async () => {
+      test("says that it can't start or that it ended, and doesn't try for ever", async () => {
+        await open({ entry: 'index.html?chapter=leaves' });
+        await frame.getByText('The game has ended.').waitFor();
         await open({ entry: 'index.html?chapter=ends' });
-        const text = () => frame.locator('#message span').textContent();
-        assert.equal(await text(), "The game can't start.");
+        await frame.getByText("The game can't start.").waitFor();
         await frame.evaluate(() => (window.isTheSame = true));
         await page.waitForTimeout(1500);
         assert.ok(await frame.evaluate(() => window.isTheSame));
