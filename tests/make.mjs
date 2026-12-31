@@ -30,7 +30,7 @@ export const BASE = {
 };
 
 /** What files.json says of a case: everything but how it is made. */
-const entry = ({ change, ...test }) => ({
+export const entry = ({ change, ...test }) => ({
   id: test.id,
   rules: test.rules,
   about: test.about,
@@ -73,9 +73,9 @@ const FILE = {
 
 /** The names of names.json, as cases like the others. */
 const names = () =>
-  read('names.json').tests.map(({ names: all, later, ...test }) => ({
+  read('names.json').tests.map(({ names: all, ...test }) => ({
     ...test,
-    answer: test.valid ? ['open'] : later ? ['refuse', 'open'] : ['refuse'],
+    answer: [test.valid ? 'open' : 'refuse'],
     change: {
       entries: (entries) => [...entries, ...all.map((name) => ({ name, data: 'A file.' }))],
       listed: (files) => [...files, ...all.map((path) => ({ ...FILE, path }))],
@@ -99,6 +99,9 @@ const lists = () => {
   }));
 };
 
+/** Every case for readers, also those that are only made when somebody asks for them. */
+export const everyCase = () => [...cases, ...names(), ...lists(), ...edges];
+
 function main() {
   const { values } = parseArgs({
     options: { check: { type: 'boolean' }, all: { type: 'string' } },
@@ -107,7 +110,7 @@ function main() {
     if (existsSync(values.all) && readdirSync(values.all).length)
       throw new Error(`${values.all} isn't empty`);
     mkdirSync(join(values.all, 'files'), { recursive: true });
-    const all = [...cases, ...names(), ...lists(), ...edges];
+    const all = everyCase();
     for (const test of all) writeFileSync(join(values.all, entry(test).file), build(test));
     writeFileSync(join(values.all, 'files.json'), index(all));
     console.log(`${all.length} files in ${values.all}`);

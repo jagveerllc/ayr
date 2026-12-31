@@ -38,8 +38,7 @@ A file whose size is beyond a reader's limits and that is wrong as well can get 
 `valid` is `null` when another version of the format decides that. `"advice": true` means that the file is right and does
 something that it shouldn't. `"large": true` marks files that aren't in the repository, because they are large.
 
-- In `names.json`, each test has `names` that are in one file together. A right one is opened, a wrong one refused. With
-  `"later": true`, a program whose Unicode tables are newer than those of the specification may also open it.
+- In `names.json`, each test has `names` that are in one file together. A right one is opened, a wrong one refused.
 - In `lists.json`, the contents list is `base` with the members in `with` instead of its own and without those in `without`.
 
 You can use both lists as they are, for a function that checks a name or a list. To have everything as files, write them into an
@@ -92,7 +91,8 @@ service worker for that reason alone, and a player that would let a work have on
 `messages.json` has a `list` with the services, boards, achievements and preview that the conversations need, and `tests`.
 
 Those with `"for": "player"` are held by the work `players/messages.ayr`, or by a program in the place of the work. They
-need a player that keeps nothing of this work yet. A step sends something and says what comes back:
+need a player that keeps nothing of this work yet. After each test, delete the slots that it filled, because a player may have
+room for 10 only. A step sends something and says what comes back:
 
 | Step | Meaning |
 | --- | --- |

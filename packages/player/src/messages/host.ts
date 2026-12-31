@@ -20,6 +20,8 @@ import {
 
 /** How long a work has to say that everything is saved (MSG-22). */
 const PATIENCE = 2000;
+/** How long a page that has greeted has for its first word after it has loaded (RUN-20). */
+const FIRST_WORD = 1000;
 
 /** A script of the work failed. */
 export interface WorkError {
@@ -106,7 +108,9 @@ export class Host {
   #sound: boolean;
   #covered: boolean;
   #paused: boolean;
+  /** Whether the first page is there or has said something. */
   #loaded = false;
+  #silent: ReturnType<typeof setTimeout> | undefined;
   #closing: Promise<void> | null = null;
   #closed: (() => void) | null = null;
 
@@ -168,6 +172,7 @@ export class Host {
   }
 
   async #close() {
+    clearTimeout(this.#silent);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<void>((done) => (timer = setTimeout(done, PATIENCE)));
     if (this.#channel) {
@@ -193,7 +198,15 @@ export class Host {
   #arrived() {
     if (this.#loaded || this.#options.frame.contentDocument) return;
     this.#loaded = true;
-    this.#on.ready?.(false);
+    const ready = () => this.#on.ready?.(false);
+    // It can say that it loads only after the welcome, which can come after this.
+    if (this.#channel) this.#silent = setTimeout(ready, FIRST_WORD);
+    else ready();
+  }
+
+  #spoke() {
+    this.#loaded = true;
+    clearTimeout(this.#silent);
   }
 
   #greet({ source, origin, data }: MessageEvent) {
@@ -292,10 +305,10 @@ export class Host {
       if (typeof progress !== 'number' || !(progress >= 0 && progress <= 1))
         return this.#wrong('MSG-9', `loading has the progress ${short(progress)}.`);
       // A first page that says so is there, and isn't ready yet.
-      this.#loaded = true;
+      this.#spoke();
       this.#on.loading?.(progress);
     } else if (event === 'ready') {
-      this.#loaded = true;
+      this.#spoke();
       this.#on.ready?.(true);
     } else if (event === 'closed') {
       this.#closed?.();

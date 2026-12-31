@@ -155,6 +155,23 @@ test('is ready when the first page is there, unless the work says that it loads'
   ]);
 });
 
+test('gives a page that has greeted a second for its first word', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const [late, silent, gone] = [open(), open(), open()];
+  const { send } = await late.greet();
+  for (const work of [silent, gone]) await work.greet();
+  for (const { frame } of [late, silent, gone]) frame.dispatchEvent(new Event('load'));
+  void gone.host.close();
+  t.mock.timers.tick(999);
+  await send({ event: 'loading', with: { progress: 0 } });
+  await rest();
+  assert.deepEqual([late.heard, silent.heard], [[['loading', 0]], []]);
+  t.mock.timers.tick(2001);
+  await rest();
+  assert.deepEqual(silent.heard, [['ready', false]]);
+  assert.deepEqual([late.heard, gone.heard], [[['loading', 0]], []]);
+});
+
 test('answers a service in order, and doesn’t let one wait for another', async () => {
   let slow;
   const asked = [];

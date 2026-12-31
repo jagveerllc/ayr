@@ -80,7 +80,10 @@ part is empty, `.` or `..`. Only `META-INF/` ends with a `/`.
 | U+D800 to U+F8FF | Halves of characters, and private use |
 | U+FDD0 to U+FDEF, U+FE00 to U+FE0F, U+FEFF, U+FFF0 to U+FFFF, and U+E0000 and higher | No characters, or invisible ones |
 
-A program whose tables are of a later version of Unicode can also accept the characters that came later.
+Which characters are assigned is in [DerivedAge.txt](https://www.unicode.org/Public/15.1.0/ucd/DerivedAge.txt) of
+version 15.1. A program whose tables are of a later version has to refuse the characters that came after it. Otherwise
+it would take files that others can't open. For all other characters, the normal form is the same in every later
+version.
 
 **ZIP-13** (file) A part of a name MUST NOT begin or end with a space or end with a dot. What is before its first dot,
 without spaces at the end, MUST NOT be, in any case, `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, or `COM` or `LPT`

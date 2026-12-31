@@ -762,6 +762,28 @@ export const contents = [
     },
     { answer: ['version'], valid: null }
   ),
+  wrong(
+    'ver-2-count',
+    ['VER-2', 'ZIP-6'],
+    'The file follows version 2.0 of the format, and the number of entries in the end record is another one.',
+    { list: { format: '2.0' }, zip: { end: { entries: 9, entriesHere: 9 } } },
+    { answer: ['version'], valid: null }
+  ),
+  wrong(
+    'ver-2-other-entry',
+    ['VER-2', 'ZIP-6'],
+    'The file follows version 2.0 of the format, and its last entry isn’t where the central directory says.',
+    {
+      list: { format: '2.0' },
+      zip: {
+        central: (entries) => [
+          ...entries.slice(0, -1),
+          { ...entries.at(-1), start: entries.at(-1).start + 1 },
+        ],
+      },
+    },
+    { answer: ['version'], valid: null }
+  ),
 
   // What has to be right before the version counts
   wrong(

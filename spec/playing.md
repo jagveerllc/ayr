@@ -115,9 +115,10 @@ that isn't in RUN-16.
 
 **RUN-20** (player) A player MUST show that the work is loading until the work says
 [`ready`](messages.md#loading-and-errors). When the work has said neither `loading` nor `ready` by the time its first
-page has loaded, the player MUST take that as `ready`.
+page has loaded, the player MUST take that as `ready`: at once, or up to a second later when the page has greeted it.
 
-A large work can take 15 seconds to its first picture, also on a good device.
+A page can say something only after the welcome, and that can come after the page has loaded. A large work can take 15
+seconds to its first picture, also on a good device.
 
 **RUN-21** (player) A player MUST always have a way to leave the work that the work can't hide, cover or block. In the
 full screen, and when a browser runs the work and the player's page in one process and the work keeps it busy, the

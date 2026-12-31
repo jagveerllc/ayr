@@ -155,6 +155,17 @@ async function run(memory, step) {
   for (const [i, asked] of steps.entries()) compare(memory, asked, one(got, ids[i]));
 }
 
+/** Deletes what a test saved. A player may have no room for more than 10 slots (MSG-14). */
+async function empty({ revisions }) {
+  const ids = [];
+  for (const [slot, revision] of revisions) {
+    if (revision === null) continue;
+    ids.push(nextId());
+    port?.postMessage({ id: ids.at(-1), request: 'saves.delete', with: { slot, revision } });
+  }
+  if (port && ids.length) await answers(ids, 5);
+}
+
 for (const test of tests) {
   if (test.for !== 'player' || (test.preview ?? null) !== preview) continue;
   await check(
@@ -162,12 +173,16 @@ for (const test of tests) {
     `${test.id}: ${test.about}`,
     async () => {
       const memory = new Memory('1.0.0', nextId);
-      for (const [i, step] of test.steps.entries()) {
-        try {
-          await run(memory, step);
-        } catch (error) {
-          throw new Error(`step ${i + 1}: ${error.message}`);
+      try {
+        for (const [i, step] of test.steps.entries()) {
+          try {
+            await run(memory, step);
+          } catch (error) {
+            throw new Error(`step ${i + 1}: ${error.message}`);
+          }
         }
+      } finally {
+        await empty(memory);
       }
     },
     { seconds: 120 }
