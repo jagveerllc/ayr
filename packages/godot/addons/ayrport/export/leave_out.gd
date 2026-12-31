@@ -42,12 +42,15 @@ func _export_file(path: String, type: String, _features: PackedStringArray) -> v
 	if path.begins_with(ADDON) and path != AUTOLOAD:
 		skip()
 		return
-	if FileAccess.file_exists(path + ".import"):
+	var is_imported := FileAccess.file_exists(path + ".import")
+	if is_imported:
 		_look_at_picture(path)
 	elif _secrets and path != AUTOLOAD:
 		_secrets.search(path)
 		if type == "GDScript":
 			_look_at_script(path)
+	if _secrets and type == "PackedScene" and (is_imported or path.get_extension() == "tscn"):
+		_add_scene(path, "" if is_imported else FileAccess.get_file_as_string(path))
 
 
 ## Godot packs a script with a mistake like any other, and then the game does nothing.
@@ -68,3 +71,24 @@ func _look_at_picture(path: String) -> void:
 	if import.get_value("params", COMPRESSION, 0) == FOR_CARDS:
 		warnings.append(("Phones can't show some pictures of the game, such as %s. Turn on Project Settings > Rendering > " +
 				"Textures > VRAM Compression > Import ETC2 ASTC, and let Godot import them again.") % path)
+
+
+## Godot gives each node without an ID a random one when it imports the scene, so the same game would be another file on every
+## computer. Only the IDs that [param text], the file of the scene, has go into the game. No other scene can know the rest.
+func _add_scene(path: String, text: String) -> void:
+	var scene: PackedScene = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if not scene:
+		return
+	var bundled: Dictionary = scene._bundled
+	var ids: PackedInt32Array = bundled.get("node_ids", PackedInt32Array())
+	for i in ids.size():
+		if "unique_id=%d" % ids[i] not in text:
+			ids[i] = 0
+	bundled.node_ids = ids
+	scene._bundled = bundled
+	var folder := DirAccess.create_temp("ayrport")
+	var file := folder.get_current_dir().path_join("scene.scn")
+	if ResourceSaver.save(scene, file) != OK:
+		return
+	ResourceSaver.set_uid(file, ResourceLoader.get_resource_uid(path))
+	add_file(path + ".scn", FileAccess.get_file_as_bytes(file), true)

@@ -38,7 +38,8 @@ godot --headless --path my-game --export-release "Ayrport" my-game.ayr
 
 The command ends with 1 when there is no file. A path that isn't absolute begins in the folder of the project.
 
-A small game has about 10 MB, nearly all of it Godot. The same project always gives the same file.
+A small game has about 10 MB, nearly all of it Godot. The same project always gives the same file, also on another computer. For that,
+keep the `.import` and `.uid` files that Godot writes with the project. The folder `.godot` isn't needed.
 
 Then look at it as others will, with [`ayrport`](../ayrport/README.md): `ayrport check my-game.ayr` says what could be better, and
 `ayrport test my-game.ayr` plays it on a wide screen and on a phone's.
@@ -134,6 +135,11 @@ func _ready() -> void:
 
 While the player pauses the game, no time passes: no frame, no timer, no sound. The game has to do nothing for that. `Ayrport.paused`
 and `Ayrport.resumed` tell it, for example to show its own menu afterwards. `Ayrport.closing` is the last moment before it ends.
+
+### The keyboard
+
+The game gets every key but the ones that lead out of it: Shift+Tab goes to the buttons of the player, and Ctrl+L (⌘L on a Mac) and F6 go
+to the browser. Without them, somebody who can't use a mouse would be stuck in the game. Don't give them a meaning of your own.
 
 ### Previews and chapters
 

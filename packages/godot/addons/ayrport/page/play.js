@@ -111,6 +111,33 @@ addEventListener('focus', () => {
   if (document.activeElement === document.body && !dialog.open) canvas.focus();
 });
 
+// Godot takes every key. These lead from the game back to the player and the browser, for a person without a mouse.
+const leadsOut = ({ key, shiftKey, ctrlKey, metaKey }) =>
+  (key === 'Tab' && shiftKey) || key === 'F6' || (/^l$/i.test(key) && (ctrlKey || metaKey));
+for (const type of ['keydown', 'keyup'])
+  addEventListener(type, (event) => leadsOut(event) && event.stopImmediatePropagation(), true);
+
+// WebKit lets the canvas have the focus only when the person has pressed something in here. So the first key is given on to it.
+addEventListener(
+  'keydown',
+  (event) => {
+    if (document.activeElement !== document.body || dialog.open) return;
+    canvas.focus();
+    event.stopImmediatePropagation();
+    if (!canvas.dispatchEvent(new KeyboardEvent('keydown', event))) event.preventDefault();
+  },
+  true
+);
+
+// Without the focus the game doesn't hear when a key is let go, and would go on as if somebody held it.
+const held = new Map();
+canvas.addEventListener('keydown', ({ code, key }) => held.set(code, key));
+canvas.addEventListener('keyup', ({ code }) => held.delete(code));
+canvas.addEventListener('blur', () => {
+  for (const [code, key] of [...held])
+    canvas.dispatchEvent(new KeyboardEvent('keyup', { code, key }));
+});
+
 const player = await connect({ preview });
 
 // --- Pause and sound ---

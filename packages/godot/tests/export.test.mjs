@@ -64,8 +64,10 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       description: 'A square, drawn by a program',
       digitalSourceType: 'digitalCreation',
     });
-    // The same project gives the same file.
-    const { ok, said } = await exportGame(game, join(folder, 'again.ayr'));
+    // The same project gives the same file, also where Godot has imported nothing yet.
+    const clean = await changed('clean', {});
+    await rm(join(clean, '.godot'), { recursive: true });
+    const { ok, said } = await exportGame(clean, join(folder, 'again.ayr'));
     assert.ok(ok, said);
     assert.deepEqual(await readFile(join(folder, 'again.ayr')), await readFile(file()));
   });
@@ -272,13 +274,14 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       });
 
       /** Opens the game in a new player, with what a player before it kept. */
-      async function open(options = {}, viewport = { width: 640, height: 360 }) {
+      async function open({ before, ...options } = {}, viewport = { width: 640, height: 360 }) {
         await page?.context().close();
         page = await browser.newPage({ viewport });
         page.setDefaultTimeout(30_000);
         page.on('pageerror', (error) => assert.fail(error));
         // Sees what sounds, before the page of the game does.
         await page.addInitScript(watchSound);
+        if (before) await page.addInitScript(before);
         await page.goto(`http://${site}/`);
         await page.waitForFunction(() => window.player);
         const { contents } = work;
@@ -315,6 +318,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
           chapter: 'two',
           preview: '',
           has_player: true,
+          model: true,
           reduced_motion: true,
         });
         assert.equal(await frame.title(), "The add-on's test");
@@ -404,6 +408,14 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         assert.equal(await call('last', 'saves.save'), undefined);
       });
 
+      test('hears the very first key', async () => {
+        await open({ before: focusAsInWebKit });
+        await page.evaluate(() => document.querySelector('iframe').focus());
+        const said = heard('finished');
+        await page.keyboard.press('l');
+        await said;
+      });
+
       test('hears the keys again when the player had the focus', async () => {
         await open();
         await page.evaluate(() => {
@@ -415,6 +427,22 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         const said = heard('finished');
         await page.keyboard.press('l');
         await said;
+      });
+
+      test('lets a person out of it with the keyboard', async () => {
+        await open();
+        await page.evaluate(() => document.body.prepend(document.createElement('button')));
+        await frame.locator('canvas').focus();
+        const focused = () => page.evaluate(() => document.activeElement.localName);
+        await page.keyboard.press('Tab');
+        assert.equal(await focused(), 'iframe');
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await focused(), 'button');
+        await page.keyboard.press('Tab');
+        const said = heard('finished');
+        await page.keyboard.press('l');
+        // The end of Shift was outside of the game.
+        assert.equal((await said).details.shift, false);
       });
 
       test('says when its files are too large, and when they are saved again', async () => {
@@ -581,6 +609,20 @@ window.player = {
   resume: () => host.resume(),
   sound: (on) => void (host.sound = on),
 };`;
+
+/**
+ * A work can't take the focus in WebKit before the person has pressed something in it. Playwright hides that, because there each look
+ * into a page counts as a person's.
+ */
+function focusAsInWebKit() {
+  if (window === top) return;
+  const { focus } = HTMLElement.prototype;
+  let isUsed = false;
+  addEventListener('keydown', () => (isUsed = true), true);
+  HTMLElement.prototype.focus = function (...options) {
+    if (isUsed) focus.apply(this, options);
+  };
+}
 
 /** Runs in every page. `sound()` says whether the sound goes on and how loud what comes out is. */
 function watchSound() {

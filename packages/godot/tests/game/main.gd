@@ -111,6 +111,8 @@ func state() -> Dictionary:
 		"last": FileAccess.get_file_as_string("user://last.txt"),
 		"heard": heard,
 		"saves": saves,
+		"shift": Input.is_key_pressed(KEY_SHIFT),
+		"model": $Model.find_child("Part") != null,
 		"frames": frames,
 		"ticks": ticks,
 		"clock": Time.get_ticks_msec(),
