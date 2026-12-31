@@ -99,9 +99,10 @@ func _ready() -> void:
 	set_process(_page != null and not preview)
 	if not _page:
 		return
-	# The first picture of the first scene is there after the second frame.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# This signal comes before a picture is drawn. A 3D scene is often only in the second one, and drawing that is the slowest
+	# moment of the start, because the browser makes the shaders ready. So the third says that the second is there.
+	for i in 3:
+		await get_tree().process_frame
 	if not _is_loading:
 		_page.loading(1.0)
 

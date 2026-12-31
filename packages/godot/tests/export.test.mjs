@@ -485,6 +485,11 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         assert.equal(await call('last', 'saves.save'), undefined);
       });
 
+      test('is ready when its second picture is there', async () => {
+        await open({ before: countPictures });
+        assert.equal(await frame.evaluate(() => window.drawnWhenReady), 2);
+      });
+
       test('hears the very first key', async () => {
         await open({ before: focusAsInWebKit });
         await page.evaluate(() => document.querySelector('iframe').focus());
@@ -705,6 +710,23 @@ function focusAsInWebKit() {
   HTMLElement.prototype.focus = function (...options) {
     if (isUsed) focus.apply(this, options);
   };
+}
+
+/** Keeps how many pictures the game had drawn when it said that it is there. The game counts them. */
+function countPictures() {
+  window.drawn = 0;
+  let given;
+  Object.defineProperty(window, 'ayrportGodot', {
+    get: () => given,
+    set(page) {
+      const { loading } = page;
+      page.loading = (part) => {
+        if (part === 1) window.drawnWhenReady = window.drawn;
+        loading(part);
+      };
+      given = page;
+    },
+  });
 }
 
 /** Runs in every page. `sound()` says whether the sound goes on and how loud what comes out is. */

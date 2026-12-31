@@ -8,6 +8,8 @@ changes for people who have files, and for people who have programs.
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large
   files in parts, and doesn't go back to an older version unasked.
 - A Godot game that quits before its sound is loaded says that it ended. Its page stood still.
+- A Godot game is ready when its first scene is really there to see. In 3D games people saw a gray page for some seconds before. Export a game
+  again to have it.
 - The templates `track` and `story` sound also when the first press is on the player's sound or pause button and not in the work. Safari
   still waits for a press in the work.
 - A player may refuse that a work puts its own pages into frames, so a work can't count on it.

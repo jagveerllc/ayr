@@ -33,6 +33,9 @@ func _ready() -> void:
 	hum.data = wave
 	tone.stream = hum
 	add_child(tone)
+	var page := JavaScriptBridge.get_interface("window")
+	if page:
+		RenderingServer.frame_post_draw.connect(func() -> void: page.drawn = page.drawn + 1)
 	if Ayrport.preview:
 		Ayrport.finish("won", state())
 	elif Ayrport.chapter == "ends":
