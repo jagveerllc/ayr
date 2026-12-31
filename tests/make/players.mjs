@@ -273,7 +273,7 @@ function conversations() {
 const won = (details) => ({ result: 'won', ...(details && { details }) });
 const found = (version, maker = 'Mara Example') => won({ found: version && `${version} by ${maker}` });
 const goOn = (from, say, more = {}) => ({ asks: 'progress', from, ...more, say });
-const quiet = { reaches: 'nothing' };
+const quiet = { reaches: 'nothing', after: 3 };
 const see = (text) => ({ see: text });
 const act = (text) => ({ do: text });
 

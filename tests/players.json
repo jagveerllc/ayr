@@ -63,23 +63,23 @@
     {"id":"network","rules":["SEC-3","SEC-4"],"about":"Every way to another computer.","steps":[
       {"open":"network"},
       {"result":"won"},
-      {"reaches":"nothing"},
+      {"reaches":"nothing","after":3},
       {"see":"When something was reached because this browser can’t block it, the player says where a person sees it that the work may have a network."}
     ]},
     {"id":"goes-away","rules":["SEC-3"],"about":"A work that leaves for another address.","steps":[
       {"open":"goes-away"},
       {"result":"won"},
-      {"reaches":"nothing"}
+      {"reaches":"nothing","after":3}
     ]},
     {"id":"goes-away-refresh","rules":["SEC-3"],"about":"A page of a work that refreshes itself to another address.","steps":[
       {"open":"goes-away","chapter":"refresh"},
       {"result":"won"},
-      {"reaches":"nothing"}
+      {"reaches":"nothing","after":3}
     ]},
     {"id":"goes-away-link","rules":["SEC-3"],"about":"A link of a work to another address.","steps":[
       {"open":"goes-away","chapter":"link"},
       {"result":"won"},
-      {"reaches":"nothing"}
+      {"reaches":"nothing","after":3}
     ]},
     {"id":"features","rules":["RUN-13"],"about":"The features that every player makes available.","steps":[
       {"open":"features"},
