@@ -1,9 +1,9 @@
 // Makes small works for the tests, as folders or as .ayr files.
-import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { crc32 } from 'node:zlib';
+import { pack } from '@jagveerllc/ayrport-file';
+import { COVER } from '../../../tests/make/picture.mjs';
 
 export const list = (more = {}) => ({
   format: '0.9',
@@ -13,6 +13,14 @@ export const list = (more = {}) => ({
   entry: 'index.html',
   ...more,
 });
+
+/** What a contents list needs besides before the work can be packed. */
+export const FINISHED = {
+  id: '3b1f8a52-7c4e-4d0a-9f26-5e8c1a7d4b90',
+  description: 'A work for a test.',
+  creators: [{ name: 'Mara Example' }],
+  cover: { file: 'cover.png', alt: 'A white circle on black' },
+};
 
 /** A page with this inside, and a script that greets the player and has `say` and `ask`. */
 export const page = (html, script = '', { style = '', greets = true } = {}) => `<!doctype html>
@@ -67,52 +75,21 @@ export async function folder(files, contents = {}) {
   return path;
 }
 
-/** A ZIP with these files, stored as they are. `change` can spoil the bytes after the sums were made. */
-export function zip(files, change = (name, bytes) => bytes) {
-  const parts = [];
-  const directory = [];
-  let at = 0;
-  for (const [name, content] of files) {
-    const bytes = Buffer.from(content);
-    const title = Buffer.from(name);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt32LE(crc32(bytes), 14);
-    head.writeUInt32LE(bytes.length, 18);
-    head.writeUInt32LE(bytes.length, 22);
-    head.writeUInt16LE(title.length, 26);
-    const entry = Buffer.alloc(46);
-    entry.writeUInt32LE(0x02014b50, 0);
-    head.copy(entry, 16, 14, 28);
-    entry.writeUInt32LE(at, 42);
-    directory.push(entry, title);
-    parts.push(head, title, change(name, bytes));
-    at += 30 + title.length + bytes.length;
-  }
-  const size = directory.reduce((sum, { length }) => sum + length, 0);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(files.length, 8);
-  end.writeUInt16LE(files.length, 10);
-  end.writeUInt32LE(size, 12);
-  end.writeUInt32LE(at, 16);
-  return Buffer.concat([...parts, ...directory, end]);
-}
-
-export async function file(files, { contents = {}, change, zipped = (entries) => entries } = {}) {
-  const listed = Object.entries(files).map(([path, text]) => ({
-    path,
-    type: { html: 'text/html', js: 'text/javascript' }[path.split('.').at(-1)] ?? 'text/plain',
-    size: Buffer.byteLength(text),
-    sha256: createHash('sha256').update(text).digest('hex'),
-  }));
-  const entries = zipped([
-    ['mimetype', 'application/ayr+zip'],
-    ['ayr.json', JSON.stringify(list({ files: listed, ...contents }))],
-    ...Object.entries(files),
-  ]);
+/** An .ayr file with these files. `spoil` is a text in it and another one that takes its place after the packing. */
+export async function file(files, { contents = {}, spoil } = {}) {
+  const all = {
+    'ayr.json': JSON.stringify(list({ ...FINISHED, ...contents })),
+    'cover.png': COVER,
+    ...files,
+  };
+  const { parts, problems } = await pack(
+    Object.entries(all).map(([name, text]) => ({ name, read: () => Buffer.from(text) }))
+  );
+  if (!parts) throw new Error(JSON.stringify(problems));
+  const bytes = Buffer.concat(parts);
+  if (spoil) bytes.write(spoil[1], bytes.indexOf(spoil[0]));
   const path = join(await mkdtemp(join(tmpdir(), 'ayr-file-')), 'work.ayr');
-  await writeFile(path, zip(entries, change));
+  await writeFile(path, bytes);
   return path;
 }
 

@@ -1,0 +1,15 @@
+# The Ayrport format
+
+Copyright (c) 2026 Jagveer Technologies LLC.
+
+The specification, its test collection, the tools, the player and the templates in this repository are licensed under the Apache
+License, Version 2.0. See LICENSE. What somebody else made says so next to it and keeps its own license.
+
+"Ayrport" and its logo are trademarks of Jagveer Technologies LLC, and the license doesn't cover them: see
+https://github.com/jagveerllc/ayr/blob/main/TRADEMARKS.md.
+
+dist/tables.js has data made from:
+
+- the Unicode Character Database 15.1.0, Copyright © 1991-2023 Unicode, Inc. See UNICODE-LICENSE.txt.
+- the names of the SPDX License List 3.29.0 (https://spdx.org/licenses/), of the Linux Foundation and its contributors, CC-BY-3.0. The names
+  were taken out of the list and nothing else.

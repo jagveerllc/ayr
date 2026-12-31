@@ -1,0 +1,183 @@
+// The commands as a person types them. What makes a file right or wrong has its tests in packages/file.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { COVER } from '../../../tests/make/picture.mjs';
+import { FINISHED, file, folder } from './works.mjs';
+
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+const collection = fileURLToPath(new URL('../../../tests/files/', import.meta.url));
+
+/** Runs the command in a folder, and gives its exit code and everything that it printed. */
+const ayrport = (cwd, ...given) =>
+  new Promise((done) =>
+    execFile(process.execPath, [cli, ...given], { cwd }, (error, stdout, stderr) =>
+      done({ code: error?.code ?? 0, said: stdout + stderr })
+    )
+  );
+
+/** A folder with the folder `moon` in it, which can be packed. */
+async function moon(files = {}, contents = {}) {
+  const path = await folder(
+    Object.fromEntries(
+      Object.entries({ 'index.html': '<!doctype html>Hi', 'cover.png': COVER, ...files }).map(
+        ([name, text]) => [`moon/${name}`, text]
+      )
+    )
+  );
+  await rm(join(path, 'ayr.json'));
+  const list = { version: '1.0.0', title: 'Moon', language: 'en', entry: 'index.html' };
+  const change = (more) =>
+    writeFile(join(path, 'moon/ayr.json'), JSON.stringify({ ...FINISHED, ...list, ...more }));
+  await change(contents);
+  return { path, change };
+}
+
+test('check says what is wrong with a file, and ends with 1', async () => {
+  const run = (...given) => ayrport(collection, 'check', ...given);
+  const right = await run('right-everything.ayr');
+  assert.equal(right.code, 0, right.said);
+  assert.match(right.said, /^ok {3}.*\(right-everything\.ayr\)/);
+  const both = await run('right-everything.ayr', 'zip-1-line-break.ayr');
+  assert.equal(both.code, 1);
+  assert.match(both.said, /\nFAIL zip-1-line-break .*\n {5}error: mimetype: .* \[ZIP-1\]/);
+  const { said } = await run('--json', 'acc-4-picture.ayr');
+  const { file, ok, answer, problems } = JSON.parse(said);
+  assert.deepEqual([file, ok, answer], ['acc-4-picture.ayr', true, 'open']);
+  assert.deepEqual(
+    problems.map(({ rule, entry }) => [rule, entry]),
+    [['ACC-4', 'media/moon.png']]
+  );
+});
+
+test('says what could be better in works that are right (warnings)', async () => {
+  const names = ['acc-4-picture.ayr', 'acc-4-speech.ayr', 'run-18-avif.ayr'];
+  const { code, said } = await ayrport(collection, 'check', ...names);
+  assert.equal(code, 0, said);
+  for (const name of ['media/moon.png', 'media/voice.mp3', 'media/picture.avif'])
+    assert.match(said, new RegExp(`warning: ${name}: `));
+});
+
+test('check looks at a folder as if it were packed, and writes nothing', async () => {
+  const { path, change } = await moon();
+  assert.equal((await ayrport(path, 'check', 'moon')).code, 0);
+  await change({ entry: 'gone.html' });
+  const { code, said } = await ayrport(path, 'check', 'moon');
+  assert.equal(code, 1);
+  assert.match(said, /gone\.html/);
+  assert.deepEqual(await readdir(path), ['moon']);
+});
+
+test('pack makes the same file twice, and leaves the folder as it is', async () => {
+  const { path } = await moon({ 'a.txt': 'a'.repeat(2000) });
+  const list = await readFile(join(path, 'moon/ayr.json'));
+  const first = await ayrport(path, 'pack', 'moon');
+  assert.equal(first.code, 0, first.said);
+  assert.match(first.said, /^ok {3}Moon 1\.0\.0: moon\.ayr, /);
+  const bytes = await readFile(join(path, 'moon.ayr'));
+  assert.equal((await ayrport(path, 'pack', 'moon')).code, 0);
+  assert.deepEqual(await readFile(join(path, 'moon.ayr')), bytes);
+  assert.deepEqual(await readFile(join(path, 'moon/ayr.json')), list);
+  // In the folder itself, the file from the last time doesn't go into the next one.
+  for (const time of [1, 2])
+    assert.equal((await ayrport(join(path, 'moon'), 'pack', '.')).code, 0, time);
+  assert.deepEqual(await readFile(join(path, 'moon/moon.ayr')), bytes);
+  assert.equal((await ayrport(path, 'check', 'moon.ayr')).code, 0);
+  assert.deepEqual((await readdir(path)).sort(), ['moon', 'moon.ayr']);
+});
+
+test('pack asks for a new version when something is different', async () => {
+  const { path, change } = await moon();
+  await ayrport(path, 'pack', 'moon');
+  const before = await readFile(join(path, 'moon.ayr'));
+  await change({ description: 'A work for b test.' });
+  const stopped = await ayrport(path, 'pack', 'moon');
+  assert.equal(stopped.code, 1);
+  assert.match(stopped.said, /same version 1\.0\.0.*\n {5}Nothing was written\./);
+  assert.deepEqual(await readFile(join(path, 'moon.ayr')), before);
+  assert.equal((await ayrport(path, 'pack', 'moon', '--replace')).code, 0);
+  await change({ version: '1.0.1' });
+  assert.equal((await ayrport(path, 'pack', 'moon')).code, 0);
+  await change({ id: '3b1f8a52-7c4e-4d0a-9f26-5e8c1a7d4b91' });
+  assert.match((await ayrport(path, 'pack', 'moon')).said, /is another work: "Moon"/);
+  await writeFile(join(path, 'notes.txt'), 'x');
+  const other = await ayrport(path, 'pack', 'moon', '--out', 'notes.txt');
+  assert.match(other.said, /isn't an \.ayr file/);
+  assert.equal(await readFile(join(path, 'notes.txt'), 'utf8'), 'x');
+});
+
+test('pack stops at keys, and says what it left out', async () => {
+  const { path } = await moon({ 'index.js.map': '{}', '.env': 'A=1', 'node_modules/a/b.js': '1' });
+  await symlink('/etc/hostname', join(path, 'moon/link.txt'));
+  const stopped = await ayrport(path, 'pack', 'moon');
+  assert.equal(stopped.code, 1);
+  assert.match(stopped.said, /error: index\.js\.map: .*\[SEC-23\]/);
+  assert.match(stopped.said, /--allow index\.js\.map/);
+  assert.deepEqual(await readdir(path), ['moon']);
+  const { code, said } = await ayrport(path, 'pack', 'moon', '--allow', 'index.js.map');
+  assert.equal(code, 0, said);
+  const [, out] = /left out: (.*)/.exec(said);
+  assert.deepEqual(out.split(', ').sort(), ['.env', 'link.txt (a link)', 'node_modules/']);
+});
+
+test('pack says that everybody can read the source, and leaves it out when asked to (source-put-in)', async () => {
+  const { path } = await moon({ 'source/source.json': '{"kind":"web"}', 'source/a.txt': 'a' });
+  assert.match((await ayrport(path, 'pack', 'moon')).said, /Everybody who gets the file can read/);
+  const nowhere = await ayrport(path, 'pack', 'moon.ayr', '--without-source');
+  assert.equal(nowhere.code, 2);
+  assert.match(nowhere.said, /--out/);
+  const args = ['--without-source', '--out', 'lean.ayr', '--json'];
+  const lean = JSON.parse((await ayrport(path, 'pack', 'moon.ayr', ...args)).said);
+  assert.deepEqual([lean.ok, lean.file, lean.sourceFiles], [true, 'lean.ayr', 0]);
+  const checked = await ayrport(path, 'check', '--json', 'moon.ayr', 'lean.ayr');
+  const [one, two] = checked.said
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  assert.equal(one.fingerprint, two.fingerprint);
+});
+
+test('shows characters that would steer a terminal as their numbers', async () => {
+  const { path } = await moon({}, { title: 'Moon\u001b[31m\u202e' });
+  for (const args of [
+    ['check', 'moon'],
+    ['check', '--json', 'moon'],
+    ['pack', 'moon'],
+  ]) {
+    const { said } = await ayrport(path, ...args);
+    assert.doesNotMatch(said, /[\u001b\u202e]/);
+    assert.match(said, /Moon\\u001b\[31m\\u202e/);
+  }
+});
+
+test('explains itself, and ends with 2 when it can’t run', async () => {
+  const path = await folder({});
+  for (const [args, code, words] of [
+    [[], 2, /check <file or folder>/],
+    [['--help'], 0, /pack <folder>/],
+    [['pack', '--help'], 0, /--without-source/],
+    [['test', '--help'], 0, /--route/],
+    [['check'], 2, /ayrport check/],
+    [['unpack'], 2, /no command "unpack"/],
+    [['toString'], 2, /no command/],
+    [['check', 'nothing.ayr'], 2, /isn't there/],
+    [['pack', '.', '--fast'], 2, /--fast/],
+  ]) {
+    const { code: ended, said } = await ayrport(path, ...args);
+    assert.equal(ended, code, args.join(' '));
+    assert.match(said, words);
+  }
+});
+
+test('a file that breaks a rule can’t be packed again', async () => {
+  const wrong = await file({ 'index.html': '' }, { spoil: ['mimetype', 'mimetypo'] });
+  const path = await folder({});
+  await mkdir(join(path, 'out'));
+  const { code, said } = await ayrport(join(path, 'out'), 'pack', wrong, '--out', 'a.ayr');
+  assert.equal(code, 1);
+  assert.match(said, /^FAIL .*\n {5}error: .*\[ZIP-\d+\]\n {5}Nothing was written\./);
+  assert.deepEqual(await readdir(join(path, 'out')), []);
+});

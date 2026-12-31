@@ -9,6 +9,10 @@ changes for people who have files, and for people who have programs.
 - Draft 0.9 of the specification, with the schema of the contents list.
 - The test collection: files, names, contents lists, messages, works and changes by tools, with a test for every rule.
 - `ayrport test` plays a work on a wide screen and on a phone, and reports errors, pictures and whether it came to its end.
+- `ayrport check` says which rules a file breaks and what could be better, and `ayrport pack` makes a file from a folder. The same files
+  always give the same `.ayr` file. It stops at what looks like a password or a key.
+- `ayrport-file`, the library behind them, reads, checks and packs files in a browser and in Node.
+- `ayrport test` only plays files that follow every rule for readers. A folder can still be a draft.
 - `ayrport-sdk`, the file that a work calls to save, keep scores, follow the player and say that it is finished. A work with it also
   runs without a player.
 - `ayrport-player` answers what works ask, for every player: the checks, the saves on the device, pauses and the last moment

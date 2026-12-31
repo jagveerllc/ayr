@@ -566,8 +566,8 @@ describe('plays', { concurrency: 4, skip }, () => {
     const right = await tester.test(await file(files), wide);
     assert.deepEqual(problems(right), []);
     assert.match(right.work.fingerprint, /^[0-9a-f]{64}$/);
-    const spoil = (name, bytes) => (name === 'a.js' ? Buffer.from('const a = 2;') : bytes);
-    has(await tester.test(await file(files, { change: spoil }), wide), /^file: a\.js is damaged/);
+    const changed = await file(files, { spoil: ['const a = 1;', 'const a = 2;'] });
+    has(await tester.test(changed, wide), /^file: a\.js: The entry is damaged/);
   });
 
   test('the command says what it found, keeps the pictures, and ends with 1 when something is wrong', async () => {

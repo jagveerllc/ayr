@@ -1,0 +1,29 @@
+{
+  "name": "@jagveerllc/ayrport-file",
+  "version": "0.9.0",
+  "description": "Reads, checks and packs .ayr files of the Ayrport format, in the browser and in Node.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagveerllc/ayr.git",
+    "directory": "packages/file"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": "./dist/index.js",
+  "files": [
+    "dist",
+    "NOTICE",
+    "LICENSE",
+    "UNICODE-LICENSE.txt"
+  ],
+  "scripts": {
+    "build": "node make.mjs && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

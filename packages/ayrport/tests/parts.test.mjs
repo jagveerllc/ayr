@@ -43,45 +43,32 @@ test('opens a folder with what is in it now, and follows no link out of it', asy
 });
 
 test('opens an .ayr file and checks what it reads', async () => {
-  const files = { 'index.html': '<p>Hello</p>', 'a.js': '1' };
+  const files = { 'index.html': '<p>Hello</p>', 'a.js': 'let a = 1;' };
   const work = await openWork(await file(files));
-  assert.equal(String(await work.read('a.js')), '1');
+  assert.equal(new TextDecoder().decode(await work.read('a.js')), 'let a = 1;');
+  assert.equal(work.types.get('a.js'), 'text/javascript');
   assert.equal(work.types.has('ayr.json'), false);
   await work.close();
 
-  const other = [{ path: 'a.js', type: 'text/javascript', size: 1, sha256: '0'.repeat(64) }];
-  const changed = await openWork(await file(files, { contents: { files: other } }));
-  await assert.rejects(changed.read('a.js'), /isn't what the contents list says/);
+  const changed = await openWork(await file(files, { spoil: ['let a = 1;', 'let a = 2;'] }));
+  await assert.rejects(changed.read('a.js'), /a\.js: The entry is damaged/);
   await changed.close();
 });
 
 const refused = [
   [
-    'is no ZIP',
+    'is no .ayr file',
     () => folder({ 'a.ayr': 'x'.repeat(100) }).then((path) => join(path, 'a.ayr')),
-    /isn't an \.ayr file/,
+    /ZIP/,
   ],
   [
-    'is short',
-    () => folder({ 'a.ayr': 'x' }).then((path) => join(path, 'a.ayr')),
-    /isn't an \.ayr file/,
+    'breaks a rule for readers',
+    () => file({ 'index.html': '' }, { spoil: ['mimetype', 'mimetypo'] }),
+    /^WorkError: .*\[ZIP-\d+\]$/,
   ],
-  [
-    'has no contents list',
-    () => file({}, { zipped: (all) => all.filter(([name]) => name !== 'ayr.json') }),
-    /no ayr\.json/,
-  ],
-  [
-    'has a name twice',
-    () => file({ 'a.js': '1' }, { zipped: (all) => [...all, ['a.js', '2']] }),
-    /twice/,
-  ],
-  ['has no entry', () => file({}, { contents: { entry: undefined } }), /no entry/],
-  [
-    'is a folder without a list',
-    () => folder({}).then((path) => join(path, '..', 'nothing')),
-    /isn't there/,
-  ],
+  ['is a folder without a page to start with', () => folder({}, { entry: undefined }), /no entry/],
+  ['is a folder without a list', () => folder({ 'ayr.json': '' }), /isn't JSON/],
+  ["isn't there", () => folder({}).then((path) => join(path, '..', 'nothing')), /isn't there/],
 ];
 for (const [name, make, message] of refused)
   test(`refuses what ${name}`, async () => {

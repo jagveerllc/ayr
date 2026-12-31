@@ -1,0 +1,252 @@
+// What a program that checks a work looks for beyond the rules of a reader: the other rules for files, and advice.
+import { type Contents, member, objects, texts } from './contents.js';
+import { licenseProblem } from './license.js';
+import {
+  isCommon,
+  isCompressed,
+  isPicture,
+  isStored,
+  isText,
+  sizeOf,
+  typeProblem,
+} from './media.js';
+import { type Problem, error, quote, warning } from './problem.js';
+import { SCHEMA } from './schema.data.js';
+import { Checker } from './schema.js';
+import { secretsIn } from './secrets.js';
+import {
+  ACCESS,
+  ACTIONS,
+  CATEGORIES,
+  FEATURES,
+  INPUTS,
+  SERVICES,
+  SOURCE_TYPES,
+  meant,
+} from './words.js';
+
+const LIST = 'ayr.json';
+/** The longer side of a cover (LIST-8). */
+const COVER = { most: 4096, least: 1200 };
+
+/** What can be said about a contents list by itself, whatever is wrong with its form. */
+export function lookAtContents(contents: unknown): Problem[] {
+  const problems: Problem[] = [];
+  const checker = new Checker(SCHEMA);
+  checker.check(SCHEMA, contents);
+  for (const { path, name, known } of checker.unknown) {
+    const other = meant(name, known);
+    const hint = other
+      ? `Did you mean "${other}"?`
+      : 'An addition begins with the domain of its inventor.';
+    problems.push(error('VER-7', `"${path}" isn't a member that the format has. ${hint}`, LIST));
+  }
+
+  // The specification's own lists are closed until its next version. Others grow without it, so there a word can be new.
+  const words = (where: string, all: string[], known: readonly string[], say = error) => {
+    for (const word of all) {
+      if (known.includes(word) || word.includes(':')) continue;
+      const other = meant(word, known);
+      const hint = other ? ` Did you mean "${other}"?` : '';
+      problems.push(
+        say === error
+          ? error(
+              'VER-7',
+              `"${where}" has ${quote(word)}, which isn't a word of the format.${hint}`,
+              LIST
+            )
+          : warning(
+              'VER-10',
+              `"${where}" has ${quote(word)}, which isn't in the vocabulary of schema.org, as far as this program knows it.${hint}`,
+              LIST
+            )
+      );
+    }
+  };
+  const action = member(contents, 'action');
+  const access = member(contents, 'accessibility');
+  const requires = texts(member(contents, 'requires'));
+  const uses = texts(member(contents, 'uses'));
+  words('action', typeof action === 'string' ? [action] : [], ACTIONS);
+  words('categories', texts(member(contents, 'categories')), CATEGORIES);
+  words('display.inputs', texts(member(member(contents, 'display'), 'inputs')), INPUTS);
+  words('requires', requires, [...FEATURES, ...SERVICES]);
+  words('uses', uses, [...FEATURES, ...SERVICES]);
+  for (const name of ['features', 'hazards', 'controls'] as const)
+    words(`accessibility.${name}`, texts(member(access, name)), ACCESS[name], warning);
+  for (const { path, digitalSourceType } of objects(member(contents, 'files')))
+    if (typeof digitalSourceType === 'string' && !SOURCE_TYPES.includes(digitalSourceType)) {
+      const other = meant(digitalSourceType, SOURCE_TYPES);
+      const hint = other ? ` Did you mean "${other}"?` : '';
+      problems.push(
+        warning(
+          'VER-10',
+          `Its digitalSourceType ${quote(digitalSourceType)} isn't a word of the IPTC, as far as this program knows them.${hint}`,
+          String(path)
+        )
+      );
+    }
+
+  for (const name of requires)
+    if (uses.includes(name))
+      problems.push(
+        error(
+          'LIST-11',
+          `${quote(name)} is in "requires" and in "uses". It belongs into one of them.`,
+          LIST
+        )
+      );
+  if (requires.includes('webgpu'))
+    problems.push(
+      warning(
+        'RUN-15',
+        'The work requires WebGPU. Many devices have none, so it should also run without it.',
+        LIST
+      )
+    );
+  const inputs = texts(member(member(contents, 'display'), 'inputs'));
+  if (inputs.includes('gamepad') && !requires.includes('gamepad') && !uses.includes('gamepad'))
+    problems.push(
+      error(
+        'LIST-11',
+        '"display.inputs" has "gamepad", and neither "requires" nor "uses" has it.',
+        LIST
+      )
+    );
+  if (requires.includes('threads'))
+    problems.push(
+      warning(
+        'VER-5',
+        'The work requires "threads", and most players don\'t offer them. They can\'t start it.',
+        LIST
+      )
+    );
+
+  const license = (where: string, of: unknown, entry = LIST) => {
+    const text = member(member(of, 'license'), 'spdx');
+    const problem = typeof text === 'string' ? licenseProblem(text) : null;
+    if (problem)
+      problems.push(
+        (problem.unknown ? warning : error)('LIST-9', `${where}${problem.wrong}`, entry)
+      );
+  };
+  license('', contents);
+  objects(member(contents, 'basedOn')).forEach((work) => license('In "basedOn": ', work));
+  for (const file of objects(member(contents, 'files'))) license('', file, String(file['path']));
+  return problems;
+}
+
+/** Looks at the content of the files, one after the other, and says at the end what only all of them show. */
+export class Look {
+  readonly problems: Problem[] = [];
+  readonly #cover: unknown;
+  readonly #common = new Set<string>();
+  readonly #uncommon: string[] = [];
+  readonly #names: string[] = [];
+
+  constructor(private readonly contents: unknown) {
+    this.#cover = member(member(contents, 'cover'), 'file');
+  }
+
+  /** `listed` is the entry in `files`, or `null` for the source part and what else isn't in there. */
+  file(
+    path: string,
+    bytes: Uint8Array,
+    listed: Contents['files'][number] | null,
+    deflated = false
+  ) {
+    const say = (problem: Problem) => this.problems.push(problem);
+    for (const sentence of secretsIn(path, bytes)) say(warning('SEC-23', sentence, path));
+    if (!listed) return;
+    const { type } = listed;
+    this.#names.push(path);
+    const wrong = typeProblem(type, bytes);
+    if (wrong) say(error('LIST-12', wrong, path));
+    if (isText(type) && !isUtf8(bytes)) say(error('LIST-12', "The text isn't in UTF-8.", path));
+    if (deflated && isCompressed(type))
+      say(warning('ZIP-4', 'It is compressed already, so it should be stored as it is.', path));
+    if (path === this.#cover) this.#lookAtCover(path, type, bytes);
+    else if (isPicture(type) && !listed.description)
+      say(warning('ACC-4', "The picture has no description for people who don't see it.", path));
+    if (isStored(type) && !listed.description && !listed.transcript)
+      say(
+        warning(
+          'ACC-4',
+          'It has no description and no transcript. If somebody speaks in it, it needs one, or captions.',
+          path
+        )
+      );
+    if (isPicture(type) || isStored(type)) {
+      if (isCommon(type)) this.#common.add(stem(path));
+      else this.#uncommon.push(path);
+    }
+  }
+
+  end(): Problem[] {
+    for (const path of this.#uncommon)
+      if (!this.#common.has(stem(path)))
+        this.problems.push(
+          warning(
+            'RUN-18',
+            'Not every player can show or play this format, and there is no other version of it.',
+            path
+          )
+        );
+    const needs = [
+      ...texts(member(this.contents, 'requires')),
+      ...texts(member(this.contents, 'uses')),
+    ];
+    const wasm = this.#names.find((name) => name.endsWith('.wasm'));
+    if (wasm && !needs.includes('wasm'))
+      this.problems.push(
+        error(
+          'LIST-11',
+          'There is WebAssembly in the file, and neither "requires" nor "uses" has "wasm".',
+          LIST
+        )
+      );
+    return this.problems;
+  }
+
+  #lookAtCover(path: string, type: string, bytes: Uint8Array) {
+    const say = (problem: Problem) => this.problems.push(problem);
+    if (!/^image\/(png|jpeg|webp)$/.test(type))
+      return say(
+        error('LIST-8', `The cover has to be a PNG, JPEG or WebP picture, and it is ${type}.`, path)
+      );
+    if (typeProblem(type, bytes)) return;
+    const size = sizeOf(bytes);
+    if (!size) return say(error('LIST-8', "The cover can't be read as a picture.", path));
+    const { width, height, moves } = size;
+    if (moves)
+      say(error('LIST-8', 'The cover moves. It has to be a picture that holds still.', path));
+    if (Math.max(width, height) > COVER.most)
+      say(
+        error(
+          'LIST-8',
+          `The cover has ${width} by ${height} pixels. ${COVER.most} by ${COVER.most} is the most.`,
+          path
+        )
+      );
+    else if (Math.max(width, height) < COVER.least)
+      say(
+        warning(
+          'LIST-8',
+          `The cover has ${width} by ${height} pixels. Its longer side should have ${COVER.least} or more.`,
+          path
+        )
+      );
+  }
+}
+
+/** The name without its ending: two files with the same one are taken for two formats of one thing. */
+const stem = (path: string) => path.replace(/\.[^./]*$/, '');
+
+function isUtf8(bytes: Uint8Array): boolean {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}

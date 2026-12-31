@@ -7,3 +7,4 @@ dist/
 .env.*
 .idea/
 .vs/
+packages/file/src/schema.data.ts

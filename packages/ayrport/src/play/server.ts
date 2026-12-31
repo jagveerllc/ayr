@@ -195,7 +195,7 @@ export async function serve(): Promise<Server> {
       site.notice({ type: 'missing', path: `/${path || address.slice(1)}` });
       return refuse(404);
     }
-    let bytes: Buffer;
+    let bytes: Uint8Array;
     try {
       bytes = await site.work.read(path);
     } catch (error) {

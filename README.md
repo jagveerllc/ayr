@@ -14,13 +14,15 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | --- | --- | --- |
 | [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
 | [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
-| [`ayrport`](packages/ayrport/README.md) | The command that packs, checks and plays files, and the library behind it | Plays works for a test. Packing and checking are next |
+| [`ayrport`](packages/ayrport/README.md) | The command that packs, checks and plays files | Draft 0.9 |
+| [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | Draft 0.9 |
 | [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows draft 0.9 |
 | [Player](packages/player/README.md) | Opens files in a browser, also offline | Answers what works ask. Opening files is next |
 | Godot add-on and templates | Export a game straight to `.ayr`, or start from a poem, a gallery, a track or a story | Planned |
 
 ## Read on
 
+- **To make a file from a web page or a game that you have**, follow [your first file](packages/ayrport/README.md#your-first-file).
 - **To make or read files with a program of your own**, start with the [specification](spec/README.md), and try your program with the [test
   collection](tests/README.md).
 - **To make a work that saves, keeps scores or follows its player**, begin with [the SDK](packages/sdk/README.md#an-example).

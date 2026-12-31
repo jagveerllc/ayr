@@ -1,7 +1,7 @@
 {
   "name": "@jagveerllc/ayrport",
   "version": "0.9.0",
-  "description": "The command for .ayr files of the Ayrport format. For now it plays a work and says what goes wrong.",
+  "description": "The command for .ayr files of the Ayrport format: it checks, packs and plays them.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -27,6 +27,7 @@
     "build": "tsc -p tsconfig.json && esbuild src/play/host.ts --bundle --format=esm --target=es2023 --outfile=dist/play/host.js --allow-overwrite --log-level=warning"
   },
   "dependencies": {
+    "@jagveerllc/ayrport-file": "0.9.0",
     "@jagveerllc/ayrport-player": "0.9.0"
   },
   "peerDependencies": {
