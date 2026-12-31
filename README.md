@@ -14,7 +14,7 @@ Any program can open one. No permission is needed, and nothing in the format bel
 | --- | --- | --- |
 | [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
 | [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
-| [`ayrport`](packages/ayrport/README.md) | The command that starts, packs, checks and plays works | Draft 0.9 |
+| [`ayrport`](packages/ayrport/README.md) | The command that starts, packs, checks, plays and publishes works | Draft 0.9 |
 | [Templates](packages/ayrport/templates/README.md) | Eight small works to start from: a poem, a gallery, a track, a story, two games in Godot, a game and an app for the web | Draft 0.9 |
 | [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | Draft 0.9 |
 | [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows draft 0.9 |
