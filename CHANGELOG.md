@@ -7,6 +7,7 @@ changes for people who have files, and for people who have programs.
 
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large
   files in parts, and doesn't go back to an older version unasked.
+- A Godot game that quits before its sound is loaded says that it ended. Its page stood still.
 - A player may refuse that a work puts its own pages into frames, so a work can't count on it.
 - A player may pack a file for the way (`Content-Encoding`). `Content-Length` is then the length of what is sent.
 

@@ -58,12 +58,30 @@ const time = (() => {
  */
 const sound = (() => {
   const all = new Map();
+  let newest = null;
   let [on, running] = [true, true];
   const set = (context, volume) => {
     volume.gain.value = on ? 1 : 0;
     return running ? context.resume() : context.suspend();
   };
-  const { AudioContext } = window;
+  const { AudioContext, AudioWorkletNode } = window;
+  if (AudioWorkletNode) {
+    // The engine makes one as soon as its sound is loaded. When the game ended before, the engine has no context for it any
+    // more, and would wait for its own end for ever.
+    let isLate = false;
+    window.AudioWorkletNode = class extends AudioWorkletNode {
+      constructor(context, ...more) {
+        super(context ?? newest, ...more);
+        isLate = !context;
+      }
+    };
+    // What the engine does with it next fails too, and that does no harm. The player needn't hear of it.
+    addEventListener('unhandledrejection', (event) => {
+      if (!isLate) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    });
+  }
   if (AudioContext)
     window.AudioContext = class extends AudioContext {
       constructor(options) {
@@ -71,6 +89,7 @@ const sound = (() => {
         const volume = new GainNode(this);
         volume.connect(super.destination);
         all.set(this, volume);
+        newest = this;
         void set(this, volume);
       }
       get destination() {

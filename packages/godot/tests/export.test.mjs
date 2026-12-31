@@ -285,6 +285,8 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       let work;
       let page;
       let frame;
+      /** What the parts that make sound wait for. */
+      let sound;
 
       before(async () => {
         const [player, opened] = await Promise.all([
@@ -300,6 +302,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         server = createServer(async ({ url, headers }, response) => {
           const name = url.slice(1).replace(/\?.*/, '');
           const answer = (type, body) => response.setHeader('Content-Type', type).end(body);
+          if (name.endsWith('.worklet.js')) await sound;
           if (headers.host.startsWith('work.'))
             return work.types.has(name)
               ? answer(work.types.get(name), await work.read(name))
@@ -387,6 +390,15 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         assert.ok(await frame.evaluate(() => window.isTheSame));
         await frame.getByRole('button', { name: 'Start again' }).click();
         await frame.waitForFunction(() => !window.isTheSame);
+      });
+
+      test('ends also when its sound was not there yet', async () => {
+        const { promise, resolve } = Promise.withResolvers();
+        sound = promise;
+        await open({ entry: 'index.html?chapter=leaves' });
+        await page.waitForTimeout(1000);
+        resolve();
+        await frame.getByText('The game has ended.').waitFor();
       });
 
       test('has its files again', async () => {
