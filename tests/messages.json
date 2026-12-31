@@ -651,6 +651,7 @@
       "about": "An achievement is unlocked once, and keeps the time of the first unlock. The list has all of them in the order of the contents list.",
       "steps": [
         {"ask":"achievements.unlock","with":{"id":"second"},"result":{"id":"second","unlockedAt":"<time 1>","new":true}},
+        {"wait":1100},
         {"ask":"achievements.unlock","with":{"id":"second"},"result":{"id":"second","unlockedAt":"<time 1>","new":false}},
         {"ask":"achievements.list","with":{},"result":{"achievements":[{"id":"first","unlockedAt":null},{"id":"second","unlockedAt":"<time 1>"},{"id":"hidden","unlockedAt":null}]}}
       ]

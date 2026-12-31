@@ -286,6 +286,20 @@ export const container = [
       entries: on(PAGE, { attributes: mode * 0x10000 }),
     })
   ),
+  ...[
+    ['link', 0o120777, 'a symbolic link'],
+    ['device', 0o020666, 'a device'],
+  ].map(([name, mode, is]) =>
+    wrong(
+      `zip-5-meta-inf-${name}`,
+      ['ZIP-5'],
+      `The attributes of META-INF/a.txt say that it is ${is}. The contents list has nothing of this folder.`,
+      {
+        files: { 'META-INF/a.txt': 'A' },
+        entries: on('META-INF/a.txt', { attributes: mode * 0x10000 }),
+      }
+    )
+  ),
 
   // ZIP-6: exactly one reading
   wrong(
@@ -422,6 +436,12 @@ export const container = [
       }
     )
   ),
+  wrong(
+    'zip-7-flag-3-alone',
+    ['ZIP-7'],
+    'Bit 3 of the flags says that a data descriptor follows index.html, and there is none.',
+    { entries: on(PAGE, { flags: 1 << 3 }) }
+  ),
   wrong('zip-7-comment', ['ZIP-7', 'ZIP-6'], 'The file has a comment.', {
     zip: { end: { comment: 'Hello' } },
   }),
@@ -439,6 +459,18 @@ export const container = [
     ['ZIP-7'],
     'The end record says that this is the second part of a file in parts.',
     { zip: { end: { disk: 1, centralDisk: 1 } } }
+  ),
+  wrong(
+    'zip-7-disk-end',
+    ['ZIP-7'],
+    'The end record says that it is in the second part, and that the central directory begins in the first.',
+    { zip: { end: { disk: 1 } } }
+  ),
+  wrong(
+    'zip-7-disk-central',
+    ['ZIP-7'],
+    'The end record says that it is in the first part, and that the central directory begins in the second.',
+    { zip: { end: { centralDisk: 1 } } }
   ),
   wrong(
     'zip-7-entry-disk',

@@ -32,7 +32,7 @@ const CHECKED = { answer: ['open'] };
 const OTHER = { 'main.txt': 'What was edited.', 'notes/plan.txt': 'What was planned.' };
 
 const sourceWith = (change) => source(OTHER, change);
-const sourceWritten = (write) => source(OTHER, undefined, write);
+export const sourceWritten = (write) => source(OTHER, undefined, write);
 /** The source part, with other files than its list says. */
 const sourceBut = (files) => {
   const good = source(OTHER);
@@ -93,6 +93,7 @@ const EVERYTHING = {
       seconds: 30,
       entry: 'index.html?preview=try',
       continueAt: 'two',
+      files: ['index.html', 'media/cover.png'],
     },
     {
       id: 'part',
@@ -114,32 +115,35 @@ const EVERYTHING = {
   'example.com:editor': { template: 'gallery', revision: 12 },
 };
 
+/** The work that has every member. */
+export const everything = {
+  list: { ...EVERYTHING, ...sourceWith().list },
+  files: {
+    'texts/license.txt': 'You can do with it what you want.',
+    'texts/two page.html': '<!doctype html><title>Two</title><p id="top">The second page.',
+    'media/sound.txt': 'The words that are spoken.',
+    'media/picture.svg': {
+      data: SVG,
+      list: {
+        description: 'A black rectangle.\nNothing else.',
+        creators: [{ name: 'Olga Example' }],
+        copyright: '© 2025 Olga Example',
+        license: { spdx: 'CC0-1.0' },
+        origin: 'https://example.com/pictures/1',
+        digitalSourceType: 'digitalCreation',
+        transcript: 'media/sound.txt',
+      },
+    },
+    ...sourceWith().files,
+  },
+};
+
 export const contents = [
   right(
     'right-everything',
     ['LIST-2', 'LIST-3', 'LIST-4', 'LIST-5', 'LIST-6', 'VER-7'],
     'Every member of the contents list is there.',
-    {
-      list: { ...EVERYTHING, ...sourceWith().list },
-      files: {
-        'texts/license.txt': 'You can do with it what you want.',
-        'texts/two page.html': '<!doctype html><title>Two</title><p id="top">The second page.',
-        'media/sound.txt': 'The words that are spoken.',
-        'media/picture.svg': {
-          data: SVG,
-          list: {
-            description: 'A black rectangle.\nNothing else.',
-            creators: [{ name: 'Olga Example' }],
-            copyright: '© 2025 Olga Example',
-            license: { spdx: 'CC0-1.0' },
-            origin: 'https://example.com/pictures/1',
-            digitalSourceType: 'digitalCreation',
-            transcript: 'media/sound.txt',
-          },
-        },
-        ...sourceWith().files,
-      },
-    }
+    everything
   ),
 
   // LIST-1: the text itself

@@ -6,11 +6,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { frontMatter, rules } from '../tools/spec.mjs';
 import { BASE } from './make.mjs';
+import { edges } from './make/edges.mjs';
 import { sha256 } from './make/work.mjs';
 
 const at = (path) => new URL(path, import.meta.url);
 const text = (path) => readFileSync(at(path), 'utf8');
-const LISTS = ['files', 'names', 'lists', 'messages', 'players', 'works', 'steps'];
+const LISTS = ['files', 'names', 'lists', 'messages', 'players', 'works', 'tools', 'steps'];
 const all = Object.fromEntries(LISTS.map((name) => [name, JSON.parse(text(`${name}.json`))]));
 const pages = readdirSync(at('../spec/')).filter((name) => name.endsWith('.md'));
 const spec = pages.flatMap((page) => rules(page, frontMatter(text(`../spec/${page}`)).body));
@@ -34,19 +35,19 @@ test('every rule has a test, and every test names rules', () => {
 
 test('what is only advice says so', () => {
   const must = new Set(spec.filter(({ text: rule }) => /\bMUST\b/.test(rule)).map(({ id }) => id));
-  for (const name of ['players', 'works', 'steps'])
+  for (const name of ['players', 'works', 'tools', 'steps'])
     for (const { id, rules: named, advice = false } of all[name].tests)
       if (named.length && !named.some((rule) => must.has(rule)))
         assert.ok(advice, `${id} in ${name}.json asks for what is only advice`);
 });
 
 test('every test has a name of its own', () => {
-  for (const name of LISTS) {
-    const ids = all[name].tests.map(({ id }) => id);
+  for (const [name, tests] of [...LISTS.map((name) => [name, all[name].tests]), ['edges', edges]]) {
+    const ids = tests.map(({ id }) => id);
     assert.deepEqual(
       ids.filter((id, index) => ids.indexOf(id) !== index),
       [],
-      `${name}.json`
+      name
     );
   }
 });
@@ -57,7 +58,8 @@ test('the files are those that the cases make', () => {
 
 test('the lists agree with the schema', () => {
   const schema = JSON.parse(text('../spec/ayr.schema.json'));
-  const fits = new Ajv({ strictTypes: false }).compile(schema);
+  const ajv = new Ajv({ strictTypes: false });
+  const fits = ajv.compile(schema);
   const { base, tests } = all.lists;
   for (const { id, with: other, without = [], valid, rules: named } of tests) {
     const list = Object.fromEntries(
@@ -66,6 +68,13 @@ test('the lists agree with the schema', () => {
     // LIST-2 is the rule that a list fits the schema. What breaks another one looks right to it.
     const breaks = !valid && named.includes('LIST-2');
     assert.equal(fits(list), !breaks, `${id}: ${JSON.stringify(fits.errors)}`);
+  }
+  const fitsSource = ajv.compile({ $ref: `${schema.$id}#/$defs/sourceList` });
+  for (const { id, valid, rules: named, change } of edges) {
+    const right = named.includes('SRC-1')
+      ? fitsSource(JSON.parse(change.files['source/source.json']))
+      : fits(JSON.parse(change.text()));
+    assert.equal(right, valid, id);
   }
   assert.deepEqual(
     base.files.map(({ path, size, sha256: hash }) => [path, size, hash]),
@@ -99,4 +108,29 @@ test('the steps open files that are there', () => {
   ];
   for (const [, name] of text('steps.json').matchAll(/`((?:files|players|works)\/[^`]+)`/g))
     assert.ok(there.includes(name), `steps.json names ${name}`);
+});
+
+test('the tools get files that have what the answer names', () => {
+  /** The names in the central directory of a ZIP file. */
+  const names = (path) => {
+    const zip = readFileSync(at(path));
+    const found = [];
+    for (let at = zip.indexOf('PK\x01\x02'); at >= 0; at = zip.indexOf('PK\x01\x02', at + 46))
+      found.push(zip.toString('utf8', at + 46, at + 46 + zip.readUInt16LE(at + 28)));
+    return found;
+  };
+  for (const { id, open, do: what, entries = [], same = [] } of all.tools.tests) {
+    const there = names(open);
+    if (what === 'pack twice') assert.deepEqual(entries, there, id);
+    else if (what === 'leave out the source')
+      assert.deepEqual(
+        entries,
+        there.filter((name) => !name.startsWith('source/')),
+        id
+      );
+    assert.ok(
+      same.every((name) => entries.includes(name)),
+      id
+    );
+  }
 });

@@ -239,7 +239,7 @@ export const works = [
     'rewrites.js'
   ),
   player('network', 'Tries every way to another computer.', 'network.js', {
-    files: { 'worker.js': read('worker.js') },
+    files: { 'worker.js': read('worker.js'), 'policy.js': read('policy.js') },
   }),
   player('goes-away', 'Leaves for another address, in three ways.', 'goes-away.js', {
     list: {
@@ -254,7 +254,13 @@ export const works = [
     },
   }),
   player('forbidden', 'Tries what a work can’t do, and what it still can.', 'forbidden.js', {
-    files: { 'worker.js': read('worker.js'), 'shared-worker.js': read('shared-worker.js') },
+    files: {
+      'worker.js': read('worker.js'),
+      'shared-worker.js': read('shared-worker.js'),
+      'policy.js': read('policy.js'),
+      'sound.wav': read('media/sound.wav'),
+      'font.woff2': typed(read('media/font.woff2'), 'font/woff2'),
+    },
   }),
   player(
     'goes-back',

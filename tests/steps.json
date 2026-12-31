@@ -11,10 +11,6 @@
       {"do": "With the tool, begin a work as a copy of `files/right-everything.ayr`, one as a remix of it and one from a template, as far as the tool offers that."},
       {"see": "Each has an `id` of its own, which is neither that of the first work nor that of the template."}
     ]},
-    {"id": "new-version", "rules": ["ID-4"], "for": "tool", "about": "A version that somebody has already got.", "steps": [
-      {"do": "Make a version, and export it as for others. Change one letter of the description, and export it again."},
-      {"see": "The tool raises `version`, or asks for a new one, before it writes the second file. It doesn’t write another file with the same `version`."}
-    ]},
     {"id": "who-published", "rules": ["ID-10"], "for": "player", "about": "A player that knows who may publish new versions.", "advice": true, "steps": [
       {"do": "With an account of a maker, publish `players/progress-1.ayr` and then `players/progress-2.ayr` as the next version. Open the first, and then the second."},
       {"see": "The second may start with the progress of the first without a question."},
@@ -58,14 +54,6 @@
       {"do": "Check `files/acc-4-picture.ayr`, `files/acc-4-speech.ayr` and `files/run-18-avif.ayr`."},
       {"see": "All three are right. The program names `media/moon.png`, `media/voice.mp3` and `media/picture.avif` as what could be better."}
     ]},
-    {"id": "same-bytes", "rules": ["ZIP-21"], "for": "tool", "about": "The same work packed twice.", "advice": true, "steps": [
-      {"do": "Pack the same files twice with the tool: on two days, and on two systems if you can."},
-      {"see": "Both files are the same, byte for byte. The entries after the second are in the order of the bytes of their names, with `source/` and `META-INF/` last, and every time is 1980-01-01 00:00:00."}
-    ]},
-    {"id": "source-left-out", "rules": ["SRC-5"], "for": "tool", "about": "A work without its source part.", "steps": [
-      {"do": "With the tool, make a copy of `files/right-source.ayr` without its source."},
-      {"see": "No entry in `source/` is left. The bytes of `ayr.json` are the same as before, with `source`."}
-    ]},
     {"id": "source-put-in", "rules": ["SRC-6"], "for": "tool", "about": "A source part that somebody will read.", "steps": [
       {"do": "Put a source into a work with the tool."},
       {"see": "The tool says that everybody who gets the file can read the source."}
@@ -77,11 +65,6 @@
     {"id": "source-stays-closed", "rules": ["SRC-4", "SEC-9"], "for": "player", "about": "A source part in a player.", "steps": [
       {"do": "Open `files/right-source.ayr` and `files/right-source-godot.ayr`."},
       {"see": "The work plays. Nothing of the source is run, built, opened or shown unasked. `players/addresses.ayr` checks that the work itself doesn’t get it."}
-    ]},
-    {"id": "kept-members", "rules": ["VER-6", "VER-9"], "for": "tool", "about": "Members that a tool doesn’t know.", "steps": [
-      {"do": "Open `files/right-source-addition.ayr` and `files/right-everything.ayr` in the tool, change the title, and save them."},
-      {"see": "The members with a prefix, such as `example.com:editor`, are still there in `ayr.json` and in `source/source.json`. If the tool drops one, it says so before."},
-      {"see": "What the tool added for itself is only under names with a prefix of its own, or in the source part."}
     ]},
     {"id": "later-versions", "rules": ["VER-3"], "for": "reader", "about": "A file of a later version with the same first number.", "steps": [
       {"do": "This can be tried with a program for version 1.0 or later, and with files for that version. Take one that is right, change `format` in its `ayr.json` to `1.999`, and pack it again."},
@@ -153,6 +136,10 @@
     {"id": "same-speed", "rules": ["RUN-23"], "for": "work", "about": "A work that moves, on a fast and on a slow screen.", "advice": true, "steps": [
       {"do": "Open a work that moves on a screen with 60 pictures a second and on one with 120, or in a browser that is slowed down. In Safari, watch it before and after the first tap."},
       {"see": "Everything moves as fast in each of them. Only how smooth it looks may differ."}
+    ]},
+    {"id": "same-id", "rules": ["MSG-8"], "for": "player", "about": "A second request with an `id` that is still open. A work can’t know what is still open, so this is for whoever makes the player.", "steps": [
+      {"do": "Hold back the answer to a request of a work, for example with a slow storage. Send another request with the same `id`, and then let the first go on."},
+      {"see": "One answer comes, the one to the first request."}
     ]}
   ]
 }

@@ -332,6 +332,8 @@
     {"id": "contents-328", "rules": ["VER-10", "VER-7", "VER-4", "LIST-10"], "about": "The maker wrote licence where license belongs. A reader ignores it, and to it the work has no license", "with": {"licence": {"spdx": "MIT"}}, "valid": false, "answer": ["open"]},
     {"id": "contents-329", "rules": ["LIST-14"], "about": "date is in the year 0000, which isn’t in the calendar", "with": {"date": "0000-01-01"}, "valid": false, "answer": ["refuse"]},
     {"id": "contents-330", "rules": ["LIST-14"], "about": "date is the first day of the calendar", "with": {"date": "0001-01-01"}, "valid": true, "answer": ["open"]},
-    {"id": "contents-331", "rules": ["PRE-9"], "about": "A preview begins with the page of a chapter and a query of its own", "with": {"previews": [{"id": "a", "mode": "excerpt", "title": "A preview", "seconds": 10, "entry": "index.html?preview=a#one"}], "chapters": [{"id": "one", "title": "One", "entry": "index.html#one"}]}, "valid": true, "answer": ["open"]}
+    {"id": "contents-331", "rules": ["PRE-9"], "about": "A preview begins with the page of a chapter and a query of its own", "with": {"previews": [{"id": "a", "mode": "excerpt", "title": "A preview", "seconds": 10, "entry": "index.html?preview=a#one"}], "chapters": [{"id": "one", "title": "One", "entry": "index.html#one"}]}, "valid": true, "answer": ["open"]},
+    {"id": "contents-332", "rules": ["LIST-4"], "about": "The license of a work in basedOn has its text in a file that isn’t there", "with": {"basedOn": [{"title": "Older", "creators": [{"name": "Mara Example"}], "license": {"name": "My own license", "file": "texts/older.txt"}}]}, "valid": false, "answer": ["refuse"]},
+    {"id": "contents-333", "rules": ["LIST-14"], "about": "date is February 29 in 2000, which is a leap year although 1900 and 2100 aren’t", "with": {"date": "2000-02-29"}, "valid": true, "answer": ["open"]}
   ]
 }

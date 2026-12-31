@@ -15,6 +15,7 @@ test is a mistake that we want to [hear about](../CONTRIBUTING.md).
 | `players.json`, `players/` | Players | Works that check the player from inside, and the steps in which they are opened |
 | `messages.json` | Players and works | Conversations between a work and its player |
 | `works.json`, `works/` | Programs that check works | A work that is right, and works that break one rule while they run |
+| `tools.json` | Programs that make or change files | What to do with a file, and what the new one has to have |
 | `steps.json` | Players, readers and tools | What only a person can see, as steps to take by hand |
 | `limits.json` | Everybody | The sizes of [ZIP-16](../spec/container.md#limits), which are provisional |
 
@@ -41,8 +42,9 @@ something that it shouldn't. `"large": true` marks files that aren't in the repo
   `"later": true`, a program whose Unicode tables are newer than those of the specification may also open it.
 - In `lists.json`, the contents list is `base` with the members in `with` instead of its own and without those in `without`.
 
-You can use both lists as they are, for a function that checks a name or a list. To have everything as files, also the large
-ones, write them into an empty folder:
+You can use both lists as they are, for a function that checks a name or a list. To have everything as files, write them into an
+empty folder. That has the large ones too, and one contents list for each side of every limit in
+[the schema](../spec/ayr.schema.json):
 
 ```sh
 node tests/make.mjs --all /tmp/ayr-tests
@@ -104,6 +106,7 @@ need a player that keeps nothing of this work yet. A step sends something and sa
 | `old` | The same on the channel of the greeting before the last one |
 | `hello`, `welcome`, `port` | A greeting, and the welcome with or without a port |
 | `inner` | A greeting from a frame inside the work |
+| `wait` | Nothing is sent for so many milliseconds |
 
 Those with `"for": "work"` are for a work or its library. You play the player: `do` is what happens in the work, `work` what it
 sends, `player` what you send, `wait` a time in milliseconds, and `then` what is true after that.
@@ -123,6 +126,19 @@ run, or only a piece of advice (`"advice": true`), and differ from `right` in no
 | `page` | Open this address with an ordinary web server, as a page of its own |
 | `click` | Press the button with these words |
 | `event`, `with` | The player says this to the work |
+
+## Test a tool
+
+`tools.json` has what a program that makes or changes files does with the file in `open`. The new file follows all rules. What
+else is true of it:
+
+| `do` | What to do | What is true of the new file |
+| --- | --- | --- |
+| `change` | Give the members in `change` these values, as a version for others | `id` is the same, and `version` is higher ([ID-4](../spec/identity.md)). The members in `kept` are there with the same values. A new member that the specification doesn't know has a prefix |
+| `leave out the source` | Make a copy without its source | It has the `entries`, and those in `same` have the same bytes |
+| `pack twice` | Unpack it, and pack its files two times | It has the `entries` in this order, every time is 1980-01-01 00:00:00, and both files have the same bytes |
+
+`"advice": true` is as for players. A tool that drops a member and tells the person so also follows VER-6.
 
 ## Test by hand
 
