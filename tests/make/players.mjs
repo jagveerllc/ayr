@@ -406,16 +406,7 @@ export const works = [
   player('german', 'Ein Werk, dessen Titel und Seite deutsch sind.', 'silent.js', {
     title: 'Größe & Stärke <b>',
     language: 'de',
-    list: {
-      title: 'Größe & Stärke <b>',
-      language: 'de',
-      translations: {
-        en: {
-          title: 'Size & strength <b>',
-          description: 'A work with a German title and a German page.',
-        },
-      },
-    },
+    list: { title: 'Größe & Stärke <b>', language: 'de' },
   }),
 ];
 

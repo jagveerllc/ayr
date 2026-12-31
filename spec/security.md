@@ -161,7 +161,8 @@ that clears up. Programs that fill in passwords often go by the domain, and woul
 the sign-in page. Works on subdomains of one domain can also leave cookies there for each other. Two works that belong
 together could recognize the same browser in this way. A player prevents it when it removes these cookies before each
 start, or when the domain is on the [Public Suffix List](https://publicsuffix.org), because browsers then take no
-cookies for it.
+cookies for it. A script can't remove a cookie that it can't see. The header `Clear-Site-Data: "cookies"` of a server
+can, and only over HTTPS.
 
 **SEC-9** (player) A work MUST NOT get `mimetype`, `ayr.json`, or anything in `source/` or `META-INF/`. The player
 passes on what a work needs to know. Addresses that begin with `/__ayr/` are the player's own.
