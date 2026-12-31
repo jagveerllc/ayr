@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: desktop ${{ github.event.number }}
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   desktop:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ github.event.number == 0 }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,3 +55,36 @@ jobs:
           name: installers-${{ matrix.system }}
           retention-days: 3
           path: apps/desktop/artifacts/Ayrport-Player-*
+
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macos-26, from: macos-26 }
+          - { system: windows-2025, from: windows-2025 }
+          - { system: windows-11-arm, from: windows-2025 }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    environment: ${{ matrix.system == 'none' && 'signing' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers-${{ matrix.from }}
+          run-id: 53031499177
+          github-token: ${{ github.token }}
+          path: files
+      - if: ${{ runner.os == 'macOS' }}
+        run: bash tools/tmp/mac.sh
+      - if: ${{ runner.os == 'Windows' }}
+        shell: powershell
+        run: tools/tmp/windows.ps1
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots-${{ matrix.system }}
+          retention-days: 1
+          path: shots
