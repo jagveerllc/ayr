@@ -23,7 +23,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "ajv": "8.18.0",
+    "ajv": "8.21.0",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
     "prettier": "3.10.3",
