@@ -95,6 +95,9 @@ compare, so don't show the message of a password to others.
 **What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, `__MACOSX`, links and older `.ayr` files
 don't go in. The command names them. A file that `files` names goes in all the same.
 
+**Names with accents.** A Mac can write `é` as two characters. In an `.ayr` file it is one, so the command changes such a name and warns
+you: a page or a script that still asks for it with two doesn't find the file.
+
 **The source.** Everybody who gets the file can read what is in `source/`. `--without-source` leaves it out, and it is still the
 same version of the work. `ayrport pack moon.ayr --without-source --out moon-small.ayr` does that with a file that is there already.
 

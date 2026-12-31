@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { type Problem, check, checkDraft } from '@jagveerllc/ayrport-file';
-import { fileAt, filesIn } from '../disk.js';
+import { addFolder, fileAt, filesIn } from '../disk.js';
 import { RULES, json, line, problemLines, say, some, titleOf } from '../print.js';
 
 export const HELP = `ayrport check <file or folder>...
@@ -55,9 +55,10 @@ async function look(path: string, allow: string[]): Promise<Said> {
   const found = await stat(path).catch(() => null);
   if (!found) throw new Error(`${path} isn't there.`);
   if (found.isDirectory()) {
-    const { files, leftOut } = await filesIn(path);
-    const draft = await checkDraft(files, { allow });
-    const { ok, contents, fingerprint, problems } = draft;
+    const folder = await filesIn(path);
+    const draft = await checkDraft(folder.files, { allow });
+    addFolder(draft, folder);
+    const { ok, contents, fingerprint, problems, leftOut } = draft;
     return {
       file: path,
       ok,
@@ -65,7 +66,7 @@ async function look(path: string, allow: string[]): Promise<Said> {
       version: contents?.version,
       fingerprint,
       problems,
-      leftOut: [...leftOut, ...draft.leftOut],
+      leftOut,
     };
   }
   const file = await fileAt(path);

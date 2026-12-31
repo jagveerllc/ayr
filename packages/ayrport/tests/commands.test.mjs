@@ -177,6 +177,26 @@ test('shows characters that would steer a terminal as their numbers', async () =
   }
 });
 
+test('says which names a work has in another form than the disk', async () => {
+  // The first two have the accent as a character of its own, as a Mac can write it.
+  const names = ['media/cafe\u0301.txt', '.e\u0301.txt', 'media/th\u00e9.txt'];
+  const { path } = await moon(Object.fromEntries(names.map((name) => [name, 'tea'])));
+  for (const args of [
+    ['check', 'moon'],
+    ['pack', 'moon'],
+  ]) {
+    const { code, said } = await ayrport(path, ...args);
+    assert.equal(code, 0, said);
+    assert.match(
+      said,
+      /\n {5}warning: media\/caf\u00e9\.txt: In the file this name .* \[ZIP-12\]\n/
+    );
+    assert.equal(said.match(/ZIP-12/g).length, 1);
+  }
+  const { problems } = JSON.parse((await ayrport(path, 'check', 'moon.ayr', '--json')).said);
+  assert.ok(!problems.some(({ rule }) => rule === 'ZIP-12'));
+});
+
 test('explains itself, and ends with 2 when it can’t run', async () => {
   const path = await folder({});
   for (const [args, code, words] of [

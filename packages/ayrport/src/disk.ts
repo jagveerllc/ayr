@@ -1,7 +1,7 @@
 // Works on a disk: the files of a folder, and an .ayr file that is read piece by piece.
 import { open, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type DraftFile, type Source } from '@jagveerllc/ayrport-file';
+import { type Draft, type DraftFile, type Source } from '@jagveerllc/ayrport-file';
 
 /** Folders that no work needs and that can have very many files. */
 const NEVER = ['.git', 'node_modules'];
@@ -10,11 +10,13 @@ export interface Folder {
   files: DraftFile[];
   /** What isn't read at all: links, which can lead out of the folder, and those folders. */
   leftOut: string[];
+  /** The files that have another name in a work than on the disk. */
+  renamed: string[];
 }
 
 /** All files of a folder, with the names that they have in a work. */
 export async function filesIn(folder: string): Promise<Folder> {
-  const found: Folder = { files: [], leftOut: [] };
+  const found: Folder = { files: [], leftOut: [], renamed: [] };
   const look = async (inside: string) => {
     for (const entry of await readdir(join(folder, inside), { withFileTypes: true })) {
       const path = inside ? `${inside}/${entry.name}` : entry.name;
@@ -23,13 +25,27 @@ export async function filesIn(folder: string): Promise<Folder> {
       if (entry.isDirectory()) {
         if (NEVER.includes(entry.name)) found.leftOut.push(`${name}/`);
         else await look(path);
-      } else if (entry.isFile())
+      } else if (entry.isFile()) {
         found.files.push({ name, read: () => readFile(join(folder, path)) });
-      else found.leftOut.push(`${name} (${entry.isSymbolicLink() ? 'a link' : 'not a file'})`);
+        if (name !== path) found.renamed.push(name);
+      } else found.leftOut.push(`${name} (${entry.isSymbolicLink() ? 'a link' : 'not a file'})`);
     }
   };
   await look('');
   return found;
+}
+
+/** Adds to what the library says about the files of a folder what only the one who read the folder knows. */
+export function addFolder(draft: Draft, { leftOut, renamed }: Omit<Folder, 'files'>): void {
+  for (const entry of renamed.filter((name) => !draft.leftOut.includes(name)))
+    draft.problems.push({
+      level: 'warning',
+      rule: 'ZIP-12',
+      message:
+        "In the file this name is in Unicode's form C, where a letter and its accent are one character. A page or a script that asks for it in another form doesn't find it.",
+      entry,
+    });
+  draft.leftOut.unshift(...leftOut);
 }
 
 export interface OpenedFile extends Source {

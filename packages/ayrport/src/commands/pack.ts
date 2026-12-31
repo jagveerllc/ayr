@@ -2,16 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { open as openFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import {
-  type DraftFile,
-  LARGE,
-  type Packed,
-  Refused,
-  compareVersions,
-  open,
-  pack,
-} from '@jagveerllc/ayrport-file';
-import { fileAt, filesIn } from '../disk.js';
+import { LARGE, type Packed, Refused, compareVersions, open, pack } from '@jagveerllc/ayrport-file';
+import { type Folder, addFolder, fileAt, filesIn } from '../disk.js';
 import { RULES, json, line, problemLines, say, sizeOf, some, titleOf } from '../print.js';
 
 export const HELP = `ayrport pack <folder>
@@ -69,7 +61,7 @@ export async function run(args: string[]): Promise<number> {
       withoutSource: values['without-source'] ?? false,
       allow: values.allow ?? [],
     });
-    packed.leftOut.unshift(...from.leftOut);
+    addFolder(packed, from);
     const refusal = packed.parts && !values.replace ? await isInTheWay(out, packed) : null;
     const written = packed.parts && !refusal ? await write(out, packed.parts) : null;
     const { contents, parts: _, ...result } = packed;
@@ -94,10 +86,8 @@ export async function run(args: string[]): Promise<number> {
 
 const NOTHING = '     Nothing was written.';
 
-interface From {
+interface From extends Folder {
   isFolder: boolean;
-  files: DraftFile[];
-  leftOut: string[];
   close(): Promise<void>;
 }
 
@@ -113,6 +103,7 @@ async function filesOf(path: string): Promise<From> {
       isFolder: false,
       files: [...work.entries.keys()].map((name) => ({ name, read: () => work.read(name) })),
       leftOut: [],
+      renamed: [],
       close: () => file.close(),
     };
   } catch (error) {
