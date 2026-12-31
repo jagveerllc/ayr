@@ -219,7 +219,13 @@ test('two windows of the web app keep what both changed', async () => {
 const browser = process.env.CHROME;
 const noSandbox = process.getuid?.() === 0;
 
-describe('in a browser', { concurrency: 4, skip: browser ? false : 'CHROME is not set' }, () => {
+/** What went wrong, but not that the computer is slow. */
+const problemsOf = (runs) =>
+  runs
+    .flatMap((run) => run.problems.map(({ kind, text }) => `${kind}: ${text}`))
+    .filter((text) => !/^end: The preview took \d+ seconds/.test(text));
+
+describe('in a browser', { concurrency: 2, skip: browser ? false : 'CHROME is not set' }, () => {
   let tester;
   before(async () => {
     tester = await Tester.open({ browser, noSandbox });
@@ -230,13 +236,9 @@ describe('in a browser', { concurrency: 4, skip: browser ? false : 'CHROME is no
     for (const screen of ['wide', 'phone'])
       test(`the ${name} and its preview come to their end on the screen "${screen}"`, async () => {
         const { at } = await made(name, '--by', MAKER);
-        const options = { screens: [screen], toTheEnd: true, previews: true, seconds: 90 };
+        const options = { screens: [screen], toTheEnd: true, previews: true, seconds: 300 };
         const { ok, runs } = await tester.test(at(''), options);
-        const problems = runs.flatMap((run) => run.problems);
-        assert.deepEqual(
-          problems.map(({ kind, text }) => `${kind}: ${text}`),
-          []
-        );
+        assert.deepEqual(problemsOf(runs), []);
         assert.equal(ok, true);
         assert.ok(runs.some(({ preview }) => preview));
       });
@@ -261,10 +263,7 @@ describe('in a browser', { concurrency: 4, skip: browser ? false : 'CHROME is no
         );
         // Not to its end: nobody wins a whole game by pressing here and there.
         const { runs } = await tester.test(file, { previews: true, seconds: 15 });
-        assert.deepEqual(
-          runs.flatMap((run) => run.problems.map(({ kind, text }) => `${kind}: ${text}`)),
-          []
-        );
+        assert.deepEqual(problemsOf(runs), []);
         assert.ok(runs.some(({ preview }) => preview));
       }
     );

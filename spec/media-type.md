@@ -15,7 +15,7 @@ The media type isn't registered yet. This is the text that will be sent to IANA,
 | Encoding considerations | Binary |
 | Security considerations | The file has active content: HTML, JavaScript and WebAssembly. A program must run it only as [Security](security.md) describes: at an origin of its own, without network, without access to the device or to other content. The file is a ZIP and can be made to unpack to a large size: [Container](container.md) has the limits and the checks. The contents list has a SHA-256 of every file, which protects against damage and, without a signature, not against somebody who replaces the list too. The format has no encryption and holds nothing about the person who uses it |
 | Interoperability considerations | A file has exactly one valid reading, and programs refuse any other. `format` in the contents list has the version |
-| Published specification | This specification |
+| Published specification | [The specification of the Ayrport format](https://github.com/jagveerllc/ayr/tree/main/spec) |
 | Applications that use this media type | Players, editors, game engines and websites for interactive works |
 | Fragment identifier considerations | None are defined. The considerations of `+zip` in [RFC 6839](https://www.rfc-editor.org/rfc/rfc6839) apply |
 | Deprecated alias names | None |

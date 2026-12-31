@@ -54,4 +54,4 @@ export function sizeOf(bytes: number): string {
   return `${(bytes / 2 ** 20).toFixed(1)} MiB`;
 }
 
-export const RULES = 'What each rule says: https://ayrport.org/rules/';
+export const RULES = 'What each rule says: https://github.com/jagveerllc/ayr/tree/main/spec#readme';

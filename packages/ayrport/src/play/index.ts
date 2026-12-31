@@ -185,7 +185,8 @@ export class Tester {
       if (again || options.onlyStart) return;
       if (route) await follow(session, route);
       else {
-        const most = preview ? preview.seconds * 1500 + 5000 : (options.seconds ?? 60) * 1000;
+        // A 3D game on a computer without a graphics card is drawn so slowly that its time passes slowly too.
+        const most = preview ? preview.seconds * 5000 + 10_000 : (options.seconds ?? 60) * 1000;
         await playAlone(session, {
           most,
           ends: preview !== null,

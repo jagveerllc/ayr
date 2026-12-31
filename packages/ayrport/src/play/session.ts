@@ -903,6 +903,13 @@ export class Session {
           `The preview ended with ${this.finished.result}, not with ${wanted.join(' or ')}.`,
           { rule: 'PRE-6' }
         );
+      const took = Math.round((this.finished.at - (this.#startedAfter ?? 0)) / 1000);
+      if (took > preview.seconds * 1.5 + 5)
+        this.problem(
+          'end',
+          `The preview took ${took} seconds, and ayr.json says ${preview.seconds}. This computer may be too slow for it.`,
+          { severity: 'warning' }
+        );
     }
     const seconds = this.at / 1000;
     this.site.remove();

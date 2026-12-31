@@ -14,6 +14,14 @@ The npm packages in `packages/` and the specification share one version. A publi
 
 A version like `1.0.0-rc.1` is published under npm's tag `next`, so nobody gets it without asking.
 
-The first version of a new package is published by hand once, because npm can only trust a workflow for a package that exists.
+The first version of a new package is published by hand once, because npm can only trust a workflow for a package that exists. For that,
+take the archives that the workflow made (`packages` in the run's artifacts), so that its last job finds the same content. Then let npm
+trust the workflow. Without `--allow-publish` it may only stage a version:
+
+```sh
+npm trust github <package> --repo jagveerllc/ayr --file release.yml --env release --allow-publish
+```
+
+npm forgets this again when the workflow hasn't published the package within two days, so do it shortly before the next version.
 
 [Versions](../spec/versions.md) says what a new version of the format may change.
