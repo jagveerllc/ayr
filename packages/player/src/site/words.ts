@@ -80,17 +80,24 @@ const KINDS: [RegExp, one: string, more: string][] = [
   [/^image\//, 'picture', 'pictures'],
   [/^audio\//, 'sound', 'sounds'],
   [/^video\//, 'film', 'films'],
+  // Godot packs a whole game into one file.
+  [/^pack$/, 'the game itself', 'the game itself'],
   [/^text\/html$/, 'page', 'pages'],
-  [/^text\/(?!javascript|css)/, 'text', 'texts'],
+  // JSON often has the words of a work, such as a story’s.
+  [/^text\/(?!javascript|css)|^application\/json$/, 'text', 'texts'],
   // Nobody counts how many files a program has.
-  [/^text\/|^application\/(wasm|json)$/, 'the code', 'the code'],
+  [/^text\/|^application\/wasm$/, 'the code', 'the code'],
+  [/^font\//, 'typeface', 'typefaces'],
   [/^/, 'other file', 'other files'],
 ];
 
 /** What these files are, such as “5 pictures, 1 sound, the code”. */
 export const kindsOf = (files: ListedFile[]): string => {
   const counts = KINDS.map(() => 0);
-  for (const { type } of files) counts[KINDS.findIndex(([form]) => form.test(type))]!++;
+  for (const { path, type } of files) {
+    const kind = path.endsWith('.pck') ? 'pack' : type;
+    counts[KINDS.findIndex(([form]) => form.test(kind))]!++;
+  }
   const text = KINDS.flatMap(([, one, more], n) => {
     const count = counts[n]!;
     return count ? [one === more ? one : `${count} ${count === 1 ? one : more}`] : [];
