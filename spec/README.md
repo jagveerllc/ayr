@@ -41,6 +41,7 @@ its makers promise beyond that.
 | [Messages](messages.md) | How a work and its player talk: progress, settings, scores | MSG |
 | [Previews](previews.md) | Short ways into a work, such as a challenge or an excerpt | PRE |
 | [Security](security.md) | What a work can't do, and what a player must assume about a file | SEC |
+| [Privacy](privacy.md) | The rules about people's data in the other chapters, in one place | |
 | [Accessibility](accessibility.md) | What a file says about access and what a player offers | ACC |
 | [Versions and additions](versions.md) | How the format grows without breaking files | VER |
 

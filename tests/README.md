@@ -35,6 +35,10 @@ Each test has `valid`, which says whether the file follows all rules, and `answe
 
 A file whose size is beyond a reader's limits and that is wrong as well can get `refuse` or `size`.
 
+`hidden` is for a tool that packs or checks files ([SEC-23](../spec/security.md)). It has the files that say more than they show, each with a
+list of `place`, `name` (of a person), `serial` (the number of a device) and `home` (the path of a home folder). When it is empty,
+there is nothing to say.
+
 `valid` is `null` when another version of the format decides that. `"advice": true` means that the file is right and does
 something that it shouldn't. `"large": true` marks files that aren't in the repository, because they are large.
 
@@ -162,3 +166,5 @@ npm test                # every rule has a test, and nothing is out of date
   understands the answer.
 - A new rule comes with a test of what it allows and of what it forbids.
 - Names and texts are made up. Nothing is from a real work, and no address is one that somebody has.
+- The media in `make/players/media/` and `make/details/` are kept as they are, because other versions of the programs that made them
+  write other bytes. [make/details/make.py](make/details/make.py) has made the ones with hidden details.

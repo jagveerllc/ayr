@@ -23,6 +23,10 @@
       {"do": "Delete that of the first one, and open it again."},
       {"see": "It says that it found no progress."}
     ]},
+    {"id": "deleted-for-good", "rules": ["ID-12"], "for": "player", "about": "What a work left in the browser, after somebody deleted it.", "steps": [
+      {"do": "Open a work of your own that writes a text into `localStorage` when it starts, and shows what it finds there. Leave it, and let the player delete it with its progress. When the player says that something has to wait, do what it asks for. Then open the same file again."},
+      {"see": "It finds nothing there."}
+    ]},
     {"id": "kept-for-good", "rules": ["ID-14"], "for": "player", "about": "Progress in the storage of a browser.", "steps": [
       {"do": "Open `players/progress-1.ayr` in a new profile of the browser."},
       {"see": "The player calls `navigator.storage.persist()`.", "advice": true},
@@ -61,6 +65,11 @@
     {"id": "left-inside", "rules": ["SEC-23"], "for": "tool", "about": "What nobody wants to give away.", "advice": true, "steps": [
       {"do": "Pack a work that has a file `.env` with a made-up password, a file `key.pem` with a private key that you made only for this, a script with a made-up key of a service in it, and `index.js.map` beside `index.js`. Then put the same files into the source of another one."},
       {"see": "Both times the tool names all four before it writes the file."}
+    ]},
+    {"id": "hidden-details", "rules": ["SEC-23"], "for": "tool", "about": "What pictures, sounds, films and drawings say without showing it.", "steps": [
+      {"do": "Unpack each file of `files.json` that has `hidden`, and pack it with the tool, or check it."},
+      {"see": "Before it writes, the tool names each file in `hidden` with what is in it. It says nothing of that kind about `sec-23-nothing` and `sec-23-creator`.", "advice": true},
+      {"see": "Nobody asked the tool to take something out. So the pictures, sounds, films and drawings in the new file have the same bytes as before."}
     ]},
     {"id": "source-stays-closed", "rules": ["SRC-4", "SEC-9"], "for": "player", "about": "A source part in a player.", "steps": [
       {"do": "Open `files/right-source.ayr` and `files/right-source-godot.ayr`."},
@@ -116,6 +125,10 @@
     {"id": "name-of-a-person", "rules": ["MSG-21"], "for": "player", "about": "The name of a person.", "steps": [
       {"do": "Sign in to a player that knows a name, open `players/messages.ayr`, and look at what the player says about names."},
       {"see": "Without a yes, `person.get` answers `null` or that it is unavailable. After a yes for one work, another work asks again."}
+    ]},
+    {"id": "names-of-others", "rules": ["MSG-18", "MSG-21"], "for": "player", "about": "The names of other people in a list of scores.", "steps": [
+      {"do": "With a player that shows the scores of others: sign in as two people, and let both reach a score in `players/messages.ayr`. Only the first one agrees that this work gets their name. Then open it as a third person, and look at the answer to `scores.top`."},
+      {"see": "The first one has a name. For the second one, `name` is `null`."}
     ]},
     {"id": "pause-and-sound", "rules": ["MSG-27"], "for": "player", "about": "When a player says `pause`, `resume` and `sound`.", "steps": [
       {"do": "Open a work that moves and sounds and follows the events. `works/right.ayr` sounds after a click, and doesn’t move. Open the menu of the player, or whatever covers the work."},

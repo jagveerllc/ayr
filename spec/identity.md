@@ -64,7 +64,11 @@ for makers, MAY give the new version the progress without asking.
 **ID-11** (player) When the progress comes from a newer version than the file, the player MUST say so in the question.
 
 **ID-12** (player) A player SHOULD let a person see for which works it keeps progress, take it out as a file, take it
-over into another version, and delete it.
+over into another version, and delete it. After a player has said that the progress is deleted, alone or with the work,
+the file MUST NOT find anything again that it left at its origin before. When that has to wait, the player MUST say so.
+
+A work can write down there what a person typed, and the next person at the same computer can open the same file. A
+player that uses its origins again empties this one as [SEC-2](security.md#an-origin-of-its-own) says for the next file.
 
 **ID-14** (player) A player that keeps progress in a browser SHOULD ask the browser to keep it for good. When the
 browser doesn't promise that, the player MUST say that the progress can be lost.

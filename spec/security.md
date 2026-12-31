@@ -210,7 +210,16 @@ its first bytes say, and MUST check its size in pixels before it unpacks it.
 ## What a tool looks for
 
 **SEC-23** (tool) A tool that packs files SHOULD look for what nobody wants to give away, in the files that play and in
-the source: passwords and keys, settings such as `.env`, and source maps. It tells the person what it found before it
-writes the file.
+the source: passwords and keys, settings such as `.env`, and source maps. In pictures, sounds, films and drawings it
+SHOULD also look for a place, the name of a person, the serial number of a device and the path of a home folder. It
+tells the person what it found, and in which file, before it writes the work. It MUST NOT take such a detail out of a
+file unless the person asks for it.
 
-Whoever has the file can read all of it.
+Whoever has the file can read all of it. Most people don't know what is there: a phone writes the place into every
+photo, a camera its number, and a drawing program the folder of the file, which often has somebody's name. Nothing of it
+shows when the work plays. But a photographer can want their name in the picture, so the tool tells and the person
+decides. A name that `ayr.json` gives as a creator isn't hidden, and how a picture lies, its colours and how it was made
+are nobody's secret.
+
+A picture that a tool makes anew, such as a smaller one or the texture of a game, is another file. It has only what the
+tool puts into it.

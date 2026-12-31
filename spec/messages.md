@@ -218,8 +218,8 @@ milliseconds. `order` says which is better, the `highest` or the `lowest`.
 
 **MSG-18** (player) A player MUST keep a person's best score for each board and never replace it with a worse one.
 `improved` is `true` for the first score and for a better one. The same score has the same rank, and the next one counts
-all before it: 1, 1, 3. A player without other people's scores answers with the person's own. `name` is `null` where
-nobody has one.
+all before it: 1, 1, 3. A player without other people's scores answers with the person's own. `name` is `null` for
+everybody who has none or didn't agree that this work gets it ([MSG-21](#person)).
 
 A score is what the work says. Nobody has checked it.
 
@@ -241,10 +241,11 @@ description of a hidden one before.
 `person.get` with `{}` answers `{ "name": "Mara" }`: the name that the person wants to show to this work, or `null` when
 nobody is signed in or the person didn't agree.
 
-**MSG-21** (player) A player MUST give a name only when the person agreed to it for this work. It MUST NOT give a work
-anything else about the person that it could recognize them by in another work.
+**MSG-21** (player) A player MUST give a work the name of a person only when that person agreed to it for this work.
+That goes for the names of others in `scores.top` too. It MUST NOT give a work anything else about a person that it
+could recognize them by in another work.
 
-A name is enough to recognize somebody. So a yes for one work is none for the next.
+A name is enough to recognize somebody. So a yes for one work is none for the next, and nobody can say yes for others.
 
 ## What the player says
 

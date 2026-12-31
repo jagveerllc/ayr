@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { container } from './make/container.mjs';
 import { contents } from './make/contents.mjs';
+import { details } from './make/details.mjs';
 import { edges } from './make/edges.mjs';
 import { tests, works } from './make/players.mjs';
 import { COVER } from './make/picture.mjs';
@@ -19,7 +20,7 @@ import { works as played } from './make/works.mjs';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const read = (name) => JSON.parse(readFileSync(join(HERE, name), 'utf8'));
 
-export const cases = [...container, ...contents];
+export const cases = [...container, ...contents, ...details];
 
 /** The files that `base` in lists.json describes. */
 export const BASE = {

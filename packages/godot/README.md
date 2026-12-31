@@ -104,6 +104,16 @@ To say more about a file, add it to `files` with its `path`. The export adds the
 }
 ```
 
+The pictures and sounds of the game itself are together in one file, `index.pck`. When a model made some of them, say it for that file:
+
+```json
+{
+  "files": [
+    { "path": "index.pck", "digitalSourceType": "compositeWithTrainedAlgorithmicMedia" }
+  ]
+}
+```
+
 Name everybody who made a part of the game in `creators`, with a `role` such as `Music`. What others published for everybody, such as a font
 or a model, belongs into `basedOn`, with its license. The text of a license can be a file of the project:
 

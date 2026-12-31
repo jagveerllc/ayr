@@ -20,6 +20,11 @@ changes for people who have files, and for people who have programs.
   have a link.
 - The page of a work leads to the text of its license, and says license and address of what the work is based on. A work that is saved as
   a web page says all of this too.
+- A tool that packs files also looks for what pictures, sounds, films and drawings say without showing it: a place, a person's name, the
+  serial number of a device, the path of a home folder. It tells, and takes out nothing unasked. 17 test files are for that.
+- A work gets the name of others in a list of scores only when each of them agreed to it for this work.
+- After a player has said that progress is deleted, the same file finds nothing again that it left in the browser.
+- The specification has a page about privacy that gathers these rules, and says how a Godot game tells that a model made parts of it.
 
 ## 0.9.0-rc.1
 
