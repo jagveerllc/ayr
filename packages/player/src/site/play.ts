@@ -137,7 +137,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
         button('Go on', goOn, 'main'),
         button('Close', () => leave())
       ),
-      contents.display?.howTo && h('p', null, lines(contents.display.howTo)),
+      contents.display?.howTo && h('p', null, lines(contents.display.howTo, language)),
       h('p', { class: 'small' }, WAY_OUT)
     );
     if (!preview) over.append(...(await results(contents.boards, contents.achievements)));
@@ -162,7 +162,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
             h(
               'div',
               null,
-              h('dt', null, theirs(board.title, null, 60)),
+              h('dt', null, theirs(board.title, language, 60)),
               h('dd', null, scoreOf(board, best!))
             )
           )
@@ -181,9 +181,9 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
             h(
               'li',
               { class: unlocked.has(id) ? 'got' : '' },
-              h('strong', null, theirs(title, null, 80)),
+              h('strong', null, theirs(title, language, 80)),
               unlocked.has(id) ? ' (unlocked) ' : ' ',
-              theirs(description, null, 200)
+              theirs(description, language, 200)
             )
           ),
           more > 0 &&
@@ -329,7 +329,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
         ready: () => isLoading(false),
         unlocked(id) {
           const found = contents.achievements?.find((one) => one.id === id);
-          if (found) say('Unlocked: ', theirs(found.title, null, 80));
+          if (found) say('Unlocked: ', theirs(found.title, language, 80));
         },
         finished({ result }) {
           if (preview) end(result);

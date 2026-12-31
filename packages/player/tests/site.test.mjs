@@ -756,6 +756,101 @@ document.body.append('before: ' + before);
     await context.close();
   });
 
+  test('says the language of every text of a work', async () => {
+    const [player, context] = await person();
+    const { page } = player;
+    // Every text of the maker has "Wort" in it, and a number.
+    let count = 0;
+    const word = () => `Wort ${++count}.`;
+    const work = await workOf(
+      {
+        title: word(),
+        description: word(),
+        language: 'de',
+        creators: [{ name: 'Mara Example', role: word() }],
+        cover: { file: 'cover.webp', alt: word() },
+        copyright: word(),
+        license: { name: word(), file: 'rules.txt' },
+        changes: word(),
+        content: { audience: 'mature', notes: [word()] },
+        accessibility: {
+          features: ['none'],
+          hazards: ['none'],
+          controls: ['none'],
+          summary: word(),
+        },
+        display: { howTo: word() },
+        chapters: [{ id: 'one', title: word(), entry: 'index.html?chapter=one' }],
+        previews: [
+          {
+            id: 'press',
+            mode: 'challenge',
+            title: word(),
+            objective: word(),
+            seconds: 20,
+            entry: 'index.html?preview=press',
+          },
+        ],
+        basedOn: [{ title: 'The older one', creators: [{ name: 'Ed Example', role: word() }] }],
+        uses: ['achievements', 'scores'],
+        achievements: [{ id: 'lamp', title: word(), description: word(), hidden: false }],
+        boards: [{ id: 'time', title: word(), order: 'lowest', format: 'number' }],
+      },
+      `<button>lost</button>
+<script type="module">
+import { connect } from './ayrport.js';
+const player = await connect();
+document.querySelector('button').onclick = () => player.finished('lost');
+if (!location.search) {
+  await player.scores.submit('time', 5);
+  await player.achievements.unlock('lamp');
+}
+document.body.append('ready');
+</script>`,
+      { 'rules.txt': 'Be kind.' }
+    );
+    const seen = new Set();
+    const listen = async () => {
+      const all = await page.evaluate(() => {
+        for (const one of document.querySelectorAll('details')) one.open = true;
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const found = [];
+        while (texts.nextNode())
+          found.push([texts.currentNode.data, texts.currentNode.parentElement]);
+        for (const image of document.images) found.push([image.alt, image]);
+        return found
+          .filter(([text]) => text.includes('Wort'))
+          .map(([text, element]) => [text, element.closest('[lang]').lang]);
+      });
+      for (const [text, language] of all) {
+        assert.equal(language, 'de', text);
+        for (const [found] of text.matchAll(/Wort \d+\./g)) seen.add(found);
+      }
+    };
+    await player.choose(work);
+    await page.locator('#start').waitFor();
+    await listen();
+    await page.locator('#start').click();
+    await page.getByRole('heading', { name: 'This work is for adults' }).waitFor();
+    await listen();
+    await page.getByRole('button', { name: 'I am an adult, start it' }).click();
+    await page.getByText('Unlocked:').waitFor();
+    await listen();
+    await player.work.getByText('ready').waitFor();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('heading', { name: 'Your best' }).waitFor();
+    await listen();
+    await page.locator('.over').getByRole('button', { name: 'Close' }).click();
+    await page.locator('#start').waitFor();
+    await player.start({ preview: 'press' });
+    await page.getByRole('button', { name: 'I am an adult, start it' }).click();
+    await player.work.getByRole('button', { name: 'lost' }).click();
+    await page.getByRole('heading', { name: 'Not this time' }).waitFor();
+    await listen();
+    assert.equal(seen.size, count);
+    await context.close();
+  });
+
   test('saves a work as a web page that plays without a player', async () => {
     const [player, context] = await person();
     const { page } = player;

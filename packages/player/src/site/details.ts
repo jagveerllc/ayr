@@ -63,11 +63,11 @@ function closesTheNetwork(): boolean {
   return Number(chromium?.version ?? 0) >= 152;
 }
 
-const makersOf = (creators: Contents['creators']) =>
+const makersOf = (creators: Contents['creators'], language: string) =>
   creators.flatMap(({ name, role }, n) => [
     n > 0 && ', ',
     theirs(name, null, 100),
-    role && h('span', { class: 'small' }, ' (', theirs(role, null, 60), ')'),
+    role && h('span', { class: 'small' }, ' (', theirs(role, language, 60), ')'),
   ]);
 
 /** A link that a stranger wrote opens only when somebody wants it, and is what it looks like (SEC-14). */
@@ -87,10 +87,14 @@ function linkTo(address: string | undefined): Node | null {
 }
 
 /** A license by its name, with the way to its text: in the file itself, or where the names of SPDX come from. */
-function licenseParts(app: App, license: License | undefined): (Node | string | false)[] {
+function licenseParts(
+  app: App,
+  license: License | undefined,
+  language: string
+): (Node | string | false)[] {
   const { name, file, spdx } = license ?? {};
   return [
-    ...(name ? [theirs(name, null, 200), ' '] : []),
+    ...(name ? [theirs(name, language, 200), ' '] : []),
     file && button('Read it', () => showText(app, name ?? 'License', file), 'quiet'),
     ...(spdx ?? '').split(/([\s()]+)/).map((word) =>
       /^(|AND|OR|WITH|[\s()]+)$/.test(word)
@@ -125,6 +129,7 @@ function statements(app: App, contents: Contents): HTMLElement {
     requires = [],
     license,
     basedOn = [],
+    language,
   } = contents;
   const rows: [string, (Node | string | null | false | undefined)[]][] = [
     ['For', [audienceOf(contents)]],
@@ -134,7 +139,7 @@ function statements(app: App, contents: Contents): HTMLElement {
         h(
           'ul',
           null,
-          content.notes.map((note) => h('li', null, theirs(note)))
+          content.notes.map((note) => h('li', null, theirs(note, language)))
         ),
       ],
     ],
@@ -142,18 +147,18 @@ function statements(app: App, contents: Contents): HTMLElement {
     ['Can be used with', [display?.inputs?.length ? wordsOf(display.inputs) : NOT_STATED]],
     ['Controls', [wordsOf(access.controls, 'none of them is enough alone')]],
     ['Access', [wordsOf(access.features, 'no special features')]],
-    ['About access', [access.summary && lines(access.summary)]],
+    ['About access', [access.summary && lines(access.summary, language)]],
     ['Sound', [soundOf(contents)]],
-    ['How to', [display?.howTo && lines(display.howTo)]],
+    ['How to', [display?.howTo && lines(display.howTo, language)]],
     ['Needs', [requires.length > 0 && wordsOf(requires)]],
     [
       'License',
       [
         // Without one, nobody may do anything with it that the law doesn't allow anyway (LIST-10).
-        ...(license ? licenseParts(app, license) : [NOT_STATED]),
+        ...(license ? licenseParts(app, license, language) : [NOT_STATED]),
       ],
     ],
-    ['Copyright', [contents.copyright && theirs(contents.copyright, null, 300)]],
+    ['Copyright', [contents.copyright && theirs(contents.copyright, language, 300)]],
     [
       'Made from',
       basedOn.length > 0 && [
@@ -167,8 +172,8 @@ function statements(app: App, contents: Contents): HTMLElement {
               null,
               theirs(title, null, 200),
               ' by ',
-              makersOf(creators),
-              license && h('div', null, 'License: ', licenseParts(app, license)),
+              makersOf(creators, language),
+              license && h('div', null, 'License: ', licenseParts(app, license, language)),
               address && h('div', null, address)
             );
           })
@@ -180,7 +185,7 @@ function statements(app: App, contents: Contents): HTMLElement {
       [
         theirs(contents.version, null, 60),
         contents.date && `, ${dayOf(contents.date)}`,
-        contents.changes && h('div', null, lines(contents.changes)),
+        contents.changes && h('div', null, lines(contents.changes, language)),
       ],
     ],
     ['Page', [linkTo(contents.homepage)]],
@@ -213,6 +218,8 @@ async function progressOf(app: App, { contents, fingerprint }: Work) {
 export async function details(app: App, work: Work, said?: string): Promise<void> {
   const { contents, fingerprint } = work;
   const { title, description, language } = titleIn(contents, navigator.languages);
+  // The language of everything else in the contents list
+  const main = contents.language;
   const missing = missingFor(contents, app.shelves !== null);
   const [{ own, others }, kept] = await Promise.all([
     progressOf(app, work),
@@ -242,13 +249,13 @@ export async function details(app: App, work: Work, said?: string): Promise<void
     h(
       'div',
       { class: 'work' },
-      h('div', { class: 'cover' }, pictureOf(work.cover, contents.cover.alt.slice(0, 500))),
+      h('div', { class: 'cover' }, pictureOf(work.cover, contents.cover.alt.slice(0, 500), main)),
       h(
         'div',
         { class: 'intro' },
         h('h1', null, theirs(title, language, 200)),
-        title !== contents.title && h('p', null, theirs(contents.title, contents.language, 200)),
-        h('p', { class: 'makers' }, makersOf(contents.creators)),
+        title !== contents.title && h('p', null, theirs(contents.title, main, 200)),
+        h('p', { class: 'makers' }, makersOf(contents.creators, main)),
         h('p', null, lines(description, language)),
         missing.length > 0
           ? h(
@@ -274,7 +281,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
               }),
               previews.map((preview) =>
                 button(
-                  h('span', null, 'Try: ', theirs(preview.title, null, 120)),
+                  h('span', null, 'Try: ', theirs(preview.title, main, 120)),
                   start({ ...WHOLE, preview: preview.id }),
                   'plain',
                   {
@@ -284,7 +291,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
                 )
               )
             ),
-        !missing.length && previews.map((preview) => aboutPreview(preview)),
+        !missing.length && previews.map((preview) => aboutPreview(preview, main)),
         !missing.length && h('p', { class: 'small', id: 'way-out' }, WAY_OUT),
         h(
           'p',
@@ -319,7 +326,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
               'li',
               null,
               button(
-                theirs(chapter.title, null, 120),
+                theirs(chapter.title, main, 120),
                 start({ ...WHOLE, chapter: chapter.id }),
                 'plain',
                 { 'data-chapter': chapter.id }
@@ -354,13 +361,13 @@ export async function details(app: App, work: Work, said?: string): Promise<void
   told?.focus();
 }
 
-const aboutPreview = (preview: Preview) =>
+const aboutPreview = (preview: Preview, language: string) =>
   h(
     'p',
     { class: 'small', id: `preview-${preview.id}` },
-    theirs(preview.title, null, 120),
+    theirs(preview.title, language, 120),
     `: ${preview.mode === 'challenge' ? 'a challenge' : 'an excerpt'}, about ${lengthOf(preview)}.`,
-    preview.objective && [' ', theirs(preview.objective, null, 200)],
+    preview.objective && [' ', theirs(preview.objective, language, 200)],
     ' Nothing of it is kept.'
   );
 
@@ -596,7 +603,7 @@ async function begin(app: App, work: Work, way: Way, agreed = false): Promise<vo
           h(
             'ul',
             null,
-            contents.content.notes.map((note) => h('li', null, theirs(note)))
+            contents.content.notes.map((note) => h('li', null, theirs(note, contents.language)))
           ),
         flashing &&
           h(

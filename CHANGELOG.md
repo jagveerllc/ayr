@@ -30,6 +30,7 @@ changes for people who have files, and for people who have programs.
 - In the templates, the buttons for the size of the text can be called by what is seen on them, and Safari's keyboard reaches the pictures of the
   gallery.
 - The specification has a page about privacy that gathers these rules, and says how a Godot game tells that a model made parts of it.
+- A screen reader reads all texts that a file gives about a work in the work's language, and not only the title and the description.
 
 ## 0.9.0-rc.1
 

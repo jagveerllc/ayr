@@ -20,18 +20,25 @@ export function h<Tag extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** A text that a stranger wrote. It keeps its own direction, says its language, and has a length that a page can take. */
-export function theirs(text: string, language?: string | null, most = 2000): HTMLElement {
+/** What says the language of a text, so that it is read out with the right voice. A work without words, `zxx`, says nothing about it. */
+export const inLanguage = (language?: string | null) =>
+  language && language !== 'zxx' ? { lang: language } : {};
+
+/**
+ * A text that a stranger wrote. It keeps its own direction, says its language, and has a length that a page can take. What
+ * `ayr.json` says is in the main language of the work. Only of names and of other works nobody knows it: that is `null`.
+ */
+export function theirs(text: string, language: string | null, most = 2000): HTMLElement {
   const signs = [...text.slice(0, most * 4)];
   return h(
     'bdi',
-    { class: 'theirs', ...(language && { lang: language }) },
+    { class: 'theirs', ...inLanguage(language) },
     signs.length > most ? `${signs.slice(0, most).join('')}…` : text
   );
 }
 
 /** A longer text of a stranger. It keeps its lines, but not a hundred empty ones. */
-export function lines(text: string, language?: string | null): HTMLElement {
+export function lines(text: string, language: string | null): HTMLElement {
   const element = theirs(text.trim().replace(/\s*\n\s*\n\s*/g, '\n\n'), language);
   element.classList.add('written');
   return element;

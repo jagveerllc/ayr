@@ -8,7 +8,7 @@ import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './ke
 import { fromFile, looksLikeProgress, toFile } from './progress.js';
 import type { From, OpenError, Opened, ReaderJobs } from './reader.js';
 import { emptySlots, prepareSlots } from './slots.js';
-import { ask, button, h, icon, nameFor, saveAs, theirs } from './view.js';
+import { ask, button, h, icon, inLanguage, nameFor, saveAs, theirs } from './view.js';
 import { dayOf, momentOf } from './words.js';
 
 declare const READER: string;
@@ -239,10 +239,14 @@ interface Example {
 }
 
 /** Pictures are for the page as long as it is there. */
-export function pictureOf(picture: KeptWork['picture'] | undefined, alt = ''): HTMLElement {
+export function pictureOf(
+  picture: KeptWork['picture'] | undefined,
+  alt = '',
+  language?: string
+): HTMLElement {
   if (!picture) return h('div', { class: 'picture none' }, icon('file'));
   const address = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type }));
-  return h('img', { class: 'picture', src: address, alt });
+  return h('img', { class: 'picture', src: address, alt, ...inLanguage(language) });
 }
 
 const card = (address: string, picture: HTMLElement, lines: (Node | null)[]) =>
