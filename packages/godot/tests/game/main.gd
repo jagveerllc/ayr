@@ -34,7 +34,8 @@ func _ready() -> void:
 	tone.stream = hum
 	add_child(tone)
 	var page := JavaScriptBridge.get_interface("window")
-	if page:
+	# Only for the test that asks for it: the engine can't end while it holds something of the page here.
+	if page and page.drawn != null:
 		RenderingServer.frame_post_draw.connect(func() -> void: page.drawn = page.drawn + 1)
 	if Ayrport.preview:
 		Ayrport.finish("won", state())
