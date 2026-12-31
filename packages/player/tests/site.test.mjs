@@ -328,7 +328,8 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
           let keys = 0;
           addEventListener('keydown', (event) => {
             event.preventDefault();
-            document.querySelector('p').textContent = ++keys + ' keys';
+            // Of Shift+Tab, one can come here and the other not.
+            if (event.key !== 'Shift') document.querySelector('p').textContent = ++keys + ' keys';
           });
           const take = () => { window.focus(); mine.blur(); mine.focus(); };
           ${when}
