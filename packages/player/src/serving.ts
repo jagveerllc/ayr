@@ -1,8 +1,11 @@
 // What a work's address answers: its headers, and which part of which file. A service worker, a server for tests and the
 // configuration of a web server all take it from here, so that no way to a work has weaker rules than another.
 
-/** What the frame of a work may do (SEC-6). The same is in the policy, for a page that gets out of the frame. */
-export const SANDBOX = 'allow-scripts allow-same-origin allow-pointer-lock';
+/**
+ * What the frame of a work may do (SEC-6). The same is in the policy, for a page that gets out of the frame. A form tells its
+ * script about `submit` only with `allow-forms` (SEC-26), and `form-action` in the policy keeps it from being sent.
+ */
+export const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-pointer-lock';
 /** What the frame hands on to a work (RUN-13). The small window that stays on top would outlive the work. */
 export const ALLOW = "autoplay; fullscreen; gamepad; picture-in-picture 'none'";
 

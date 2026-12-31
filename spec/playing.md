@@ -86,6 +86,7 @@ What a device or a player may lack has a name. A work puts it into `requires` or
 | `gamepad` | Gamepads | Where the browser has it |
 | `pointer-lock` | Catching the mouse pointer | Where the browser has it |
 | `fullscreen` | The work asks for the full screen itself | Where the browser has it |
+| `background-sound` | The sound goes on when nobody sees the work, for example because the phone is locked: for music and for what is read aloud | Where the player and the browser let it ([MSG-30](messages.md#what-the-player-says)) |
 | `threads` | Shared memory (`crossOriginIsolated` is true) | Optional. No player has to offer it in 1.0, and only one that runs each work in a process of its own should: shared memory is a precise clock, and that helps to read the memory of others |
 
 **RUN-13** (player) A player MUST make the features `wasm`, `webgl2`, `gamepad`, `pointer-lock` and `fullscreen`
@@ -94,7 +95,7 @@ available to a work when the browser has them.
 **RUN-14** (player) A player MUST find out whether a feature in `requires` is there before it starts the work
 ([VER-5](versions.md#what-a-reader-doesnt-know)).
 
-**RUN-15** (file) A work that uses WebGPU SHOULD run without it too and have it in `uses`.
+**RUN-15** (file) A work with `webgpu` or `background-sound` SHOULD run without it too, and have it in `uses`.
 
 ## Pictures, sound, films and fonts
 

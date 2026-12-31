@@ -44,6 +44,7 @@ const WORDS: Record<string, string> = {
   threads: 'shared memory (threads)',
   'pointer-lock': 'catching the mouse pointer',
   fullscreen: 'the full screen',
+  'background-sound': 'sound that goes on when the screen is locked',
   saves: 'keeping your progress',
   settings: 'keeping settings',
   scores: 'keeping scores',

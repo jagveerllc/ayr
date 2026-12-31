@@ -121,6 +121,11 @@ The person covers the work, turns the sound off or leaves. A work that uses thes
 
 Each of them gives back a function that ends it.
 
+**Music goes on when the phone is locked** if you ask for it: put `background-sound` into `uses` of `ayr.json`, and connect with
+`connect({ preview, backgroundSound: true })`, which does the same without a player. Then hiding the page is no pause. Play the
+sound with an `<audio>` element, because an iPhone stops Web Audio when it is locked, and name what plays in `navigator.mediaSession`, for the title and the
+buttons on the lock screen.
+
 **Save when something happened, and not at the end.** When the person closes the browser's tab, reloads it or goes to another address,
 `closing` doesn't come, and what a work saves only during a pause is lost too. No player can prevent that. A work that saves with every
 change needs neither.

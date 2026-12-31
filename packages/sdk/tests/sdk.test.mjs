@@ -455,6 +455,16 @@ test('keeps nothing in a preview, and where the browser keeps nothing', async ()
   }
 });
 
+test('lets the sound go on without a player when the work wants that', async () => {
+  const { page, player } = await alone({ hidden: true }, { backgroundSound: true });
+  assert.equal(player.paused, false);
+  page.hide(false);
+  page.hide(true);
+  assert.equal(player.paused, false);
+  const preview = await alone({ hidden: true }, { backgroundSound: true, preview: 'try' });
+  assert.equal(preview.player.paused, true);
+});
+
 test('stops without a player while nobody sees the page', async () => {
   const { page, player } = await alone({ hidden: true });
   assert.equal(player.paused, true);

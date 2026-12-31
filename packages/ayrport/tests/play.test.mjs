@@ -116,6 +116,12 @@ describe('plays', { concurrency: 4, skip }, () => {
     ['a dialog', "alert('Hello')", /^blocked: .*alert/, 'SEC-25'],
     ['a window', "open('https://example.com')", /^blocked: .*sandbox/, 'SEC-25'],
     [
+      'a form that is sent',
+      "document.body.insertAdjacentHTML('beforeend', '<form action=\"https://example.com/\"><button>Send</button></form>'); document.querySelector('form').requestSubmit()",
+      /^blocked: The work tried to send a form\. Its script has to listen to "submit"/,
+      'SEC-25',
+    ],
+    [
       'a service worker',
       "navigator.serviceWorker.register('index.html').catch(() => {})",
       /^blocked: The work tried to start a service worker/,

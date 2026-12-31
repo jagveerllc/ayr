@@ -256,7 +256,13 @@ A name is enough to recognize somebody. So a yes for one work is none for the ne
 | `closing` | `{}` | Save now. The work goes away |
 
 **MSG-27** (player) A player MUST send `pause` when it covers the work or when the person can't see it any more,
-`resume` after that, and `sound` when the person turns the sound off or on.
+`resume` after that, and `sound` when the person turns the sound off or on. MSG-30 is the only exception.
+
+**MSG-30** (player) When a work has `background-sound` in `uses` or `requires`, a player SHOULD let it go on without
+`pause` while another tab or app is in front or the screen is locked. It MUST NOT do so for a preview.
+
+The browser then draws nothing and slows the work's timers down, but what sounds goes on. With `navigator.mediaSession`
+a work gives the lock screen a title and buttons.
 
 **MSG-22** (player) Before a player closes a work that greeted it, it SHOULD send `closing` and wait until the work says
 [`closed`](#the-end), at most 2 seconds.

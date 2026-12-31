@@ -237,6 +237,11 @@ export function sentence(
   if (directive === 'frame-src')
     return refused(isOutside ? 'SEC-5' : 'SEC-25', `The work tried to show ${what} in a frame.`);
   if (what === 'eval') return refused('SEC-25', 'The work tried to make code from text (eval).');
+  if (directive === 'form-action')
+    return refused(
+      'SEC-25',
+      'The work tried to send a form. Its script has to listen to "submit" and call preventDefault().'
+    );
   if (isOutside) return refused('SEC-5', `The work tried to reach ${what}.`);
   return refused('SEC-25', `The browser refused ${what} (${directive}).`);
 }

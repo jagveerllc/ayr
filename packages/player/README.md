@@ -93,7 +93,7 @@ has to be there before the frame gets its address, or it misses the greeting.
 
 | | |
 | --- | --- |
-| `host.pause()`, `host.resume()` | Something covers the work, or no longer. A page that nobody sees is paused without it |
+| `host.pause()`, `host.resume()` | Something covers the work, or no longer. A page that nobody sees is paused without it, unless the work has `background-sound` |
 | `host.sound = false` | The person turned the sound off |
 | `await host.close()` | The work saves, and everything it asked for is stored. It takes two seconds at most. Then take the frame away |
 | `host.send(event, about)` | An event of an addition |

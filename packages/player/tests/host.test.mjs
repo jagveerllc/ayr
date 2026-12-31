@@ -117,6 +117,24 @@ test('gives the chapter to the first page only, and the state to every page', as
   assert.equal(second.got.length, 1);
 });
 
+test('lets the sound of a work go on while the browser hides the page', async () => {
+  const { host, hide, greet } = open({ lists: { uses: ['saves', 'background-sound'] } });
+  const { got } = await greet();
+  hide(true);
+  assert.equal(host.paused, false);
+  host.pause();
+  hide(false);
+  host.resume();
+  await rest();
+  assert.deepEqual(
+    got.map(({ event }) => event),
+    ['pause', 'resume']
+  );
+  const preview = open({ lists: { uses: ['background-sound'] }, preview: 'try' });
+  preview.hide(true);
+  assert.equal(preview.host.paused, true);
+});
+
 test('pauses while it is covered or nobody sees the page, and says so once', async () => {
   const { host, hide, greet } = open();
   const { got } = await greet();

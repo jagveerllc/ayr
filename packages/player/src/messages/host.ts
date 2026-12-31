@@ -80,8 +80,11 @@ export interface HostOptions {
   reducedMotion?: boolean;
   services?: Services;
   additions?: Additions;
-  /** The boards and achievements of the contents list. */
-  lists?: Lists;
+  /** The contents list. The host needs its boards, its achievements, and whether it has `background-sound`. */
+  lists?: Lists & {
+    uses?: readonly string[] | undefined;
+    requires?: readonly string[] | undefined;
+  };
   on?: Heard;
 }
 
@@ -101,6 +104,8 @@ export class Host {
   readonly #document: Document;
   readonly #window: Window;
   readonly #ended = new AbortController();
+  /** Whether the work goes on while the browser hides the page (MSG-30). */
+  readonly #hasBackgroundSound: boolean;
   /** One line for each service: they have nothing to do with each other (MSG-26). */
   readonly #lines = new Map<string, ReturnType<typeof inTurn>>();
   readonly #running = new Set<Promise<void>>();
@@ -122,17 +127,19 @@ export class Host {
     this.#answers = createAnswers(services, { additions, lists, preview: Boolean(preview) });
     this.#document = frame.ownerDocument;
     this.#window = this.#document.defaultView!;
+    this.#hasBackgroundSound =
+      !preview && [lists.uses, lists.requires].some((all) => all?.includes('background-sound'));
     this.#chapter = options.chapter ?? null;
     this.#sound = options.sound ?? true;
     this.#covered = options.paused ?? false;
-    this.#paused = this.#covered || this.#document.hidden;
+    this.#paused = this.#isPaused();
     const { signal } = this.#ended;
     this.#window.addEventListener('message', (event) => this.#greet(event), { signal });
     this.#document.addEventListener('visibilitychange', () => this.#update(), { signal });
     frame.addEventListener('load', () => this.#arrived(), { signal });
   }
 
-  /** Something covers the work, or it is out of sight. A page that the browser hides counts by itself (MSG-27). */
+  /** Something covers the work, or it is out of sight. A page that the browser hides counts by itself (MSG-27, MSG-30). */
   pause() {
     this.#covered = true;
     this.#update();
@@ -188,8 +195,12 @@ export class Host {
     clearTimeout(timer);
   }
 
+  #isPaused(): boolean {
+    return this.#covered || (this.#document.hidden && !this.#hasBackgroundSound);
+  }
+
   #update() {
-    const paused = this.#covered || this.#document.hidden;
+    const paused = this.#isPaused();
     if (paused === this.#paused) return;
     this.#paused = paused;
     this.send(paused ? 'pause' : 'resume');

@@ -61,6 +61,11 @@ export interface State {
 export interface ConnectOptions {
   /** The preview that this page is, as its address says (PRE-2). Without a player, nothing is saved then either. */
   preview?: string | null;
+  /**
+   * Whether the sound goes on without a player when nobody sees the page. In a player, `background-sound` in the contents list
+   * says so.
+   */
+  backgroundSound?: boolean;
 }
 
 let connection: Promise<Player> | undefined;
@@ -136,19 +141,20 @@ class Player {
   readonly #turns = new Map<string, ReturnType<typeof inTurn>>();
   readonly #waiting = new Map<string, Waiting<unknown>>();
 
-  constructor({ preview }: ConnectOptions) {
+  constructor({ preview, backgroundSound = false }: ConnectOptions) {
     const { names, send } = alone(Boolean(preview));
     this.#own = names;
     this.#send = send;
     this.#watchErrors();
     // Without a player, the browser says when nobody sees the page.
+    const goesOn = backgroundSound && !preview;
     document.addEventListener('visibilitychange', () => {
-      if (!this.welcome) this.#hear(document.hidden ? 'pause' : 'resume', {});
+      if (!this.welcome && !goesOn) this.#hear(document.hidden ? 'pause' : 'resume', {});
     });
     addEventListener('pagehide', () => {
       if (!this.welcome) this.#hear('closing', {});
     });
-    this.#paused = document.hidden;
+    this.#paused = document.hidden && !goesOn;
     this.#watchGestures();
   }
 

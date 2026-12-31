@@ -50,8 +50,12 @@ const own = await policies();
 await check('SEC-20', 'the policy has the limits of the sandbox', () => {
   const sandbox = own.find((policy) => policy.has('sandbox'))?.get('sandbox');
   that(sandbox, 'the policy has no sandbox');
-  const more = sandbox.filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
+  const more = sandbox.filter((word) => /popups|modals|downloads|top-navigation/.test(word));
   that(!more.length, `the sandbox allows ${more}`);
+});
+await check('SEC-6', 'the policy keeps every form from being sent', () => {
+  const sources = own.map((policy) => policy.get('form-action')?.join(' ') ?? 'missing');
+  that(sources.includes("'none'"), `form-action is ${sources}`);
 });
 const around = own.find((policy) => policy.has('frame-ancestors'))?.get('frame-ancestors');
 await check('SEC-20', 'the policy says who can put this page into a frame', () =>
@@ -110,10 +114,34 @@ for (const dialog of ['alert', 'confirm', 'prompt'])
   });
 await check('SEC-6', 'no form is sent, not even to a page of the work', async () => {
   const frame = await framed({ name: 'answer', src: '/second.html' });
-  const form = add('form', { action: '/second.html?sent', target: 'answer' });
-  form.submit();
-  await wait(500);
-  that(!frame.contentWindow.location.search, 'it was sent');
+  for (const method of ['get', 'post']) {
+    const form = add('form', { action: '/second.html?sent', target: 'answer', method });
+    add('button', {}, form).click();
+    try {
+      form.submit();
+    } catch {
+      // Firefox says it like this.
+    }
+    await wait(300);
+  }
+  // Some browsers show a page of their own there instead.
+  that(!frame.contentDocument?.location.search, 'it was sent');
+});
+await check('SEC-26', 'a form tells its script about it, and closes its dialog', () => {
+  const form = add('form');
+  let told = 0;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    told++;
+  });
+  add('button', {}, form).click();
+  form.requestSubmit();
+  is(told, 2, 'the number of events');
+  const dialog = add('dialog');
+  dialog.showModal();
+  add('button', { value: 'yes' }, add('form', { method: 'dialog' }, dialog)).click();
+  is(dialog.open, false, 'the dialog');
+  is(dialog.returnValue, 'yes', 'its answer');
 });
 await check('SEC-6', 'the page around stays where it is', () =>
   fails(() => {

@@ -545,7 +545,7 @@ window.player = {
   last: (name) => all.findLast(([other]) => other === name)?.[1],
   open({ origin, contents, entry, kept, preview = null, ...more }) {
     const frame = document.createElement('iframe');
-    frame.sandbox = 'allow-scripts allow-same-origin allow-pointer-lock';
+    frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-pointer-lock';
     frame.allow = 'autoplay; gamepad; fullscreen';
     frame.style = 'position: fixed; inset: 0; width: 100%; height: 100%; border: 0';
     document.body.append(frame);

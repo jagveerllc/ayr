@@ -15,6 +15,7 @@ const FEATURES: Record<string, () => boolean> = {
   gamepad: () => 'getGamepads' in navigator,
   'pointer-lock': () => 'requestPointerLock' in document.body,
   fullscreen: () => document.fullscreenEnabled === true,
+  'background-sound': () => true,
 };
 /** Nobody gives a work a name of the person here, and it hears that there is none. */
 const SERVICES = ['saves', 'settings', 'scores', 'achievements', 'person'];

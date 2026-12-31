@@ -114,6 +114,14 @@ export function lookAtContents(contents: unknown): Problem[] {
         LIST
       )
     );
+  if (requires.includes('background-sound'))
+    problems.push(
+      warning(
+        'RUN-15',
+        'The work requires "background-sound". Not every player and browser has it, so it belongs into "uses".',
+        LIST
+      )
+    );
   const inputs = texts(member(member(contents, 'display'), 'inputs'));
   if (inputs.includes('gamepad') && !requires.includes('gamepad') && !uses.includes('gamepad'))
     problems.push(

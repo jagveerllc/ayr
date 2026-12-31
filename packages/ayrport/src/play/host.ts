@@ -61,7 +61,7 @@ const start = (await (await fetch(`/start${location.search}`)).json()) as Start;
 const { contents, origin } = start;
 
 const frame = document.createElement('iframe');
-// SEC-6: no windows, dialogs, forms or downloads, and nothing of the page around the work.
+// SEC-6: no windows, dialogs or downloads, and nothing of the page around the work.
 frame.setAttribute('sandbox', SANDBOX);
 frame.allow = ALLOW;
 frame.title = contents.title ?? '';

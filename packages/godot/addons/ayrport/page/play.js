@@ -212,7 +212,7 @@ function say(text, canRestart = false) {
   player.ready();
 }
 message.querySelector('button').addEventListener('click', () => location.reload());
-// A work can't send a form, not even one that only closes a dialog.
+// Not a form: outside of a player, a page around the game may not let it have one, not even to close a dialog.
 for (const button of dialog.querySelectorAll('button'))
   button.addEventListener('click', () => dialog.close(button.value));
 

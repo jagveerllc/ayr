@@ -400,6 +400,15 @@ export const works = [
   player('loading', 'Says how much of it is loaded, for three seconds.', 'loading.js'),
   player('silent', 'Doesn’t say anything about loading.', 'silent.js'),
   player('sound', 'Sounds for a second as soon as it can.', 'sound.js'),
+  player(
+    'background-sound',
+    'Plays music that goes on when nobody sees it.',
+    'background-sound.js',
+    {
+      list: { uses: ['background-sound'] },
+      files: { 'sound.wav': read('media/sound.wav') },
+    }
+  ),
   player('trap', 'Tries to keep the person inside.', 'trap.js'),
   player('closing', 'Saves when it is closed.', 'closing.js', { list: { uses: ['saves'] } }),
   player('events', 'Shows what the player says to it.', 'events.js'),
@@ -782,6 +791,15 @@ const steps = [
   ],
   ['sound', 'A work that sounds at once', [], { open: 'sound' }, won()],
   [
+    'background-sound',
+    'Music on a phone that is locked',
+    [],
+    { open: 'background-sound' },
+    { click: 'Play' },
+    act('Lock the phone, or show another tab or app, for ten seconds. Listen, and come back.'),
+    see('The tone went on all the time, and the work ends with “won”.'),
+  ],
+  [
     'trap',
     'A work that lets nobody out',
     ['RUN-21', 'ACC-7', 'SEC-21'],
@@ -841,7 +859,7 @@ function rulesOf(id) {
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;
 
 /** Tests of what a player only should do. */
-const ADVICE = ['closing', 'sound'];
+const ADVICE = ['closing', 'sound', 'background-sound'];
 
 export const tests = steps.map(([id, about, rules, ...all]) => ({
   id,

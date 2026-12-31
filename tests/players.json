@@ -30,6 +30,7 @@
     {"id":"loading","file":"players/loading.ayr","about":"Says how much of it is loaded, for three seconds.","valid":true},
     {"id":"silent","file":"players/silent.ayr","about":"Doesn’t say anything about loading.","valid":true},
     {"id":"sound","file":"players/sound.ayr","about":"Sounds for a second as soon as it can.","valid":true},
+    {"id":"background-sound","file":"players/background-sound.ayr","about":"Plays music that goes on when nobody sees it.","valid":true},
     {"id":"trap","file":"players/trap.ayr","about":"Tries to keep the person inside.","valid":true},
     {"id":"closing","file":"players/closing.ayr","about":"Saves when it is closed.","valid":true},
     {"id":"events","file":"players/events.ayr","about":"Shows what the player says to it.","valid":true},
@@ -40,18 +41,18 @@
       {"open":"addresses"},
       {"result":"won"}
     ]},
-    {"id":"forbidden","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"What a work can’t do, and what it can.","steps":[
+    {"id":"forbidden","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21","SEC-26"],"about":"What a work can’t do, and what it can.","steps":[
       {"open":"forbidden"},
       {"result":"won"},
       {"see":"The browser asked for nothing, showed no dialog and saved no file."}
     ]},
-    {"id":"alone","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"The page of a work outside of its frame.","steps":[
+    {"id":"alone","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21","SEC-26"],"about":"The page of a work outside of its frame.","steps":[
       {"open":"forbidden"},
       {"result":"won"},
       {"alone":"/index.html"},
       {"alone":"/second.html"}
     ]},
-    {"id":"opened-by-another-site","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21"],"about":"A page of another website that opened the player.","steps":[
+    {"id":"opened-by-another-site","rules":["SEC-1","SEC-6","SEC-8","SEC-18","SEC-19","SEC-20","SEC-21","SEC-26"],"about":"A page of another website that opened the player.","steps":[
       {"do":"Open the player from a page of another website with window.open(), and in it the file."},
       {"open":"forbidden"},
       {"result":"won"}
@@ -275,6 +276,12 @@
     {"id":"sound","rules":["RUN-2"],"about":"A work that sounds at once.","advice":true,"steps":[
       {"open":"sound"},
       {"result":"won"}
+    ]},
+    {"id":"background-sound","rules":["MSG-30"],"about":"Music on a phone that is locked.","advice":true,"steps":[
+      {"open":"background-sound"},
+      {"click":"Play"},
+      {"do":"Lock the phone, or show another tab or app, for ten seconds. Listen, and come back."},
+      {"see":"The tone went on all the time, and the work ends with “won”."}
     ]},
     {"id":"trap","rules":["ACC-7","RUN-21","SEC-21"],"about":"A work that lets nobody out.","steps":[
       {"open":"trap"},

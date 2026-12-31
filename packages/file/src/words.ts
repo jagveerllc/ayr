@@ -26,6 +26,7 @@ export const FEATURES = [
   'gamepad',
   'pointer-lock',
   'fullscreen',
+  'background-sound',
   'threads',
 ];
 /** messages.md, "Services". */

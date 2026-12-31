@@ -77,6 +77,12 @@ asks the person or not:
 - plug-ins, `<object>` and `<embed>`, and pages of other origins in a frame
 - whatever else a browser asks a person to permit, but for the features of [RUN-13](playing.md#features)
 
+**SEC-26** (player) A `<form>` of a work MUST have its `submit` event when the person sends it, and one with
+`method="dialog"` MUST close its dialog, although no form is ever sent.
+
+That is what `allow-forms` in the `sandbox` below is for. `form-action 'none'` keeps back what the work's script doesn't
+stop itself.
+
 Inline scripts and styles are allowed, and so are workers from the work's own files, `blob:` and `data:` addresses for
 pictures, sound and fonts, and frames with its own pages. Some things stay possible, each only after a click or a key:
 the person can choose a file for the work in the browser's own dialog, and in some browsers a colour from the screen.
@@ -118,7 +124,7 @@ Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' '
   style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:;
   font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self'; frame-src 'self' blob:;
   object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' PLAYER;
-  sandbox allow-scripts allow-same-origin allow-pointer-lock
+  sandbox allow-scripts allow-same-origin allow-forms allow-pointer-lock
 Connection-Allowlist: (response-origin)
 X-DNS-Prefetch-Control: off
 Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), midi=(), usb=(), serial=(), hid=(),
@@ -129,7 +135,7 @@ Referrer-Policy: no-referrer
 Origin-Agent-Cluster: ?1
 Cross-Origin-Resource-Policy: same-origin
 
-<iframe sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+<iframe sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"
   allow="fullscreen; gamepad; autoplay; picture-in-picture 'none'" …>
 ```
 
