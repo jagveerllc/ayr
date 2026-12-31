@@ -13,6 +13,8 @@ import { FORMS, secretsIn } from '../dist/secrets.js';
 import { Sha256 } from '../dist/sha256.js';
 import * as words from '../dist/words.js';
 import { COVER } from '../../../tests/make/picture.mjs';
+import { everyList } from './lists.mjs';
+import { mistakes, quiet, settings } from './secrets.mjs';
 import { FORMAT, LIMITS, check, compareVersions, pictureOf, typeOf } from '../dist/index.js';
 
 const text = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
@@ -57,42 +59,8 @@ function limits() {
   return { file, entries, entry, unpacked };
 }
 
-/** Changes one place in a value in one of many ways, always the same ones for the same number. */
-function spoil(value, seed) {
-  const random = (most) => (seed = (seed * 48271) % 0x7fffffff) % most;
-  const copy = structuredClone(value);
-  const places = [];
-  const walk = (inside) => {
-    for (const key of Object.keys(inside)) {
-      places.push([inside, key]);
-      if (inside[key] && typeof inside[key] === 'object') walk(inside[key]);
-    }
-  };
-  walk(copy);
-  const [inside, key] = places[random(places.length)];
-  const old = inside[key];
-  const ways = [
-    () => (Array.isArray(inside) ? inside.splice(key, 1) : delete inside[key]),
-    () => (inside[key] = [null, 1.5, -1, '', ' ', 'x', true, {}, [], 1e21][random(10)]),
-    () => (inside[key] = [old]),
-    () => (inside[key] = `${old} `),
-    () => (inside[key] = `${old}\n`),
-    () => (inside[key] = 'é'.repeat([64, 65, 200, 201, 5000][random(5)])),
-    () => (inside['somethingNew'] = old),
-    () => Array.isArray(old) && old.push(structuredClone(old[0] ?? 1)),
-  ];
-  ways[random(ways.length)]();
-  return copy;
-}
-
 test('finds the same lists right as another program for schemas', () => {
   const other = new Ajv({ strict: false }).compile(schema);
-  const { base, tests } = JSON.parse(text('tests/lists.json'));
-  const lists = tests.map(({ with: more, without = [] }) => {
-    const list = { ...base, ...more };
-    for (const name of without) delete list[name];
-    return list;
-  });
   const counts = { right: 0, wrong: 0 };
   const compare = (list) => {
     const checker = new Checker(schema);
@@ -102,8 +70,7 @@ test('finds the same lists right as another program for schemas', () => {
     const said = JSON.stringify([checker.wrong, other.errors, list]);
     assert.equal(checker.wrong.length === 0, right, said);
   };
-  lists.forEach(compare);
-  for (let i = 1; i <= 5000; i++) compare(spoil(lists[i % lists.length], i));
+  everyList(5000).forEach(compare);
   assert.ok(counts.right > 500 && counts.wrong > 500, JSON.stringify(counts));
 });
 
@@ -153,65 +120,6 @@ test('takes a word in a story for no secret', () => {
 });
 
 test('finds the usual mistakes with passwords and keys', () => {
-  // Every value is made here from its length, so that this file has nothing that looks like one.
-  const fill = (length, from = 'k7Qw2ZpX9mLt4Rb') => from.repeat(9).slice(0, length);
-  const [digits, hex] = [
-    (length) => fill(length, '5820461937'),
-    (length) => fill(length, '9c4e07ab1f'),
-  ];
-  const lines = `${fill(64)}\n${fill(64)}`;
-  const mistakes = {
-    'private-key': [
-      `-----BEGIN ${'PRIVATE'} KEY-----\n${lines}\n-----END`,
-      `"-----BEGIN RSA ${'PRIVATE'} KEY-----\\nProc-Type: 4,ENCRYPTED\\n\\n${fill(64)}\\n`,
-    ],
-    'aws-key': [['AK', 'IA', fill(16, 'Q7ZX2M')].join('')],
-    'google-secret': [`GOCSPX-${fill(28)}`],
-    'azure-key': [`AccountName=x;AccountKey=${fill(86)}==;`],
-    'github-token': [`ghp_${fill(36)}`],
-    'npm-token': [`npm_${fill(36)}`],
-    webhook: [
-      `https://hooks.slack.com/services/${fill(40)}`,
-      `https://discord.com/api/webhooks/${digits(18)}/${fill(68)}`,
-    ],
-    'discord-token': [`"M${fill(23)}.${fill(6)}.${fill(38)}"`],
-    'telegram-token': [`https://api.telegram.org/bot${digits(10)}:AA${fill(33)}/x`],
-    'stripe-key': [`sk_live_${fill(24)}`, `whsec_${fill(32)}`],
-    'mail-key': [`SG.${fill(22)}.${fill(43)}`, `key-${hex(32)}`],
-    'ai-key': [`sk-${fill(48)}`, `hf_${fill(34)}`, `sk_${hex(48)}`],
-    'service-key': [
-      `example_key_${fill(43)}`,
-      `figd_${fill(40)}`,
-      `sk.ey${'J'}${fill(40)}.${fill(22)}`,
-    ],
-    'signed-token': [`ey${'J'}${fill(20)}.ey${'J'}${fill(700)}.${fill(43)}`],
-    header: [
-      `{"Authorization": "Bearer ${fill(40)}"}`,
-      `["Authorization: Basic ${fill(24)}"]`,
-      `xhr.setRequestHeader('X-Api-Key', '${fill(20)}')`,
-      `["x-api-key: ${fill(20)}"]`,
-    ],
-    password: [
-      `postgres://app:${fill(20)}@db.example.com/app`,
-      `https://ada:${fill(9)}@example.com`,
-      `const db = { password: "${fill(12)}" };`,
-      `var PASSWORD := "${fill(12)}"`,
-      `auth: { user: "ada", pass: "${fill(12)}" }`,
-    ],
-    'named-key': [
-      `https://api.example.com/?appid=${hex(32)}`,
-      `const API_KEY := "${fill(32)}"`,
-      `const API_KEY: String = "${fill(32)}"`,
-      `const apiKey: string | undefined = '${fill(32)}'`,
-      `'api_key' => '${fill(32)}'`,
-      `const API_KEY := &"${fill(32)}"`,
-      `const apiKey = process.env["KEY"] || "${fill(32)}";`,
-      `const token = "${fill(24)}";`,
-      `headers["access_token"] = "${fill(32)}"`,
-      `"{\\"apiKey\\": \\"${fill(32)}\\"}"`,
-    ],
-    'source-map': ['x = 1;\n//# sourceMappingURL=data:application/json;base64,e30='],
-  };
   const kinds = (text, name = 'a.js') =>
     secretsIn(name, Buffer.from(text)).map(({ allow }) => allow.split(':')[0]);
   for (const [kind, texts] of Object.entries(mistakes))
@@ -220,36 +128,12 @@ test('finds the usual mistakes with passwords and keys', () => {
     'private-key',
   ]);
 
-  // Without quotes only in files for settings, because in a script that is a name for something else.
-  const settings = {
-    'env.txt': `DB_PASSWORD=${fill(12)}\n`,
-    'a.ini': `[default]\r\naws_secret_access_key = ${fill(40)}\r\n`,
-    'a.yml': 'database:\n  password: correct-horse-battery # mine\n',
-    'config/env': `export SECRET_KEY_BASE=${hex(128)}`,
-    'publish.sh': `export API_KEY=${fill(32)}\n`,
-    'publish.bat': `set API_KEY=${fill(32)}\r\n`,
-  };
   for (const [name, text] of Object.entries(settings)) {
     assert.equal(kinds(text, name).length, 1, name);
     assert.deepEqual(kinds(text), [], name);
   }
 
-  for (const quiet of [
-    // What reads a key has its first line, and TLS in the engine of a game does too.
-    `if (text.startsWith("-----BEGIN ${'PRIVATE'} KEY-----")) return read(text);`,
-    `-----BEGIN ${'PRIVATE'} KEY-----\0-----BEGIN EC ${'PRIVATE'} KEY-----\0${lines}`,
-    'RESET_PASSWORD = "/v1/accounts:resetPassword"',
-    'password: `test-${run}-1`',
-    'https://user:password@example.com and https://example.com:8080/a@2',
-    'Authorization: "Bearer " + token1',
-    '"a11y_accesskey","a11y_aria_activedescendant_has_tabindex_1"',
-    '//# sourceMappingURL=index.js.map',
-    'const vue_type_template_id_7ba5bd90_scoped_true_lang_js = 1',
-    'export_Everything_does_not_export_a_default_1195',
-    'const token = "keyword.operator.new2"; const pass = "shadow1"; TOKEN = "/v1/accounts:signInWithCustomToken"',
-    'output_token:"StreamDescription.Shards[-1].ShardId"',
-  ])
-    assert.deepEqual(kinds(quiet), [], quiet);
+  for (const text of quiet) assert.deepEqual(kinds(text), [], text);
 });
 
 test('has forms for secrets that other programs can use', () => {

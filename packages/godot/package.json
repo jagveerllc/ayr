@@ -1,0 +1,14 @@
+{
+  "name": "@jagveerllc/ayrport-godot",
+  "version": "0.9.0",
+  "description": "The add-on for Godot that exports a game as an .ayr file of the Ayrport format. It is released as a ZIP, not on npm.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@jagveerllc/ayrport-sdk": "0.9.0"
+  }
+}

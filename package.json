@@ -8,6 +8,7 @@
     "packages/sdk",
     "packages/file",
     "packages/player",
+    "packages/godot",
     "packages/ayrport"
   ],
   "engines": {
@@ -24,6 +25,7 @@
   "devDependencies": {
     "ajv": "8.18.0",
     "esbuild": "0.28.2",
+    "fflate": "0.8.4",
     "prettier": "3.10.3",
     "typescript": "6.0.3"
   },

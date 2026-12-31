@@ -1,6 +1,7 @@
 # Publishes the packages on npmjs.com. A tag vX.Y.Z (or vX.Y.Z-rc.N) on a commit of main starts it: the checks of
 # cloudbuild/ci.yaml run again in the same image, and the archives they made wait for the approval of the environment
-# `release`. npm trusts this file in this repository, so no key is kept anywhere (docs/release.md).
+# `release`. npm trusts this file in this repository, so no key is kept anywhere (docs/release.md). The add-on for Godot isn't on
+# npm: it goes on the page of the release.
 # Every action is pinned to a commit, because this workflow can publish. Dependabot moves the pins.
 name: release
 
@@ -50,6 +51,7 @@ jobs:
           if-no-files-found: error
           path: |
             artifacts/*.tgz
+            artifacts/*.zip
             artifacts/manifest.json
 
   # Installs and builds nothing: it has the archives of the job above and npm, whose hash is in package.json. Only this job can
@@ -78,4 +80,30 @@ jobs:
       - name: Publish
         run: python3 -I tools/publish.py
         env:
+          TAG_NAME: ${{ github.ref_name }}
+
+  page:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
+      # A page that is there already stays as it is.
+      - name: Add-on for Godot
+        run: |
+          jq -r '.packages[] | select(.file | endswith(".zip")) | "\(.sha256)  artifacts/\(.file)"' artifacts/manifest.json |
+            sha256sum --check --strict
+          gh release view "$TAG_NAME" >/dev/null 2>&1 && exit 0
+          notes="What is new is in [CHANGELOG.md](https://github.com/$GH_REPO/blob/$TAG_NAME/CHANGELOG.md)."
+          kind=()
+          [[ "$TAG_NAME" != *-* ]] || kind=(--prerelease)
+          gh release create "$TAG_NAME" artifacts/*.zip --verify-tag --title "$TAG_NAME" --notes "$notes" "${kind[@]}"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_name }}

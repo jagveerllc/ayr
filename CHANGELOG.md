@@ -25,4 +25,7 @@ changes for people who have files, and for people who have programs.
   one HTML page. Each work runs at an address of its own, away from the player and from other works.
 - `ayrport play` opens a file in that player, on your own computer.
 - `ayrport-player/hosting` has the headers for everybody who puts the player on a server.
+- The add-on for Godot exports a game as an `.ayr` file, in the export window or with one command. The game keeps what it writes to
+  `user://`, stands still in a pause, and can ask for scores, achievements and previews. The export stops at broken scripts, passwords and
+  mistakes in the contents list.
 - `eval/` measures how usable the works of an AI model are, with 20 ideas and 20 changes.

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="$language$">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>$title$</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: $background$;
+        font:
+          1.125rem/1.5 system-ui,
+          sans-serif;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+        outline: none;
+      }
+      progress,
+      #message {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(20rem, 80vw);
+        height: fit-content;
+      }
+      progress {
+        height: 1rem;
+        accent-color: #60a5fa;
+      }
+      #message,
+      dialog {
+        box-sizing: border-box;
+        padding: 1.5rem;
+        border: 0;
+        border-radius: 0.75rem;
+        background: #fff;
+        color: #111;
+      }
+      dialog {
+        width: min(26rem, 90vw);
+      }
+      dialog p {
+        margin: 0;
+        outline: none;
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0 / 60%);
+      }
+      button {
+        display: block;
+        width: 100%;
+        min-height: 3rem;
+        margin-top: 0.75rem;
+        border: 2px solid #111;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #111;
+        font: inherit;
+      }
+      button:hover {
+        background: #eee;
+      }
+      button:focus-visible {
+        outline: 3px solid #1d4ed8;
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" tabindex="0" aria-label="$title$"></canvas>
+    <progress aria-label="Loading"></progress>
+    <div id="message" role="alert" hidden><span></span><button hidden>Start again</button></div>
+    <dialog aria-labelledby="question">
+      <p id="question" tabindex="-1">
+        This was also played in another window or on another device. Which progress do you want to
+        go on with?
+      </p>
+      <button value="there">The other one<span></span></button>
+      <button value="here">This one</button>
+    </dialog>
+    <script type="application/json" id="settings">
+      $settings$
+    </script>
+    <script type="module" src="play.js"></script>
+  </body>
+</html>

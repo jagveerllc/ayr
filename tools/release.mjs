@@ -1,4 +1,5 @@
 // Packs every package in packages/ into artifacts/, with a manifest of their hashes. Publishes nothing: tools/publish.py does.
+// A private package doesn't go to npm. The add-on for Godot, which is one, becomes a ZIP to unpack in a game's project.
 //
 //   node tools/release.mjs --revision <commit> --build <id> [--tag vX.Y.Z]
 //
@@ -6,9 +7,10 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { zipSync } from 'fflate';
 
 const KINDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 
@@ -51,6 +53,19 @@ export function versionProblems(version, packages, changelog, tag) {
   return problems;
 }
 
+/** A folder with all its files as a ZIP, the same bytes for the same files. */
+function zipOf(folder, from) {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort();
+  const mtime = new Date(1980, 0, 1);
+  const names = files.map((file) => [relative(from, file).replaceAll('\\', '/'), file]);
+  return zipSync(
+    Object.fromEntries(names.map(([name, file]) => [name, [readFileSync(file), { mtime }]]))
+  );
+}
+
 function main() {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const { values } = parseArgs({
@@ -69,7 +84,17 @@ function main() {
   const artifacts = join(root, 'artifacts');
   rmSync(artifacts, { recursive: true, force: true });
   mkdirSync(artifacts);
-  const packed = packages.map(({ name }) => {
+  const hashed = (name, file) => {
+    const bytes = readFileSync(join(artifacts, file));
+    return { name, file, sha256: createHash('sha256').update(bytes).digest('hex') };
+  };
+  const packed = packages.map(({ name, private: isPrivate }) => {
+    if (isPrivate) {
+      const file = `ayrport-godot-${version}.zip`;
+      const godot = join(root, 'packages/godot');
+      writeFileSync(join(artifacts, file), zipOf(join(godot, 'addons'), godot));
+      return hashed(name, file);
+    }
     const pack = [
       'pack',
       '--json',
@@ -80,8 +105,7 @@ function main() {
       artifacts,
     ];
     const [{ filename }] = JSON.parse(execFileSync('npm', pack, { cwd: root, encoding: 'utf8' }));
-    const bytes = readFileSync(join(artifacts, filename));
-    return { name, file: filename, sha256: createHash('sha256').update(bytes).digest('hex') };
+    return hashed(name, filename);
   });
   const manifest = { version, revision: values.revision, build: values.build, packages: packed };
   writeFileSync(join(artifacts, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

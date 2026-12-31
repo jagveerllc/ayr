@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # What CI and a release run: the checks, and the archives of the packages with a list of their hashes in artifacts/.
-# With `browser`, the tests that play works in a real Chromium instead: the one in CHROME, or that of the Playwright image.
+# With `browser`, the tests that play works in a real Chromium instead: the one in CHROME, or that of the Playwright image. They
+# also export games from the Godot in GODOT, or from one that they fetch, which runs on Linux.
 set -euo pipefail
 cd "$(dirname "$0")"/..
 npm ci --ignore-scripts --no-audit --no-fund
@@ -14,7 +15,8 @@ case "${1:-checks}" in
   browser)
     CHROME=${CHROME:-$(find /ms-playwright -path '*/chromium-*/chrome-linux*/chrome' | head -1)}
     [[ -x "$CHROME" ]] || { echo "set CHROME to the path of Chromium" >&2; exit 1; }
-    export CHROME
+    GODOT=${GODOT:-$(node tools/godot.mjs)}
+    export CHROME GODOT
     npm run build
     # Each file opens several pages at once. With more files side by side, works wait for the machine and not for a person.
     node --test --test-concurrency=3 packages/*/tests/*.test.mjs eval/*.test.mjs

@@ -18,10 +18,10 @@ the format: nothing here may need it.
 spec/          the specification: a page per subject, and ayr.schema.json for the contents list
 tests/         the test collection: every rule has a test. files/, players/ and works/ are made by make.mjs from make/
 packages/      the npm packages, in TypeScript without a framework: sdk (what a work calls), file (reads, checks and packs files),
-               player (what answers a work), ayrport (the command and its test player)
+               player (what answers a work), ayrport (the command and its test player). godot is the add-on for Godot, in GDScript
 eval/          how usable the works of an AI model are: 20 ideas, 20 changes and what scores them
 tools/         spec.mjs (checks the pages and links), tables.mjs (what packages/file knows of Unicode and SPDX), release.mjs (packs),
-               verify.sh (everything CI runs)
+               godot.mjs (fetches Godot for tests), verify.sh (everything CI runs)
 cloudbuild/    CI; .github/workflows/ has the release and the checks of pull requests
 ```
 

@@ -1,0 +1,31 @@
+{
+  "id": "5b0f4a53-9a0c-4b0e-8f0c-2f5a0f6b6d11",
+  "creators": [{ "name": "The Ayrport format" }],
+  "cover": { "file": "about/cover.png", "alt": "A golden square on dark blue" },
+  "license": { "spdx": "Apache-2.0" },
+  "content": { "audience": "everyone", "notes": [] },
+  "accessibility": {
+    "features": ["none"],
+    "hazards": ["none"],
+    "controls": ["fullKeyboardControl"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "gamepad"] },
+  "chapters": [{ "id": "two", "title": "The second part" }],
+  "previews": [
+    {
+      "id": "square",
+      "mode": "challenge",
+      "title": "The square",
+      "objective": "Look at it",
+      "seconds": 5,
+      "continueAt": "two"
+    }
+  ],
+  "boards": [
+    { "id": "points", "title": "Points", "order": "highest", "format": "number", "decimals": 0 }
+  ],
+  "achievements": [
+    { "id": "first", "title": "First", "description": "The first one", "hidden": false }
+  ],
+  "uses": ["person"]
+}

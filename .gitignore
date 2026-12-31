@@ -8,3 +8,7 @@ dist/
 .idea/
 .vs/
 packages/file/src/schema.data.ts
+# Copies that the build puts into the add-on for Godot, and what Godot writes for itself.
+packages/godot/addons/ayrport/export/format.json
+packages/godot/addons/ayrport/page/ayrport.js
+.godot/
