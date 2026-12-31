@@ -2,12 +2,13 @@
 import type { Achievement } from '@jagveerllc/ayrport-file';
 import { type Finished, deviceServices, memoryShelf } from '../messages/index.js';
 import { type App, leaveMessage, ownerOf, pictureOf, withoutFile } from './app.js';
+import { desktop } from './desktop.js';
 import { type Way, lessMotion, startNext } from './details.js';
 import type { Opened } from './reader.js';
 import { type Running, run } from './run.js';
 import { NoWorkers, NotEmpty } from './slots.js';
 import { button, h, icon, lines, theirs } from './view.js';
-import { WAY_OUT, scoreOf, wholeOf } from './words.js';
+import { BACK, WAY_OUT, scoreOf, wholeOf } from './words.js';
 
 const SILENT = 'silent';
 
@@ -119,9 +120,15 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       h(
         'p',
         { role: 'alert' },
-        'This work doesn’t let go of the keyboard. To close it without a mouse, go to another tab and come back.'
+        'This work doesn’t let go of the keyboard. To close it without a mouse, ',
+        BACK ? `press ${BACK}.` : 'go to another tab and come back.'
       )
     );
+  };
+  /** When the work itself fills the screen, nobody sees what the player says. */
+  const showPlayer = () => {
+    if (document.fullscreenElement && document.fullscreenElement !== stage)
+      void document.exitFullscreen().catch(() => {});
   };
   /** Something of the player's over the work, which stops as long as it is there. */
   const lay = (name: string, ...parts: (Node | string | null | undefined | false)[]) => {
@@ -130,11 +137,13 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       ...parts.filter((part) => part !== null && part !== undefined && part !== false)
     );
     over.hidden = false;
+    showPlayer();
     pause.disabled = true;
     running?.host.pause();
     // Keys and taps don't reach what is below.
     if (running) running.frame.inert = true;
     last = null;
+    desktop?.covers(true);
     over.querySelector('button')?.focus();
     if (document.activeElement === running?.frame) takeBack();
   };
@@ -145,6 +154,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       running.frame.inert = false;
       running.frame.style.visibility = '';
       stubborn = false;
+      desktop?.covers(false);
       running.host.resume();
       // Firefox only notices a moment later that the frame isn't inert any more.
       const { frame } = running;
@@ -222,6 +232,20 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     return parts;
   }
 
+  /** A browser says this itself. Without it, a work in the full screen could look like anything on this computer. */
+  const wayOut = h('p', { class: 'way-out', popover: 'manual', role: 'status' });
+  let hiding: ReturnType<typeof setTimeout>;
+  function sayWayOut(isFull: boolean) {
+    clearTimeout(hiding);
+    wayOut.hidePopover();
+    wayOut.textContent = '';
+    if (!isFull) return;
+    // It comes to lie above what fills the screen.
+    wayOut.showPopover();
+    wayOut.textContent = 'Esc leaves the full screen';
+    hiding = setTimeout(() => wayOut.hidePopover(), 5000);
+  }
+
   const say = (...parts: (Node | string)[]) => {
     const line = h('p', null, parts);
     said.append(line);
@@ -240,7 +264,8 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       sound,
       full
     ),
-    stage
+    stage,
+    desktop ? wayOut : null
   );
   document.body.classList.add('playing');
   // A question before it had an entry of its own.
@@ -248,12 +273,13 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   else history.pushState({ playing: true }, '');
 
   // The way back asks first, because in some browsers a work can press it too.
+  const goBack = () => void (over.hidden ? cover() : leave());
   addEventListener('popstate', () => {
     if (leaving) return;
     back++;
-    if (over.hidden) void cover();
-    else void leave();
+    goBack();
   });
+  desktop?.onBack(goBack);
 
   // A work can keep all keys for itself. Whoever goes to another tab and comes back, or leaves the full screen, finds a way out
   // with the keyboard (ACC-7).
@@ -273,6 +299,9 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   });
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && loading.hidden) void cover();
+    // A work that is paused can take it again. It may leave by itself: when both do at once, it never gets it any more.
+    setTimeout(() => over.hidden || showPlayer(), 500);
+    if (desktop) sayWayOut(Boolean(document.fullscreenElement));
   });
   document.addEventListener('focusin', ({ target }) => {
     if (target !== running?.frame) last = target as HTMLElement;
@@ -326,7 +355,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       const reason = !records
         ? 'This window keeps nothing.'
         : keeping
-          ? 'The browser had no room to keep this file.'
+          ? 'There was no room to keep this file.'
           : 'The player keeps a file only when its work has started.';
       leaveMessage(await withoutFile(app, fingerprint, `${reason} Open it again to go on.`));
     }

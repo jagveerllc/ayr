@@ -1,0 +1,31 @@
+{
+  "name": "@jagveerllc/ayrport-desktop",
+  "productName": "Ayrport Player",
+  "version": "0.9.0-rc.1",
+  "description": "Opens .ayr files: games, stories, pictures and music, each in one file.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Jagveer Technologies LLC",
+    "email": "info@jagveer.com"
+  },
+  "homepage": "https://github.com/jagveerllc/ayr",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagveerllc/ayr.git",
+    "directory": "apps/desktop"
+  },
+  "private": true,
+  "signed": false,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node build.mjs",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --config packaging.mjs --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11"
+  }
+}

@@ -1,5 +1,6 @@
 // What a contents list says, in words for a person.
 import type { Board, Contents, ListedFile, Preview } from '@jagveerllc/ayrport-file';
+import { desktop } from './desktop.js';
 
 const ACTION: Record<string, string> = {
   play: 'Play',
@@ -122,9 +123,15 @@ export const dayOf = (time: string): string =>
 export const momentOf = (time: string): string =>
   new Date(time).toLocaleString('en', { ...DAY, hour: 'numeric', minute: '2-digit' });
 
+/** The app's key for the way back, which no work can keep. */
+export const BACK = desktop && (desktop.isMac ? '⌘[' : 'Alt+←');
+
 /** Said before a start and in a pause, because a work can keep keys for itself (ACC-7). */
-export const WAY_OUT =
-  'With the keyboard, Shift+Tab leads from the work back to the player. If the work keeps that key for itself, minimize this window and open it again, or go to another tab and come back: then the work waits, and you can close it.';
+export const WAY_OUT = `With the keyboard, Shift+Tab leads from the work back to the player. If the work keeps that key for itself, ${
+  BACK
+    ? `press ${BACK}: then the work waits. Press it again to close the work.`
+    : 'minimize this window and open it again, or go to another tab and come back: then the work waits, and you can close it.'
+}`;
 
 export const lengthOf = ({ seconds }: Preview): string =>
   seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;

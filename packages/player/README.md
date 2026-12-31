@@ -12,8 +12,8 @@ needs no network after the first time. It has no sign-in and no cookies, and sen
 ## Use it
 
 `ayrport play moon.ayr`, from [the command](../ayrport/README.md#play), opens it on your computer. A person chooses a file or drops it on the
-page. A computer that has the player installed as an app, which Chrome and Edge offer, also opens files with a double click. On a phone, the page
-offers to put the player on the home screen, or says how that goes in this browser.
+page. [The app for the desktop](../../apps/desktop/README.md) is this page in a window of its own and opens files with a double click. The page
+offers it to people on a computer, and says how to open it as long as it isn't signed. On a phone, it offers to put the player on the home screen, or says how that goes in this browser.
 
 Before anything of a work runs, the page shows its cover, its makers, its license and what the file says about its content, and asks where
 [the specification](../../spec/README.md) wants a question. While a work plays, the person can pause it, turn off its sound and fill the
@@ -65,7 +65,7 @@ A browser that has the player already gets a change of this page only with the n
 Your server's log is the only place where the player leaves something with you: it asks for its own files, for the examples, and for the answers to
 `CLEAR` and `WIPE` around each work and when one is removed. These have a number that is new every time and says nothing about the file.
 
-[`src/serve.ts`](src/serve.ts) is a small server that does all this for one computer.
+[`src/answers.ts`](src/answers.ts) has all these answers for one computer, and [`src/serve.ts`](src/serve.ts) is a small server with them.
 
 ## How it keeps a work apart
 
@@ -161,6 +161,7 @@ CHROME=/path/to/chrome node --test packages/player/tests/*.test.mjs
 | --- | --- |
 | `CHROME` | the path of Chrome or Chromium. Without it, the tests that need a browser are skipped |
 | `BROWSER=firefox` or `webkit` | another browser: the one that Playwright brings |
+| `BROWSER=desktop` | [the app](../../apps/desktop/README.md#test-it), when it is built |
 | `PLAYER=https://player.example/` | a player on a server instead of one on this computer |
 | `SHOW=1` | with a window. Some of the pictures in WebKit need one |
 

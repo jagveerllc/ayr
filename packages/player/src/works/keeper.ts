@@ -90,13 +90,55 @@ const ofRegistration = (
   );
 };
 
+/** `Object.keys` leaves out a key like `length`, which a storage has itself. */
+const keysOf = (storage: Storage) =>
+  Array.from({ length: storage.length }, (_, n) => storage.key(n)!);
+
+/** What Chrome still has of an older way to keep files, for a while (0) and for good (1). It isn't in the types any more. */
+type OldEntry = FileSystemEntry & {
+  remove(done: () => void, fail: (error: unknown) => void): void;
+  removeRecursively?(done: () => void, fail: (error: unknown) => void): void;
+};
+function oldFiles(kind: 0 | 1): Place {
+  const { webkitRequestFileSystem: open } = window as {
+    webkitRequestFileSystem?: (
+      kind: number,
+      size: number,
+      done: (system: FileSystem) => void,
+      fail: (error: unknown) => void
+    ) => void;
+  };
+  const entries = async () => {
+    const all: OldEntry[] = [];
+    if (!open) return all;
+    const { root } = await new Promise<FileSystem>((done, fail) => open(kind, 0, done, fail));
+    const reader = root.createReader();
+    // It gives a part of them each time, and none at the end.
+    for (let part; !part || part.length; all.push(...part))
+      part = await new Promise<OldEntry[]>((done, fail) =>
+        reader.readEntries((found) => done(found as OldEntry[]), fail)
+      );
+    return all;
+  };
+  return {
+    names: async () => (await entries()).map(({ name }) => name),
+    remove: async (name) => {
+      const entry = (await entries()).find((one) => one.name === name);
+      if (!entry) return;
+      await new Promise<void>((done, fail) =>
+        entry.removeRecursively ? entry.removeRecursively(done, fail) : entry.remove(done, fail)
+      );
+    },
+  };
+}
+
 const PLACES: Record<string, Place> = {
   localStorage: {
-    names: () => Object.keys(localStorage),
+    names: () => keysOf(localStorage),
     remove: (name) => localStorage.removeItem(name),
   },
   sessionStorage: {
-    names: () => Object.keys(sessionStorage),
+    names: () => keysOf(sessionStorage),
     remove: (name) => sessionStorage.removeItem(name),
   },
   database: {
@@ -121,6 +163,8 @@ const PLACES: Record<string, Place> = {
     },
     remove: async (name) => (await root()).removeEntry(name, { recursive: true }),
   },
+  'file for a while': oldFiles(0),
+  'file for good': oldFiles(1),
   bucket: { names: () => buckets?.keys() ?? [], remove: (name) => buckets!.delete(name) },
   ...ofRegistration({
     'header of the worker': {

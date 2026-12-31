@@ -17,6 +17,7 @@ import {
   pictureOf,
   saveProgress,
 } from './app.js';
+import { desktop } from './desktop.js';
 import { missingFor } from './missing.js';
 import { play } from './play.js';
 import type { Opened } from './reader.js';
@@ -334,7 +335,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
               h(
                 'p',
                 null,
-                'This work can’t start here. It needs what this browser or this player doesn’t have:'
+                `This work can’t start here. It needs what ${desktop ? 'this player' : 'this browser or this player'} doesn’t have:`
               ),
               h(
                 'ul',
@@ -372,7 +373,7 @@ export async function details(app: App, work: Work, said?: string): Promise<void
         h(
           'p',
           { class: 'small', id: 'motion-more' },
-          'Some works only follow the setting of your browser or your system.'
+          `Some works only follow the setting of your ${desktop ? '' : 'browser or your '}system.`
         ),
         !closesTheNetwork() &&
           h(

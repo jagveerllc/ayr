@@ -4,15 +4,15 @@
 import { type CLEAR, WIPE } from './protocol.js';
 
 /**
- * Says whether the server has answered. Without a network it doesn't. An answer to WIPE that comes late would take away what
- * the next work has left by then, and the worker that it needs. So this waits long for it, and the server is asked for it only
- * when it has just answered to CLEAR.
+ * Says whether the server has answered. Without a network it doesn't, but for one on this computer, which is quick. An answer
+ * to WIPE that comes late would take away what the next work has left by then, and the worker that it needs. So this waits long
+ * for it, and the server is asked for it only when it has just answered to CLEAR.
  */
 export const askServer = (address: typeof CLEAR | typeof WIPE): Promise<boolean> =>
   fetch(address + crypto.randomUUID(), {
     method: address === WIPE ? 'DELETE' : 'GET',
     cache: 'no-store',
-    signal: AbortSignal.timeout(address === WIPE ? 30_000 : navigator.onLine ? 3000 : 0),
+    signal: AbortSignal.timeout(address === WIPE ? 30_000 : navigator.onLine ? 3000 : 300),
   }).then(
     ({ status }) => status === 204,
     () => false

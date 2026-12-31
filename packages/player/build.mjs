@@ -9,6 +9,8 @@ import { build } from 'esbuild';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const { version } = JSON.parse(await readFile(here('package.json'), 'utf8'));
+/** Whether the app that the page offers has the signatures of Apple and Microsoft. */
+const { signed } = JSON.parse(await readFile(here('../../apps/desktop/package.json'), 'utf8'));
 const { resolve } = createRequire(import.meta.url);
 const [PLAYER, WORK] = [here('dist/site/player/'), here('dist/site/work/')];
 
@@ -26,7 +28,7 @@ async function script(path, texts = {}, format = 'iife') {
     legalComments: 'none',
     logLevel: 'warning',
     define: Object.fromEntries(
-      Object.entries({ VERSION: version, ...texts }).map(([name, text]) => [
+      Object.entries({ VERSION: version, SIGNED: signed, ...texts }).map(([name, text]) => [
         name,
         JSON.stringify(text),
       ])

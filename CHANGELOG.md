@@ -47,6 +47,9 @@ changes for people who have files, and for people who have programs.
   second below what the player laid over it.
 - The page of a work says which of its files an AI model made, wholly or in part, and names the makers and licenses of single files. It says
   only what the file says, and calls typefaces, the words in a JSON file and the pack of a Godot game by what they are.
+- The Ayrport Player as an app for macOS, Windows and Linux. It opens `.ayr` files with a double click, and no work can reach the internet
+  in it. The player in a browser offers it to people on a computer. Apple and Microsoft haven't signed it yet, so macOS and Windows warn about it: the
+  page says how to open it, and how to check the file.
 
 ## 0.9.0-rc.1
 
