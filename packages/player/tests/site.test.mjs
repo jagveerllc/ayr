@@ -2,6 +2,7 @@
 // it is one of those.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { Server } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pack } from '@jagveerllc/ayrport-file';
@@ -396,6 +397,34 @@ document.body.append('ready');
     await page.getByRole('button', { name: 'Close' }).last().click();
     await page.getByText('keeps a file only when its work has started').waitFor();
     await context.close();
+  });
+
+  test('keeps what a work leaves, also when a slow server takes away late what was there before', async (t) => {
+    if (process.env.PLAYER) return t.skip('its server is somewhere else');
+    const own = await Browser.open();
+    t.after(() => own.close());
+    const { port } = new URL(own.server.address);
+    const { emit } = Server.prototype;
+    let answered;
+    const answer = new Promise((done) => (answered = done));
+    t.mock.method(Server.prototype, 'emit', function (event, ...about) {
+      const go = () => emit.call(this, event, ...about);
+      const [{ url }, response] = event === 'request' ? about : [{}];
+      if (this.address()?.port !== Number(port) || !url?.startsWith('/__ayr/wipe-')) return go();
+      response.once('close', answered);
+      return setTimeout(go, 5000);
+    });
+    const player = await own.page(await own.person());
+    await player.choose(file('silent'));
+    await player.start();
+    await player.page.locator('.loading').waitFor({ state: 'hidden' });
+    const inside = player.work.locator('body');
+    await inside.evaluate(() => localStorage.setItem('mine', 'yes'));
+    await answer;
+    await player.page.waitForTimeout(500);
+    assert.equal(await inside.evaluate(() => localStorage.getItem('mine')), 'yes');
+    const answers = await inside.evaluate(async () => (await fetch('/player.js')).status);
+    assert.equal(answers, 200, 'the worker is gone');
   });
 
   test('saves progress as a file, and brings it to another browser', async () => {

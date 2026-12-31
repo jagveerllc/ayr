@@ -3,15 +3,17 @@
 // whole domain belong to the player's own.
 import { type CLEAR, WIPE } from './protocol.js';
 
-/** Says whether the server has answered. Without a network it doesn't. */
+/**
+ * Says whether the server has answered. Without a network it doesn't. An answer to WIPE that comes late would take away what
+ * the next work has left by then, and the worker that it needs. So this waits long for it, and the server is asked for it only
+ * when it has just answered to CLEAR.
+ */
 export const askServer = (address: typeof CLEAR | typeof WIPE): Promise<boolean> =>
-  Promise.race([
-    fetch(address + crypto.randomUUID(), {
-      method: address === WIPE ? 'DELETE' : 'GET',
-      cache: 'no-store',
-    }).then(
-      ({ status }) => status === 204,
-      () => false
-    ),
-    new Promise<false>((done) => setTimeout(done, navigator.onLine ? 3000 : 0, false)),
-  ]);
+  fetch(address + crypto.randomUUID(), {
+    method: address === WIPE ? 'DELETE' : 'GET',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(address === WIPE ? 30_000 : navigator.onLine ? 3000 : 0),
+  }).then(
+    ({ status }) => status === 204,
+    () => false
+  );

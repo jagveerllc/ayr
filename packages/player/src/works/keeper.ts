@@ -209,7 +209,7 @@ async function byServer(address: typeof CLEAR | typeof WIPE): Promise<boolean> {
 
 /** Everything goes in two ways: the server's, which also takes what this page can't name, and one that needs no network. */
 async function clear(): Promise<string[]> {
-  const answered = await byServer(WIPE);
+  const answered = (await byServer(CLEAR)) && (await byServer(WIPE));
   const left = cookies().map((name) => `cookie ${name}`);
   if (answered) {
     // The worker comes anew, and with it everything that a browser keeps for one. Safari leaves the old one there, and Chrome

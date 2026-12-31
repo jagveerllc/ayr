@@ -12,6 +12,8 @@ changes for people who have files, and for people who have programs.
   still waits for a press in the work.
 - A player may refuse that a work puts its own pages into frames, so a work can't count on it.
 - A player may pack a file for the way (`Content-Encoding`). `Content-Length` is then the length of what is sent.
+- With a slow server, a work waits until the player has taken away what the last one left. That could come late and take what the new
+  work had just kept, or leave its page empty.
 
 ## 0.9.0-rc.1
 
