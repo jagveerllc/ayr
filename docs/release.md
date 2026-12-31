@@ -5,22 +5,26 @@ The npm packages in `packages/` and the specification share one version. A publi
 1. On `main`: set the new version in `package.json`, in each `packages/*/package.json`, in `apps/desktop/package.json` and in the add-on for
    Godot (`packages/godot/addons/ayrport/plugin.cfg`), and give it a section at the top of [CHANGELOG.md](../CHANGELOG.md). Wait for the
    green build.
-2. Create the tag `vX.Y.Z` on that commit. Tags can't be moved or deleted.
+2. Create the tag `vX.Y.Z` on that commit, once the version may go out: nobody is asked after that. Tags can't be moved or deleted.
 3. The workflow [release](../.github/workflows/release.yml) runs every check again, packs the packages and writes
-   `artifacts/manifest.json` with their hashes. Its second job waits for the approval of a maintainer in the environment `release`.
-4. After the approval it publishes exactly those files, with npm's provenance. No key is stored anywhere: npm accepts the workflow
-   itself. The job can be run again: a package that is already there with the same content is left alone, and different content stops it.
+   `artifacts/manifest.json` with their hashes.
+4. When every check has passed, its second job publishes exactly those files, with npm's provenance. No key is stored anywhere: npm
+   accepts the workflow itself, with the environment `release`, which takes only tags `v*`. With a required reviewer that environment also
+   waits for an approval. The job can be run again: a package that is already there with the same content is left alone, and different
+   content stops it.
 5. The next job makes the page of the release on GitHub, with the add-on for Godot, `ayrport-godot-X.Y.Z.zip`, because it isn't on npm.
 6. Beside that, macOS, Windows and Linux each build [the app for the desktop](../apps/desktop/README.md). For macOS and Windows, a job of its
    own packs it, and [signs it](#signatures-of-the-app) after an approval in the environment `signing`. Then each system installs what came out and
    opens a file with it. The last job puts the installers and their hashes on the page and makes it the latest one. Until then, websites and the app itself go on with the
    version before. Nothing of this holds up npm, and each job can be run again.
 
-A version like `1.0.0-rc.1` is published under npm's tag `next`, so nobody gets it without asking.
+A version like `1.0.0-rc.1` is published under npm's tag `next`, so nobody gets it without asking. Only a package's first version
+becomes `latest` too.
 
-The first version of a new package is published by hand once, because npm can only trust a workflow for a package that exists. For that,
-take the archives that the workflow made (`packages` in the run's artifacts), so that its last job finds the same content. Then let npm
-trust the workflow. Without `--allow-publish` it may only stage a version:
+The first version of a new package is published by hand once, because npm can only trust a workflow for a package that exists. The second
+job stops at such a package. Take the archives that the workflow made (`packages` in the run's artifacts), wait until npm shows that
+version of each, and run the job again: it finds the same content. Then let npm trust the workflow. Without `--allow-publish` it may only
+stage a version:
 
 ```sh
 npm trust github <package> --repo jagveerllc/ayr --file release.yml --env release --allow-publish
