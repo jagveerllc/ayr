@@ -250,6 +250,22 @@ test('says failed when a service has a mistake, and nothing about it', async (t)
   assert.equal(errors.mock.callCount(), 1);
 });
 
+test('says failed when an addition answers with something that can’t be sent', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const leave = (given) => (given.now ? 'gone' : { leave() {} });
+  const { greet } = open({ additions: { 'example.com:rooms': { leave } } });
+  const { got, send } = await greet();
+  const request = 'example.com:rooms.leave';
+  await send({ id: 1, request }, { id: 2, request, with: { now: true } });
+  assert.deepEqual(
+    got.map(({ id, result, error }) => [id, result ?? error.code]),
+    [
+      [1, 'failed'],
+      [2, 'gone'],
+    ]
+  );
+});
+
 test('hears only events that have the right form', async () => {
   const { greet, heard } = open();
   const { send } = await greet();

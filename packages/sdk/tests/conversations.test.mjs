@@ -109,6 +109,17 @@ const WORDS = {
     (work) => assert.equal(work.state, 'saving'),
     (work) => assert.equal(work.state, 'not saved'),
   ],
+  'sends-a-lost-save-again': [
+    async (work) => {
+      work.first = work.player.saves.save('main', { level: 1 }).catch((error) => error.code);
+    },
+    async (work) => {
+      assert.equal(await work.first, 'failed');
+      work.second = [];
+      void work.player.saves.save('main', { level: 2 }).then((saved) => work.second.push(saved));
+    },
+    ({ second }) => assert.equal(second[0].revision, 2),
+  ],
   'follows-events': [
     ({ clock }) => assert.ok(!clock.goes() && !clock.state.sounds),
     ({ clock }) => assert.ok(clock.goes() && !clock.state.sounds),

@@ -177,7 +177,8 @@ The same value is what `JSON.parse` makes of what `JSON.stringify` wrote. So `-0
 **MSG-15** (player) When the data of a `saves.save` is the same JSON value as what is stored, and `revision` is the one
 that was sent when the stored save was made, the player MUST answer as if it had just stored it.
 
-A work whose answer got lost can therefore send the same request again.
+After `failed`, a work can't know whether its data was stored. When it sends the same request again before anything
+newer, it gets the revision in both cases.
 
 **MSG-16** (work) A work MUST check what it loads: an older or a newer version can have written it. It SHOULD say that
 something is saved only after the answer.

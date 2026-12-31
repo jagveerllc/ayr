@@ -75,6 +75,12 @@ export interface Lists {
 
 export type Answer = { result: unknown } | { error: { code: string; message: string } };
 
+/** The answer after a mistake of the player. The work hears nothing about it. */
+export function failed(error: unknown): Answer {
+  console.error(error);
+  return { error: { code: 'failed', message: 'Something went wrong. Try again.' } };
+}
+
 const slotOf = ({ slot }: Values) =>
   typeof slot === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(slot)
     ? slot
@@ -220,8 +226,7 @@ export function createAnswers(
       } catch (error) {
         if (error instanceof RequestError)
           return { error: { code: error.code, message: error.message } };
-        console.error(error);
-        return { error: { code: 'failed', message: 'Something went wrong. Try again.' } };
+        return failed(error);
       }
     },
   };

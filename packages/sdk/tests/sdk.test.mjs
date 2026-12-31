@@ -1,6 +1,7 @@
 // What the SDK does for a maker beyond the conversations of the test collection.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createAnswers, keepSaves, shelfOn } from '../dist/messages.js';
 import { open, rest, storage } from './page.mjs';
 
 /** A page with a player that has answered the greeting. */
@@ -82,6 +83,99 @@ test('says when another window has saved, and goes on once that is loaded', asyn
   assert.deepEqual(page.said[3].with, { slot: 'main', revision: 10 });
   await page.tell({ id: 4, result: null });
   assert.equal(await gone, undefined);
+});
+
+/** A page with a player that keeps saves. `serve` answers what is asked, and can lose some of the answers. */
+async function kept() {
+  const { page, player } = await played();
+  const values = new Map();
+  const shelf = shelfOn({
+    get: (name) => values.get(name),
+    names: () => values.keys(),
+    write: (changes) => changes.forEach((value, name) => values.set(name, value)),
+  });
+  const { answer } = createAnswers({ saves: keepSaves(shelf, '1.0.0') });
+  /**
+   * Gives the data of what is asked, or `null` for a request without any. The first answers are errors with these codes:
+   * after `failed` it is done all the same.
+   */
+  const serve = async (...codes) => {
+    const asked = [];
+    for (await rest(); page.said.length;) {
+      const { id, request, with: about } = page.said.shift();
+      asked.push(about.data ?? null);
+      const code = codes.shift();
+      const answered = !code || code === 'failed' ? await answer(request, about) : null;
+      await page.tell({ id, ...(code ? { error: { code, message: 'No.' } } : answered) });
+    }
+    return asked;
+  };
+  return { player, serve, answer, stored: () => values.get('data/main') };
+}
+
+test('goes on saving when the answer to a save or a delete got lost', async () => {
+  const { player, serve, stored } = await kept();
+  const save = (data) => code(player.saves.save('main', data));
+  const lost = save('one');
+  assert.deepEqual(await serve('failed'), ['one']);
+  assert.equal(await lost, 'failed');
+
+  // The same again is the request that got lost, and nothing newer goes before it.
+  const all = [save('one')];
+  assert.deepEqual(await serve('failed'), ['one']);
+  all.push(save('two'));
+  assert.deepEqual(await serve('failed'), ['one']);
+  all.push(save('three'));
+  assert.deepEqual(await serve(undefined, 'failed'), ['one', 'three']);
+  all.push(save('four'));
+  assert.deepEqual(await serve(), ['three', 'four']);
+  assert.deepEqual(await Promise.all(all), ['failed', 'failed', 'failed', 'worked']);
+  all.push(save('five'));
+  assert.deepEqual(await serve(), ['five']);
+
+  const gone = code(player.saves.delete('main'));
+  assert.deepEqual(await serve('failed'), [null]);
+  assert.equal(await gone, 'failed');
+  const next = save('six');
+  assert.deepEqual(await serve(), [null, 'six']);
+  assert.equal(await next, 'worked');
+  const last = [save('seven')];
+  await serve('failed');
+  last.push(code(player.saves.delete('main')));
+  assert.deepEqual(await serve(), ['seven', null]);
+  assert.deepEqual(await Promise.all(last), ['failed', 'worked']);
+  assert.equal(stored(), undefined);
+});
+
+test('sends what is newer when what got lost is refused, but not when the player is busy', async () => {
+  const { player, serve } = await kept();
+  const save = (data) => code(player.saves.save('main', data));
+  // A clear answer leaves nothing open.
+  const all = [save('busy')];
+  await serve('busy');
+  all.push(save('large'));
+  assert.deepEqual(await serve('something-new'), ['large']);
+  all.push(save('small'));
+  assert.deepEqual(await serve('busy'), ['large']);
+  all.push(save('small'));
+  assert.deepEqual(await serve('full'), ['large', 'small']);
+  assert.deepEqual(await Promise.all(all), ['busy', 'something-new', 'busy', 'worked']);
+});
+
+test('still says when another window has saved after an answer got lost', async () => {
+  const { player, serve, answer } = await kept();
+  const save = (data) => code(player.saves.save('main', data));
+  const all = [save('mine')];
+  await serve('failed');
+  await answer('saves.save', { slot: 'main', data: 'theirs', revision: 1 });
+  all.push(save('newer'));
+  assert.deepEqual(await serve(), ['mine', 'newer']);
+  assert.deepEqual(await Promise.all(all), ['failed', 'conflict']);
+  const loaded = player.saves.load('main');
+  all.push(save('newest'));
+  assert.deepEqual(await serve(), [null, 'newest']);
+  assert.equal((await loaded).data, 'theirs');
+  assert.equal(await all[2], 'worked');
 });
 
 test('joins changes of the settings that wait', async () => {

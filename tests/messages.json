@@ -854,6 +854,26 @@
       ]
     },
     {
+      "id": "sends-a-lost-save-again",
+      "rules": ["MSG-15"],
+      "for": "work",
+      "about": "A save is stored, and its answer gets lost. The work sends the same request again before anything newer, so that nothing is in conflict.",
+      "steps": [
+        {"do":"Open the page in a frame."},
+        {"work":{"ayr":"hello","versions":["<number>"]},"target":"*","only":true},
+        {"player":{"ayr":"welcome","version":1,"player":{"name":"Example Player","version":"1.0.0"},"language":"en","preview":null,"chapter":null,"sound":true,"paused":false,"reducedMotion":false,"services":["saves","settings","scores","achievements"]},"port":true},
+        {"do":"Save {\"level\":1} in the slot main."},
+        {"work":{"id":"<number 1>","request":"saves.save","with":{"slot":"main","data":{"level":1},"revision":null}}},
+        {"player":{"id":"<number 1>","error":{"code":"failed","message":"Try again."}}},
+        {"do":"Save {\"level\":2} in the slot main."},
+        {"work":{"id":"<number 2>","request":"saves.save","with":{"slot":"main","data":{"level":1},"revision":null}}},
+        {"player":{"id":"<number 2>","result":{"slot":"main","revision":1,"savedAt":"2026-12-31T12:00:00Z","savedBy":"1.0.0"}}},
+        {"work":{"id":"<number 3>","request":"saves.save","with":{"slot":"main","data":{"level":2},"revision":1}}},
+        {"player":{"id":"<number 3>","result":{"slot":"main","revision":2,"savedAt":"2026-12-31T12:00:01Z","savedBy":"1.0.0"}}},
+        {"then":"The work can say that the second one is saved."}
+      ]
+    },
+    {
       "id": "follows-events",
       "rules": ["MSG-23"],
       "for": "work",

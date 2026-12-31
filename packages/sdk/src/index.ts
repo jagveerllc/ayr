@@ -3,6 +3,7 @@
 import { type Services, createAnswers } from './answers.js';
 import {
   type Achievement,
+  type ErrorCode,
   RequestError,
   MOST,
   type Result,
@@ -15,6 +16,7 @@ import {
   type Welcome,
   inTurn,
   isObject,
+  isSame,
   refuse,
 } from './forms.js';
 import { keepSaves, keepSettings, shelfOn } from './keeping.js';
@@ -32,6 +34,17 @@ const MOST_ERRORS = 10;
 const MOST_SAID = 100;
 /** With these a browser can take a page as used, and allows it to sound. */
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'];
+/** Errors that say that nothing was done. After any other, a work can't know. */
+const REFUSED: readonly string[] = [
+  'unsupported',
+  'unavailable',
+  'invalid',
+  'not-found',
+  'conflict',
+  'too-large',
+  'full',
+  'busy',
+] satisfies ErrorCode[];
 /** Starting a sound fails with these before the first tap, and when it is stopped at once. Neither is a mistake. */
 const SILENT = ['NotAllowedError', 'AbortError'];
 
@@ -85,6 +98,12 @@ interface Waiting<T> {
   promise: Promise<unknown>;
 }
 
+/** A request that changes a slot. */
+interface Change {
+  request: string;
+  about: { slot: string; revision: number | null };
+}
+
 /** The way to the player. */
 class Player {
   static {
@@ -112,6 +131,8 @@ class Player {
   readonly #running = new Set<Promise<unknown>>();
   /** For each slot, the revision that the work knows. */
   readonly #revisions = new Map<string, number | null>();
+  /** For each slot, the change that ended without a clear answer. */
+  readonly #unclear = new Map<string, Change>();
   readonly #turns = new Map<string, ReturnType<typeof inTurn>>();
   readonly #waiting = new Map<string, Waiting<unknown>>();
 
@@ -257,6 +278,7 @@ class Player {
       this.#next(`save ${slot}`, async () => {
         const save = (await this.request('saves.load', { slot })) as Save | null;
         this.#revisions.set(slot, save?.revision ?? null);
+        this.#unclear.delete(slot);
         return save;
       }),
 
@@ -270,19 +292,13 @@ class Player {
         `save ${slot}`,
         copyOf(data),
         (_, newer) => newer,
-        async (newest) => {
-          const about = { slot, data: newest, revision: this.#revisions.get(slot) ?? null };
-          const saved = (await this.request('saves.save', about)) as SaveInfo;
-          this.#revisions.set(slot, saved.revision);
-          return saved;
-        }
+        (newest) => this.#change('saves.save', slot, { data: newest }) as Promise<SaveInfo>
       ),
 
     /** Empties a slot that this page has loaded, listed or saved. */
     delete: (slot: string): Promise<void> =>
       this.#next(`save ${slot}`, async () => {
-        await this.request('saves.delete', { slot, revision: this.#revisions.get(slot) ?? null });
-        this.#revisions.set(slot, null);
+        await this.#change('saves.delete', slot);
       }),
   };
 
@@ -362,6 +378,7 @@ class Player {
     this.#send = (request, about) => this.#ask(port, request, about);
     // What it knew was in the browser's storage.
     this.#revisions.clear();
+    this.#unclear.clear();
     port.onmessage = ({ data }) => this.#received(data);
     for (const message of this.#said.splice(0)) port.postMessage(message);
     this.#hear('welcome', { ...welcome });
@@ -485,6 +502,37 @@ class Player {
     return promise;
   }
 
+  /**
+   * Changes a slot. A change before it that ended without a clear answer goes first, once more: when it was done, the slot
+   * has a revision that the work doesn't know, and the player gives it for the same request (MSG-15).
+   */
+  async #change(request: string, slot: string, more: object = {}): Promise<unknown> {
+    const change = () => ({
+      request,
+      about: { slot, ...more, revision: this.#revisions.get(slot) ?? null },
+    });
+    const unclear = this.#unclear.get(slot);
+    if (unclear && !isSame(unclear, change()))
+      await this.#sendChange(unclear).catch((error: unknown) => {
+        // Refused, for example because there is no room for it. The new one can be smaller.
+        if (codeOf(error) === 'busy' || !REFUSED.includes(codeOf(error))) throw error;
+      });
+    return this.#sendChange(change());
+  }
+
+  async #sendChange(change: Change): Promise<unknown> {
+    const { slot } = change.about;
+    try {
+      const saved = (await this.request(change.request, change.about)) as SaveInfo | null;
+      this.#revisions.set(slot, saved?.revision ?? null);
+      this.#unclear.delete(slot);
+      return saved;
+    } catch (error) {
+      if (!REFUSED.includes(codeOf(error))) this.#unclear.set(slot, change);
+      throw error;
+    }
+  }
+
   /** Tells the player where a script fails, and never the text of the error (MSG-24). */
   #watchErrors() {
     const known = new Set<string>();
@@ -517,6 +565,8 @@ class Player {
     });
   }
 }
+
+const codeOf = (error: unknown) => (error instanceof RequestError ? error.code : '');
 
 /** Calls a function of the work. When it fails, the others still get their turn. */
 function call<T>(listener: (value: T) => unknown, value: T): unknown {

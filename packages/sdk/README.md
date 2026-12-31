@@ -1,7 +1,7 @@
 # ayrport-sdk
 
 What a work in an [`.ayr` file](../../README.md) calls to talk to its player: it saves progress, keeps settings and scores, unlocks
-achievements, stops when the person looks away and says that it is finished. One file of 25 KB, `ayrport.js`, that goes into the
+achievements, stops when the person looks away and says that it is finished. One file of 28 KB, `ayrport.js`, that goes into the
 work. It needs nothing else, and nothing of it is loaded from anywhere.
 
 A work that uses it also runs without a player: on any website, or while you make it. Then its saves stay in that browser.
@@ -128,6 +128,9 @@ Each of them gives back a function that ends it.
 | `person.get()` | `{ name }`, which is `null` unless the person agreed |
 
 Save as often as you like. While one save is on its way, only the newest of those after it is sent.
+
+After `failed`, nobody knows whether the data was stored: perhaps only the answer got lost. The next save, or `delete`, in that slot first
+sends the one before it again, so this doesn't end in a `conflict`.
 
 A request that fails throws a `RequestError`, and its `code` says why. These need an answer in the work:
 

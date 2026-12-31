@@ -12,6 +12,7 @@ import {
   type Welcome,
   bytesOf,
   createAnswers,
+  failed,
   inTurn,
   isJson,
   isObject,
@@ -287,9 +288,15 @@ export class Host {
       if (this.#answers.names.includes(service)) this.#lines.set(service, (line = inTurn()));
       else line = (job) => Promise.resolve(job());
     const running = line(async () => {
-      const answer = await this.#answers.answer(request, message['with']);
+      let answer = await this.#answers.answer(request, message['with']);
       open.delete(id);
-      port.postMessage({ id, ...answer });
+      try {
+        port.postMessage({ id, ...answer });
+      } catch (error) {
+        // An addition answered with something that the browser can't send, such as a function.
+        answer = failed(error);
+        port.postMessage({ id, ...answer });
+      }
       if ('error' in answer) return this.#on.answered?.(request, answer.error.code);
       this.#on.answered?.(request);
       const unlocked = answer.result as { id: string; new: boolean };
