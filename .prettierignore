@@ -2,3 +2,5 @@
 *.md
 cloudbuild/
 artifacts/
+# One test, or one step of it, is one line.
+tests/*.json

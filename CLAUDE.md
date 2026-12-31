@@ -9,12 +9,14 @@ the format: nothing here may need it.
 | Before changing | Read |
 |---|---|
 | a rule of the format | [spec/README.md](spec/README.md), [spec/versions.md](spec/versions.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |
+| a test file, or a rule's test | [tests/README.md](tests/README.md) |
 | versions or packages that get published | [docs/release.md](docs/release.md) |
 
 ## Layout
 
 ```text
 spec/          the specification: a page per subject, and ayr.schema.json for the contents list
+tests/         the test collection: every rule has a test. files/, players/ and works/ are made by make.mjs from make/
 packages/      the npm packages, in TypeScript without a framework
 tools/         spec.mjs (checks the pages and links), release.mjs (packs), verify.sh (everything CI runs)
 cloudbuild/    CI; .github/workflows/ has the release and the checks of pull requests
@@ -26,6 +28,7 @@ cloudbuild/    CI; .github/workflows/ has the release and the checks of pull req
 npm ci
 npm test                       # format, specification, links, unit tests
 npm run format
+node tests/make.mjs            # after a change in tests/make/, limits.json, lists.json or messages.json
 node tools/spec.mjs --list     # every rule as JSON
 bash tools/verify.sh           # what CI runs
 ```
