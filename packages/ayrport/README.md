@@ -74,7 +74,21 @@ It fills in what you don't need to write yourself:
 The same files always give the same `.ayr` file, on every computer.
 
 **What nobody wants to give away.** It stops at private keys, at values that look like passwords or keys of a service, and at source
-maps, and says where they are. It can miss some, so look yourself too. `--allow index.js.map` lets one file in.
+maps, and says where they are. It can miss some, so look yourself too.
+
+```text
+FAIL Moon 1.0.0
+     error: index.pck: It has a key of Google in it, at byte 48213. [SEC-23] --allow google-key:1a2b3c4d
+     Nothing was written.
+     What is meant to be in the file goes in with the --allow that stands behind it.
+```
+
+Take the key out. Only when everybody may have it, pack with what stands behind it: `ayrport pack moon --allow google-key:1a2b3c4d`.
+That is for this one key, wherever it is, and it stays the same when the rest of the work changes. Another key stops the command again,
+also in the same file. A program finds the same text as `allow` in `--json`.
+
+The letters and digits at its end are a short hash. The key itself is never printed. But somebody could guess a weak password and
+compare, so don't show the message of a password to others.
 
 **What stays out.** Files with a dot in front, such as `.env` and `.git`, and `node_modules`, links and older `.ayr` files don't go
 in. The command names them. A file that `files` names goes in all the same.

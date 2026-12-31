@@ -18,6 +18,8 @@ export interface Problem {
   message: string;
   /** The name of the entry it is about. */
   entry?: string;
+  /** For something that looks like a password or a key (SEC-23): what `pack` takes in `allow` to let exactly this in. */
+  allow?: string;
 }
 
 export const error = (rule: string, message: string, entry?: string): Problem => ({

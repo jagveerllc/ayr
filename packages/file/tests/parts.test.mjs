@@ -1,16 +1,18 @@
 // The parts that the test collection doesn't reach, and what has to agree with the specification.
 import Ajv from 'ajv/dist/2020.js';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { build } from '../../../tests/make/work.mjs';
 import { licenseProblem } from '../dist/license.js';
 import { readJson } from '../dist/json.js';
-import { sizeOf, typeOf } from '../dist/media.js';
 import { Checker } from '../dist/schema.js';
 import { secretsIn } from '../dist/secrets.js';
+import { Sha256 } from '../dist/sha256.js';
 import * as words from '../dist/words.js';
-import { FORMAT, LIMITS, check } from '../dist/index.js';
+import { COVER } from '../../../tests/make/picture.mjs';
+import { FORMAT, LIMITS, check, pictureOf, typeOf } from '../dist/index.js';
 
 const text = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const schema = JSON.parse(text('spec/ayr.schema.json'));
@@ -149,13 +151,85 @@ test('takes a word in a story for no secret', () => {
   assert.equal(found(' '.repeat(2 ** 20 - 20) + key), true);
 });
 
+test('names each thing that looks like a key by itself, with its place and never with its value', () => {
+  const key = (end) => ['AIza', 'x'.repeat(34), end].join('');
+  const seen = (text, name = 'a.js') => secretsIn(name, Buffer.from(text));
+  const [one, two, ...others] = seen(`a\n"${key(1)}" "${key(1)}"\n${' '.repeat(300)}${key(2)}`);
+  assert.deepEqual(others, []);
+  assert.equal(one.message, 'It has a key of Google in it, in line 2.');
+  assert.equal(two.message, 'It has a key of Google in it, in line 3 at byte 300.');
+  assert.match(one.allow, /^google-key:[0-9a-f]{8}$/);
+  assert.notEqual(one.allow, two.allow);
+  // The same key is the same wherever it is, also behind a name and in a file that has no lines.
+  const [moved, ...none] = seen(`\0\n const apiKey = "${key(1)}";`, 'index.pck');
+  assert.deepEqual([moved.allow, none], [one.allow, []]);
+  assert.equal(moved.message, 'It has a key of Google in it, at byte 19.');
+
+  // A private key begins like every other, and a token of a service often with the number of the account.
+  const pem = (letter) =>
+    `-----BEGIN ${'PRIVATE'} KEY-----\n${letter.repeat(64)}\n-----END ${'PRIVATE'} KEY-----`;
+  const token = (end) => ['xoxb', '1'.repeat(12), '2'.repeat(12), end.repeat(24)].join('-');
+  for (const text of [pem, token]) {
+    assert.equal(seen(text('a'))[0].allow, seen(`x = "${text('a')}"`)[0].allow);
+    assert.notEqual(seen(text('a'))[0].allow, seen(text('b'))[0].allow);
+  }
+  // At the border of two pieces it is found once.
+  for (const at of [2 ** 20 - 10, 2 ** 20 - 1, 2 ** 20, 2 ** 20 + 300])
+    assert.deepEqual(
+      seen(' '.repeat(at) + key(1)).map(({ allow }) => allow),
+      [one.allow]
+    );
+
+  // Of a file that is a key only its content counts, and of a source map its name, because that changes with every build.
+  const same = (name) => seen('a', name)[0].allow === seen('b', name)[0].allow;
+  assert.deepEqual([same('.env'), same('a.js.map')], [false, true]);
+  // Nobody reads hundreds of lines. The last one is for the file as it is.
+  const many = (end) => seen(Array.from({ length: 30 }, (_, i) => key(i % 9) + i).join(' ') + end);
+  const all = (count) =>
+    seen(Array.from({ length: count }, (_, i) => `password: "abcdefg${i + 10}"`).join('\n'));
+  assert.equal(many('').length, 9);
+  assert.equal(all(20).length, 20);
+  assert.equal(all(21).length, 21);
+  assert.match(all(21).at(-1).allow, /^more:/);
+  assert.notEqual(all(21).at(-1).allow, all(22).at(-1).allow);
+});
+
+test('hashes in pieces what the hash of Node gives for the whole', () => {
+  const bytes = Buffer.from(Array.from({ length: 700 }, (_, i) => (i * 7919) >> 3));
+  for (let size = 0; size <= 200; size++)
+    for (const piece of [1, 63, 64, 65, 700]) {
+      const hash = new Sha256();
+      for (let at = 0; at < size; at += piece)
+        hash.add(bytes.subarray(at, Math.min(at + piece, size)));
+      const whole = createHash('sha256').update(bytes.subarray(0, size)).digest('hex');
+      assert.equal(hash.end(), whole, `${size} in pieces of ${piece}`);
+    }
+  // Its length in bits doesn't fit into four bytes any more.
+  const [ours, theirs, mib] = [new Sha256(), createHash('sha256'), Buffer.alloc(2 ** 20, 'ayr')];
+  for (let i = 0; i < 513; i++) theirs.update(mib) && ours.add(mib);
+  assert.equal(ours.end(), theirs.digest('hex'));
+});
+
 test('knows the types of files and the sizes of pictures', () => {
   assert.equal(typeOf('a/B.PNG'), 'image/png');
   assert.equal(typeOf('a.b/c'), 'application/octet-stream');
   const webm = (codecs) => Buffer.from(`\x1a\x45\xdf\xa3 ${codecs}`, 'latin1');
   assert.equal(typeOf('a.webm', webm('A_OPUS')), 'audio/webm');
   assert.equal(typeOf('a.webm', webm('V_VP9 A_OPUS')), 'video/webm');
-  assert.equal(sizeOf(Buffer.from('nothing')), null);
+  const { width, height, ...cover } = pictureOf(COVER);
+  assert.deepEqual(cover, { type: 'image/png', moves: false });
+  assert.deepEqual([width, height], [COVER.readUInt32BE(16), COVER.readUInt32BE(20)]);
+  // Another first part than the one with the size, no size, the end of the file in a header, and pictures that aren't for this.
+  const change = (at, bytes) => Buffer.concat([COVER.subarray(0, at), Buffer.from(bytes)]);
+  for (const wrong of [
+    change(12, 'IDAT'),
+    Buffer.concat([change(16, [0, 0, 0, 0]), COVER.subarray(20)]),
+    COVER.subarray(0, 20),
+    Buffer.from('GIF89a\x01\0\x01\0', 'latin1'),
+    Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+    Buffer.alloc(0),
+  ])
+    assert.equal(pictureOf(wrong), null);
 });
 
 test('says what a file is that is no .ayr file', async () => {

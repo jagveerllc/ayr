@@ -7,7 +7,7 @@ import {
   isPicture,
   isStored,
   isText,
-  sizeOf,
+  pictureOf,
   typeProblem,
 } from './media.js';
 import { type Problem, error, quote, warning } from './problem.js';
@@ -156,7 +156,8 @@ export class Look {
     deflated = false
   ) {
     const say = (problem: Problem) => this.problems.push(problem);
-    for (const sentence of secretsIn(path, bytes)) say(warning('SEC-23', sentence, path));
+    for (const { message, allow } of secretsIn(path, bytes))
+      say({ ...warning('SEC-23', message, path), allow });
     if (!listed) return;
     const { type } = listed;
     this.#names.push(path);
@@ -215,7 +216,7 @@ export class Look {
         error('LIST-8', `The cover has to be a PNG, JPEG or WebP picture, and it is ${type}.`, path)
       );
     if (typeProblem(type, bytes)) return;
-    const size = sizeOf(bytes);
+    const size = pictureOf(bytes);
     if (!size) return say(error('LIST-8', "The cover can't be read as a picture.", path));
     const { width, height, moves } = size;
     if (moves)

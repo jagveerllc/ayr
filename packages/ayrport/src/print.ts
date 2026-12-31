@@ -15,20 +15,21 @@ export const json = (value: unknown) => plain(JSON.stringify(value));
 
 export const say = (text: string) => console.log(text);
 
-/** The errors and then the warnings. The same one about several files is one line. */
+/** The errors and then the warnings. The same one about several files is one line. Behind a secret is what lets it in. */
 export function problemLines(problems: readonly Problem[]): string[] {
   const groups = new Map<string, Problem & { entries: string[] }>();
   for (const problem of problems) {
-    const key = JSON.stringify([problem.level, problem.rule, problem.message]);
+    const key = JSON.stringify([problem.level, problem.rule, problem.message, problem.allow]);
     const group = groups.get(key) ?? { ...problem, entries: [] };
     if (problem.entry !== undefined) group.entries.push(problem.entry);
     groups.set(key, group);
   }
   return [...groups.values()]
     .sort((a, b) => Number(a.level === 'warning') - Number(b.level === 'warning'))
-    .map(({ level, rule, message, entries }) => {
+    .map(({ level, rule, message, allow, entries }) => {
       const where = entries.length ? `${some(entries)}: ` : '';
-      return `     ${level}: ${where}${line(message)} [${rule}]`;
+      const permission = allow && level === 'error' ? ` --allow ${line(allow)}` : '';
+      return `     ${level}: ${where}${line(message)} [${rule}]${permission}`;
     });
 }
 

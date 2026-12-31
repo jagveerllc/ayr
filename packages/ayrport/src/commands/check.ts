@@ -9,7 +9,8 @@ export const HELP = `ayrport check <file or folder>...
 Says whether an .ayr file follows every rule that a program can check, and what could be better. Reads every file in it.
 A folder is checked as if it were packed. Nothing is written, and nothing is sent anywhere. Exits with 1 when something is wrong.
 
-  --json    print one line of JSON for each work`;
+  --allow <finding>   as in ayrport pack, for a folder
+  --json              print one line of JSON for each work`;
 
 /** What `--json` prints. */
 interface Said {
@@ -29,7 +30,11 @@ export async function run(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    options: {
+      allow: { type: 'string', multiple: true },
+      json: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
   });
   if (values.help || !positionals.length) {
     say(HELP);
@@ -37,7 +42,7 @@ export async function run(args: string[]): Promise<number> {
   }
   let [failed, explained] = [false, false];
   for (const path of positionals) {
-    const said = await look(path);
+    const said = await look(path, values.allow ?? []);
     failed ||= !said.ok;
     explained ||= said.problems.length > 0;
     say(values.json ? json(said) : lines(said));
@@ -46,12 +51,12 @@ export async function run(args: string[]): Promise<number> {
   return failed ? 1 : 0;
 }
 
-async function look(path: string): Promise<Said> {
+async function look(path: string, allow: string[]): Promise<Said> {
   const found = await stat(path).catch(() => null);
   if (!found) throw new Error(`${path} isn't there.`);
   if (found.isDirectory()) {
     const { files, leftOut } = await filesIn(path);
-    const draft = await checkDraft(files);
+    const draft = await checkDraft(files, { allow });
     const { ok, contents, fingerprint, problems } = draft;
     return {
       file: path,

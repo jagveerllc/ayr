@@ -112,27 +112,39 @@ export const isStored = (type: string): boolean => /^(audio|video)\//.test(type)
 export const isCommon = (type: string): boolean =>
   /^image\/(png|jpeg|gif|webp|svg\+xml)$|^audio\/(mpeg|wav|webm)$|^video\/webm$/.test(type);
 
-export interface Size {
+interface Size {
   width: number;
   height: number;
   moves: boolean;
 }
 
-/** The size of a PNG, JPEG or WebP and whether it moves, from its headers alone. Nothing is unpacked (SEC-15). */
-export function sizeOf(bytes: Uint8Array): Size | null {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  try {
-    if (bytes[0] === 0x89) return sizeOfPng(view, bytes);
-    if (bytes[0] === 0xff) return sizeOfJpeg(view);
-    return ascii(bytes, 8, 12) === 'WEBP' ? sizeOfWebp(view, bytes) : null;
-  } catch (cause) {
-    // It ends in the middle of a header.
-    if (cause instanceof RangeError) return null;
-    throw cause;
-  }
+/** A picture that a player can show outside of the work, with its size in pixels. */
+export interface Picture extends Size {
+  type: 'image/png' | 'image/jpeg' | 'image/webp';
 }
 
-function sizeOfPng(view: DataView, bytes: Uint8Array): Size {
+/**
+ * What a PNG, JPEG or WebP is by its first bytes, whatever its name and type say, or `null` when it is something else. It
+ * reads the headers alone, so nothing is unpacked before somebody has looked at the size (SEC-15).
+ */
+export function pictureOf(bytes: Uint8Array): Picture | null {
+  const kind = KINDS.find(([, , is]) => is(bytes));
+  const type = kind?.[1][0];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  let size: Size | null = null;
+  try {
+    if (type === 'image/png') size = sizeOfPng(view, bytes);
+    else if (type === 'image/jpeg') size = sizeOfJpeg(view);
+    else if (type === 'image/webp') size = sizeOfWebp(view, bytes);
+  } catch (cause) {
+    // It ends in the middle of a header.
+    if (!(cause instanceof RangeError)) throw cause;
+  }
+  return size?.width && size.height ? { type: type as Picture['type'], ...size } : null;
+}
+
+function sizeOfPng(view: DataView, bytes: Uint8Array): Size | null {
+  if (ascii(bytes, 12, 16) !== 'IHDR') return null;
   let moves = false;
   for (let at = 8; ; at += 12 + view.getUint32(at)) {
     const chunk = ascii(bytes, at + 4, at + 8);

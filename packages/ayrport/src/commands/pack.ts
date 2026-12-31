@@ -14,7 +14,8 @@ The same files always give the same .ayr file. It also takes an .ayr file, to pa
 
   --out <file>        where to write it. Without it, <name of the folder>.ayr in the folder where you are
   --without-source    leave out source/, what the work was made from. Everybody who has the file can read what is in there
-  --allow <name>      this file may go in although it looks like a password, a key or a source map, may be repeated
+  --allow <finding>   let in one thing that looks like a password, a key or a source map. The command says what to write here.
+                      May be repeated
   --replace           write over a file that is another work, or the same version with something else in it
   --json              print the result as JSON`;
 
@@ -158,7 +159,6 @@ function lines(
   refusal: string | null
 ): string {
   const title = titleOf(contents) || line(basename(resolve(path)));
-  const secrets = problems.filter(({ level, rule }) => level === 'error' && rule === 'SEC-23');
   return [
     size === null ? `FAIL ${title}` : `ok   ${title}: ${line(out)}, ${sizeOf(size)}`,
     ...problemLines(problems),
@@ -171,10 +171,8 @@ function lines(
     ...(size !== null ? [`     fingerprint: ${fingerprint}`] : []),
     ...(refusal ? [`     ${line(refusal)}`] : []),
     ...(size === null ? [NOTHING] : []),
-    ...(secrets.length
-      ? [
-          `     If that is meant to be in the file: ${[...new Set(secrets.map(({ entry }) => `--allow ${line(entry!)}`))].join(' ')}`,
-        ]
+    ...(problems.some(({ level, allow }) => level === 'error' && allow)
+      ? ['     What is meant to be in the file goes in with the --allow that stands behind it.']
       : []),
     ...(problems.length ? [RULES] : []),
   ].join('\n');

@@ -30,7 +30,10 @@ export interface DraftFile {
 export interface PackOptions {
   /** Leaves out what is in `source/`. The contents list still has its SHA-256, so it is the same version (SRC-5). */
   withoutSource?: boolean;
-  /** Names of files that may go in although they look like something that nobody wants to give away (SEC-23). */
+  /**
+   * Lets in what looks like something that nobody wants to give away (SEC-23). Each is the `allow` of a problem, and is only
+   * for what that problem is about, not for the rest of the file.
+   */
   allow?: readonly string[];
 }
 
@@ -321,7 +324,7 @@ async function prepare(files: Iterable<DraftFile>, options: PackOptions, keep: b
   // Nothing of this kind goes in before somebody has said so.
   const allowed = new Set(options.allow);
   for (const problem of problems)
-    if (problem.rule === 'SEC-23' && !allowed.has(problem.entry!)) problem.level = 'error';
+    if (problem.rule === 'SEC-23' && !allowed.has(problem.allow!)) problem.level = 'error';
   draft.ok = !problems.some(({ level }) => level === 'error');
   // The order of the bytes of the names, with the source and META-INF/ last.
   const last = ({ name }: Content) => (isUnlisted(name) ? 1 : 0);

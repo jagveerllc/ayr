@@ -8,7 +8,7 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { build } from '../../../tests/make/work.mjs';
-import { check, open, pack } from '../dist/index.js';
+import { check, checkDraft, open, pack } from '../dist/index.js';
 import { large, small } from './cases.mjs';
 
 const executablePath = process.env.CHROME;
@@ -70,24 +70,47 @@ describe('in a browser', { skip: executablePath ? false : 'CHROME is not set' },
       assert.equal(JSON.parse((await there(id)).json).ok, true, id);
   });
 
+  test('a large film can be read in parts, and only when all of it is right', async () => {
+    const answers = await page.evaluate(async () => {
+      const { open, pack } = await import('/file.js');
+      const work = await open(await (await fetch('/right-everything')).blob());
+      const film = new Uint8Array(40 * 2 ** 20).map((_, i) => i >> 3);
+      film.set([0x1a, 0x45, 0xdf, 0xa3]);
+      const files = [...work.entries.keys()].map((name) => ({ name, read: () => work.read(name) }));
+      const { parts } = await pack([...files, { name: 'film.webm', read: () => film }]);
+      const { at } = (await open(new Blob(parts))).entries.get('film.webm');
+      const part = async (blob) => {
+        const work = await open(blob);
+        const bytes = await work.part('film.webm', 30_000_000, 30_000_003).catch((error) => error);
+        return bytes.answer ?? String([...bytes]);
+      };
+      const whole = new Blob(parts);
+      const wrong = new Blob([whole.slice(0, at + 9), new Uint8Array([7]), whole.slice(at + 10)]);
+      return [await part(whole), await part(wrong)];
+    });
+    const byte = (30_000_000 >> 3) & 0xff;
+    assert.deepEqual(answers, [String([byte, byte, byte]), 'damaged']);
+  });
+
   test('the same files make the same bytes', async () => {
     for (const id of ['right-everything', 'right-source', 'right-sound']) {
       const file = await open(build(cases.get(id)));
       const names = [...file.entries.keys()];
       const files = names.map((name) => ({ name, read: () => file.read(name) }));
-      const { parts } = await pack(files, { allow: names });
+      const allow = (await checkDraft(files)).problems.flatMap(({ allow }) => allow ?? []);
+      const { parts } = await pack(files, { allow });
       const hash = createHash('sha256');
       for (const part of parts) hash.update(part);
       const other = await page.evaluate(
-        async ([id, names]) => {
+        async ([id, names, allow]) => {
           const { open, pack } = await import('/file.js');
           const file = await open(await (await fetch(`/${id}`)).blob());
           const files = names.map((name) => ({ name, read: () => file.read(name) })).reverse();
-          const { parts } = await pack(files, { allow: names });
+          const { parts } = await pack(files, { allow });
           const bytes = await new Blob(parts).arrayBuffer();
           return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
         },
-        [id, names]
+        [id, names, allow]
       );
       assert.equal(other, hash.digest('hex'), id);
     }

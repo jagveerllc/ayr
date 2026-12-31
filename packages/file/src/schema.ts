@@ -51,7 +51,7 @@ const FORMS: Record<string, string> = {
   $id: '1 to 64 letters, digits, "_" or "-", and begin with a letter or a digit',
   $name: 'a name such as "saves", or one behind the domain of its inventor: "example.com:rooms"',
   $language: 'a language such as "en" or "pt-BR"',
-  $address: 'an address that begins with "https://" or "http://"',
+  $address: 'an address that begins with https:// or http://',
   $sha256: 'a SHA-256: 64 digits from 0 to f',
   $path: 'the name of a file, without \\ : * ? " < > | # %',
   $entry: 'the name of a page, such as "index.html" or "index.html?level=2"',

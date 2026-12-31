@@ -37,6 +37,10 @@ const errors = ({ problems }) =>
   problems
     .filter(({ level }) => level === 'error')
     .map(({ rule, entry }) => (entry ? `${rule} ${entry}` : rule));
+/** What lets in everything in these files that looks like a password or a key. */
+const allowed = async (files) => ({
+  allow: (await checkDraft(files)).problems.flatMap(({ allow }) => allow ?? []),
+});
 const right = async (list, files, options) => {
   const packed = await pack(work(list, files), options);
   assert.deepEqual(errors(packed), []);
@@ -132,13 +136,13 @@ test('makes the same bytes from the same files, in whatever order they come', as
 test('packs every right case of the collection again without changing what it says', async () => {
   for (const one of small.filter(({ valid }) => valid)) {
     const file = await open(build(one));
-    const names = [...file.entries.keys()];
-    const packed = await pack(filesOf(file), { allow: names });
+    const options = await allowed(filesOf(file));
+    const packed = await pack(filesOf(file), options);
     assert.deepEqual(errors(packed), [], one.id);
     assert.equal(packed.fingerprint, file.fingerprint, one.id);
     const checked = await check(bytesOf(packed));
     assert.ok(checked.ok, `${one.id}: ${errors(checked)}`);
-    const again = await pack(filesOf(await open(bytesOf(packed))), { allow: names });
+    const again = await pack(filesOf(await open(bytesOf(packed))), options);
     assert.deepEqual(bytesOf(again), bytesOf(packed), one.id);
   }
 });
@@ -148,8 +152,8 @@ const { tests: tools } = JSON.parse(await readFile(new URL('tools.json', collect
 for (const { id, open: from, do: what, change, kept = [], keptInSource = [], ...then } of tools)
   test(`tools.json: ${id}`, async () => {
     const file = await open(await readFile(new URL(from, collection)));
-    const allow = [...file.entries.keys()];
     const files = filesOf(file);
+    const { allow } = await allowed(files);
     if (what === 'pack twice') {
       const packed = await pack(files, { allow });
       assert.deepEqual([...(await open(bytesOf(packed))).entries.keys()], then.entries);
@@ -226,8 +230,17 @@ test('stops at what nobody wants to give away, in the work and in its source (le
       (name) => `SEC-23 ${inside}${name}`
     );
     assert.deepEqual(errors(packed).sort(), found);
-    const allow = Object.keys(files);
-    assert.deepEqual(errors(await pack(work({}, files), { allow })), []);
+    const options = await allowed(work({}, files));
+    assert.equal(options.allow.length, 3);
+    assert.deepEqual(errors(await pack(work({}, files), options)), []);
+    // It is for these three, and not for what is added to the same file later.
+    const added = `${given['service.js']}\n${given['key.pem'].replace('AAAA', 'BBBB')}`;
+    const more = await pack(work({}, { ...files, [`${inside}service.js`]: added }), options);
+    assert.deepEqual(errors(more), [`SEC-23 ${inside}service.js`]);
+    assert.deepEqual(
+      errors(await pack(work({}, files), { allow: Object.keys(files) })).sort(),
+      found
+    );
     if (inside) assert.deepEqual(errors(await pack(work({}, files), { withoutSource: true })), []);
   }
   // Named in the list, it is meant to be there, and is looked at like the others.

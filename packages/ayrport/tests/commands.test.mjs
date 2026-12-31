@@ -115,10 +115,14 @@ test('pack stops at keys, and says what it left out', async () => {
   const stopped = await ayrport(path, 'pack', 'moon');
   assert.equal(stopped.code, 1);
   assert.match(stopped.said, /error: index\.js\.map: .*\[SEC-23\]/);
-  assert.match(stopped.said, /--allow index\.js\.map/);
+  const [, allow] = /\[SEC-23\] --allow (source-map:[0-9a-f]{8})\n/.exec(stopped.said);
+  assert.match(stopped.said, /goes in with the --allow that stands behind it/);
   assert.deepEqual(await readdir(path), ['moon']);
-  const { code, said } = await ayrport(path, 'pack', 'moon', '--allow', 'index.js.map');
+  const { code, said } = await ayrport(path, 'pack', 'moon', '--allow', allow);
   assert.equal(code, 0, said);
+  assert.match(said, /warning: index\.js\.map: .*\[SEC-23\]\n/);
+  assert.equal((await ayrport(path, 'check', 'moon')).code, 1);
+  assert.equal((await ayrport(path, 'check', 'moon', '--allow', allow)).code, 0);
   const [, out] = /left out: (.*)/.exec(said);
   assert.deepEqual(out.split(', ').sort(), ['.env', 'link.txt (a link)', 'node_modules/']);
 });

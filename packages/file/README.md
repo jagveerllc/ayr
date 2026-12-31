@@ -31,6 +31,16 @@ open](../../spec/container.md) gets `size`, and `LARGE` has the most that this p
 
 Something else to read from, such as a file on a disk, is an object with `size` and `read(from, to)`.
 
+**A large film** doesn't have to be in memory as a whole. `await work.part('film.webm', from, to)` gives some of its bytes, for a
+player that answers a request for a range. The first call compares all of the film, piece by piece, which takes about a second for
+100 MiB on a computer. The next ones only read what they give, so nobody else may be able to change the file in the meantime. What
+isn't `stored` (`work.entries.get(name).stored`) is unpacked as a whole each time: use `read` for that, and keep what it gives.
+Sounds and films are always stored.
+
+**A picture outside of the work**, such as its cover in a list: `pictureOf(bytes)` gives the `type` that its first bytes say, its
+`width` and `height` in pixels, and whether it `moves`. It gives `null` for everything but a PNG, JPEG or WebP. Look at the size
+before you show the picture ([SEC-15](../../spec/security.md)).
+
 What is in a file was written by a stranger. Show names and texts as text, never as HTML.
 
 ## Check a file
@@ -52,6 +62,7 @@ program can check. Each problem has:
 | `rule` | The number of the rule in the specification, such as `ZIP-3` |
 | `message` | A sentence for a person |
 | `entry` | The file inside it that this is about, if it is about one |
+| `allow` | Only for something that looks like a password, a key or a source map: what [`pack`](#pack-a-work) takes to let it in |
 
 `answer` is what a reader makes of the file: `open`, `refuse`, `damaged`, `version` or `size`. `contents` is there as far as it
 could be read. When the answer isn't `open`, any member of it can be missing or something else than it should be.
@@ -75,6 +86,8 @@ It fills in what [the command](../ayrport/README.md#pack) fills in, and gives `p
 give the same bytes in every browser and in Node, in whatever order they come. `checkDraft` says the same without packing.
 
 - `withoutSource` leaves out `source/`. The contents list stays as it was, so it is the same version of the work.
-- `allow` has the names of files that may go in although they look like a password, a key or a source map.
+- `allow` lets in what looks like a password, a key or a source map. It takes the `allow` of each such problem, after a person has
+  looked at it: `['google-key:1a2b3c4d']`. That is its kind and a short hash of the key itself, so another key in the same file
+  stops the work again.
 - Tell the person `leftOut`, the files that didn't go in, and that everybody who gets the file can read its source when
   `sourceFiles` isn't 0.

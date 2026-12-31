@@ -1,6 +1,6 @@
 // Opens an .ayr file as the specification asks of every reader (ZIP-19, ZIP-20): it refuses what breaks a rule before it uses
 // anything of it, and gives no byte of an entry before it has compared all of them.
-import { type Source, crc32, readAhead, sha256, sourceOf } from './bytes.js';
+import { PIECE, type Source, crc32, readAhead, sha256, sourceOf } from './bytes.js';
 import {
   type Contents,
   FORMAT,
@@ -14,6 +14,7 @@ import {
 import { readJson } from './json.js';
 import { namesProblems } from './names.js';
 import { type Answer, type Problem, Refused, error, quote } from './problem.js';
+import { Sha256 } from './sha256.js';
 import { type Entry, MEDIA_TYPE, locate, readDirectory, unpack } from './zip.js';
 
 /** The largest file that a reader opens, in bytes and entries (ZIP-16). `entry` and `unpacked` count after unpacking. */
@@ -37,6 +38,9 @@ export interface OpenOptions {
   limits?: Limits;
 }
 
+/** How large an entry can be that `part` compares as a whole. */
+const SMALL = 16 * 2 ** 20;
+
 /** An .ayr file that follows every rule that a reader checks. */
 export interface AyrFile {
   contents: Contents;
@@ -51,6 +55,12 @@ export interface AyrFile {
    * is in `META-INF/` is in no list, so only the ZIP says something about it.
    */
   read(name: string): Promise<Uint8Array>;
+  /**
+   * The bytes of an entry from `from` up to `to`, for a film that is too large to be in memory as a whole. The first call
+   * compares all of the entry, piece by piece, and fails like `read`. The next ones read their bytes only, so nobody else may
+   * be able to change the file (ZIP-20). An entry that isn't `stored` is unpacked as a whole each time.
+   */
+  part(name: string, from: number, to: number): Promise<Uint8Array>;
 }
 
 /** All that could be found out about a file. `file` is there when the answer is `open`. */
@@ -186,26 +196,63 @@ export async function examine(whole: Source, limits: Limits = LIMITS): Promise<E
   hashes.set('ayr.json', found.fingerprint!);
   if (sourceList) hashes.set('source/source.json', contents.source!.sha256);
 
+  const find = (name: string): Entry => {
+    const entry = entries.get(name);
+    if (!entry) throw new Error(`There is no ${quote(name)} in the file.`);
+    return entry;
+  };
+  /** Fails when an entry isn't what the lists say. `hash` is its SHA-256, or `null` when the ZIP already says something else. */
+  const compare = (name: string, hash: string | null) => {
+    const damaged = (rule: string, message: string) =>
+      new Refused('damaged', [error(rule, message, name)]);
+    if (hash === null)
+      throw damaged('ZIP-10', "The entry is damaged. It doesn't unpack to what the ZIP says.");
+    if (hash !== (hashes.get(name) ?? hash))
+      throw damaged(
+        'ZIP-20',
+        "The entry is damaged, or was changed. Its SHA-256 isn't the one in the list."
+      );
+  };
+
+  /** The entries that `part` has compared, or is comparing. */
+  const compared = new Map<string, Promise<void>>();
+  const compareInPieces = async (name: string, { at, size, packedSize, crc }: Entry) => {
+    const hash = new Sha256();
+    let sum = 0;
+    for (let done = 0; done < packedSize; done += PIECE) {
+      const piece = await whole.read(at + done, at + Math.min(done + PIECE, packedSize));
+      sum = crc32(piece, sum);
+      hash.add(piece);
+    }
+    compare(name, size === packedSize && sum === crc ? hash.end() : null);
+  };
+
   const file: AyrFile = {
     contents,
     fingerprint: found.fingerprint!,
     source: sourceList,
     entries,
     async read(name) {
-      const entry = entries.get(name);
-      if (!entry) throw new Error(`There is no ${quote(name)} in the file.`);
-      const damaged = (rule: string, message: string) =>
-        new Refused('damaged', [error(rule, message, name)]);
-      const bytes = await unpack(whole, entry);
-      if (!bytes)
-        throw damaged('ZIP-10', "The entry is damaged. It doesn't unpack to what the ZIP says.");
-      const hash = hashes.get(name);
-      if (hash !== undefined && (await sha256(bytes)) !== hash)
-        throw damaged(
-          'ZIP-20',
-          "The entry is damaged, or was changed. Its SHA-256 isn't the one in the list."
-        );
-      return bytes;
+      const bytes = await unpack(whole, find(name));
+      compare(name, bytes && (await sha256(bytes)));
+      return bytes!;
+    },
+    async part(name, from, to) {
+      const entry = find(name);
+      if (!(from >= 0 && from <= to && to <= entry.size))
+        throw new RangeError(`${quote(name)} has ${entry.size} bytes, not ${from} to ${to}.`);
+      if (!entry.stored) return (await file.read(name)).subarray(from, to);
+      let right = compared.get(name);
+      if (!right) {
+        // What is small goes through the browser's own SHA-256, which is many times as fast.
+        right =
+          entry.size > SMALL ? compareInPieces(name, entry) : file.read(name).then(() => undefined);
+        compared.set(name, right);
+        // It can also fail because the file couldn't be read, and that may work the next time.
+        right.catch(() => compared.delete(name));
+      }
+      await right;
+      return whole.read(entry.at + from, entry.at + to);
     },
   };
   return { ...found, answer: 'open', file };

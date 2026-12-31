@@ -19,6 +19,9 @@ export function sourceOf(input: Blob | Uint8Array | Source): Source {
   return input;
 }
 
+/** How much of something large is looked at in one go. */
+export const PIECE = 2 ** 20;
+
 const AHEAD = 2 ** 14;
 
 /** Reads a little ahead, because the headers of small entries stand close to each other. */
@@ -43,8 +46,9 @@ const TABLE = new Int32Array(256).map((_, byte) => {
   return byte;
 });
 
-export function crc32(bytes: Uint8Array): number {
-  let crc = -1;
+/** `before` is that of the bytes in front of these. */
+export function crc32(bytes: Uint8Array, before = 0): number {
+  let crc = ~before;
   for (let i = 0; i < bytes.length; i++) crc = TABLE[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8);
   return ~crc >>> 0;
 }
