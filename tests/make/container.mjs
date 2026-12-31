@@ -81,6 +81,12 @@ export const container = [
   right('right-modes', ['ZIP-5'], 'The attributes say that two entries are regular files, with the Unix modes 644 and 755.', {
     entries: (entries) => on(PAGE, { attributes: REGULAR })(on('ayr.json', { attributes: 0o100755 * 0x10000 })(entries)),
   }),
+  right('right-mode-only', ['ZIP-5'], 'The attributes have the Unix mode 600 without a type of file, and the bits of DOS for hidden and read-only.', {
+    entries: on(PAGE, { attributes: 0o000600 * 0x10000 + 3 }),
+  }),
+  right('right-level-flags', ['ZIP-7'], 'The bits 1 and 2 of the flags say how hard the tool tried. They are set for a compressed and for a stored entry.', {
+    entries: (entries) => on(PAGE, { flags: 2 })(on('media/cover.png', { flags: 6 })(entries)),
+  }),
   right('right-names', ['ZIP-7', 'ZIP-11', 'ZIP-12'], 'Names have spaces, signs, letters of several scripts and a moon.', {
     files: Object.fromEntries(
       ["a b/(1) 'x' & [y] + {z}, ~=@!$;^`.txt", 'Größe/日本語/Ελλάδα.txt', '.hidden', 'moon 🌙.txt', 'no-extension'].map((name) => [name, { data: name, type: 'text/plain' }])
@@ -126,7 +132,6 @@ export const container = [
     ['folder-mode', 0o040755, 'a folder'],
     ['device', 0o020666, 'a device'],
     ['pipe', 0o010644, 'a named pipe'],
-    ['no-type', 0o000600, 'nothing that has a type: only the mode 600 is there'],
   ].map(([name, mode, is]) =>
     wrong(`zip-5-${name}`, ['ZIP-5'], `The attributes say that index.html is ${is}.`, { entries: on(PAGE, { attributes: mode * 0x10000 }) })
   ),
@@ -167,11 +172,13 @@ export const container = [
   // ZIP-7
   ...[
     [0, 'encrypted'],
-    [1, 'packed with the best compression'],
     [3, 'followed by a data descriptor, which is there'],
+    [4, 'compressed with a method that nobody has'],
     [5, 'a patch'],
     [6, 'encrypted with a strong method'],
+    [7, 'something that ZIP has no meaning for'],
     [13, 'listed in an encrypted directory'],
+    [15, 'something that ZIP has no meaning for'],
   ].map(([bit, meaning]) =>
     wrong(`zip-7-flag-${bit}`, ['ZIP-7'], `Bit ${bit} of the flags says that index.html is ${meaning}.`, { entries: (entries) => on(PAGE, flagged(entries.find(({ name }) => name === PAGE), bit))(entries) })
   ),
@@ -207,10 +214,11 @@ export const container = [
   right('zip-9-many', ['ZIP-9', 'ZIP-17'], '65,536 entries, with the end records of ZIP64. All but four are in META-INF/, because the contents list has no room for so many. The classic end record has its largest values.', () => ({ files: many(65532, 'META-INF/') }), { answer: ['open', 'size'], large: true }),
 
   // ZIP-10, ZIP-18 and ZIP-20: what only unpacking shows
-  wrong('zip-10-crc', ['ZIP-10'], 'Both headers have the same wrong CRC-32 for text.txt. Its size and SHA-256 are right.', packed(deflate(Buffer.from(TEXT)), TEXT, { crc: 1 }), { answer: ['open', 'damaged'], entry: 'text.txt' }),
-  wrong('zip-10-crc-list', ['ZIP-10'], 'Both headers have the same wrong CRC-32 for ayr.json.', { entries: on('ayr.json', { crc: 1 }) }, { answer: ['refuse', 'damaged'] }),
-  wrong('zip-10-more-behind', ['ZIP-10'], 'Bytes follow after the last Deflate block of text.txt, inside its compressed size. What it unpacks to is right.', packed(Buffer.concat([deflate(Buffer.from(TEXT)), Buffer.from('hidden')]), TEXT), { answer: ['open', 'damaged'], entry: 'text.txt' }),
-  wrong('zip-10-no-last-block', ['ZIP-10'], 'No Deflate block of text.txt says that it is the last one.', packed(deflate(Buffer.from(TEXT), { unfinished: true }), TEXT), { answer: ['open', 'damaged'], entry: 'text.txt' }),
+  wrong('zip-10-crc', ['ZIP-10', 'ZIP-20'], 'Both headers have the same wrong CRC-32 for text.txt. Its size and SHA-256 are right.', packed(deflate(Buffer.from(TEXT)), TEXT, { crc: 1 }), DAMAGED),
+  wrong('zip-10-crc-list', ['ZIP-10', 'ZIP-19'], 'Both headers have the same wrong CRC-32 for ayr.json.', { entries: on('ayr.json', { crc: 1 }) }),
+  wrong('zip-10-crc-mimetype', ['ZIP-10', 'ZIP-19'], 'Both headers have the same wrong CRC-32 for mimetype.', { entries: on('mimetype', { crc: 1 }) }),
+  wrong('zip-10-more-behind', ['ZIP-10', 'ZIP-20'], 'Bytes follow after the last Deflate block of text.txt, inside its compressed size. What it unpacks to is right.', packed(Buffer.concat([deflate(Buffer.from(TEXT)), Buffer.from('hidden')]), TEXT), DAMAGED),
+  wrong('zip-10-no-last-block', ['ZIP-10', 'ZIP-20'], 'No Deflate block of text.txt says that it is the last one.', packed(deflate(Buffer.from(TEXT), { unfinished: true }), TEXT), DAMAGED),
   wrong('zip-10-cut', ['ZIP-10', 'ZIP-20'], 'The second half of the Deflate data of text.txt is missing.', packed(half(deflate(Buffer.from(TEXT))), TEXT), DAMAGED),
   wrong('zip-10-broken', ['ZIP-10', 'ZIP-20'], 'The Deflate data of text.txt begins with a kind of block that there isn’t.', packed(Buffer.from([7, 0, 0, 0]), TEXT), DAMAGED),
   wrong('zip-10-too-far', ['ZIP-10', 'ZIP-20'], 'The Deflate data of text.txt repeats something from before its beginning.', packed(deflateTooFar(), Buffer.alloc(13, 65)), DAMAGED),
@@ -218,7 +226,7 @@ export const container = [
   wrong('zip-10-stored-sizes', ['ZIP-10'], 'cover.png is stored, and its size isn’t its compressed size.', {
     entries: (entries) => entries.map((entry) => (entry.name === 'media/cover.png' ? { ...entry, size: entry.data.length + 1 } : entry)),
     listed: (files) => files.map((file) => (file.path === 'media/cover.png' ? { ...file, size: file.size + 1 } : file)),
-  }),
+  }, { answer: ['refuse', 'damaged'], entry: 'media/cover.png' }),
   wrong('zip-18-more', ['ZIP-10', 'ZIP-18', 'ZIP-20'], 'text.txt unpacks to more than its size. The SHA-256 is that of its first bytes, so who stops there and compares finds nothing.', {
     files: { 'text.txt': { data: TEXT.slice(0, 500), zip: { method: 8, packed: deflate(Buffer.from(TEXT)) } } },
   }, DAMAGED),
@@ -249,14 +257,17 @@ export const container = [
   wrong('zip-14-folder', ['ZIP-14'], 'A name is also a folder of another one: a and a/b.txt.', { files: { a: { data: 'One', type: 'text/plain' }, 'a/b.txt': 'Two' } }),
   wrong('zip-15-ayr', ['ZIP-15'], 'A file is in __ayr/, which belongs to players.', withName('__ayr/start.txt')),
   wrong('zip-15-source', ['ZIP-15'], 'A file is in Source/.', withName('Source/a.txt')),
+  wrong('zip-15-source-file', ['ZIP-15'], 'A file is called source, like the folder.', withName('source')),
   wrong('zip-15-meta-inf', ['ZIP-15'], 'A file is in meta-inf/.', withName('meta-inf/a.txt')),
 
   // ZIP-16 and ZIP-17, from limits.json
   right('zip-16-size', ['ZIP-16'], `The file has ${LIMITS.file} bytes, the most that every reader opens.`, fileOf(LIMITS.file), { large: true }),
   right('zip-16-entries', ['ZIP-16'], `The file has ${LIMITS.entries} entries, the most that every reader opens.`, () => ({ files: many(LIMITS.entries - 4) }), { large: true }),
-  right('zip-16-unpacked', ['ZIP-16'], `The entries have ${LIMITS.unpacked} bytes after unpacking, the most that every reader opens.`, unpackedTo(LIMITS.unpacked), { large: true }),
+  right('zip-16-entry', ['ZIP-16'], `One entry has ${LIMITS.entry} bytes after unpacking, the most that every reader opens.`, () => ({ files: zeros('fill.bin', LIMITS.entry) }), { large: true }),
+  right('zip-16-unpacked', ['ZIP-16'], `The entries have ${LIMITS.unpacked} bytes after unpacking, the most that every reader opens. None is too large.`, unpackedTo(LIMITS.unpacked), { large: true }),
   right('zip-17-size', ['ZIP-17'], `The file has ${LIMITS.file + 1} bytes, one more than every reader has to open.`, fileOf(LIMITS.file + 1), { large: true, answer: ['open', 'size'] }),
   right('zip-17-entries', ['ZIP-17'], `The file has ${LIMITS.entries + 1} entries, one more than every reader has to open.`, () => ({ files: many(LIMITS.entries - 3) }), { large: true, answer: ['open', 'size'] }),
+  right('zip-17-entry', ['ZIP-17'], `One entry has ${LIMITS.entry + 1} bytes after unpacking, one more than every reader has to open.`, () => ({ files: zeros('fill.bin', LIMITS.entry + 1) }), { large: true, answer: ['open', 'size'] }),
   right('zip-17-unpacked', ['ZIP-17'], `The entries have ${LIMITS.unpacked + 1} bytes after unpacking, one more than every reader has to open.`, unpackedTo(LIMITS.unpacked + 1), { large: true, answer: ['open', 'size'] }),
 ];
 
@@ -324,33 +335,38 @@ function many(count, folder = 'many/') {
   return Object.fromEntries(Array.from({ length: count }, (_, i) => [`${folder}${i}.txt`, String(i)]));
 }
 
-/** A work with one file that brings `measure` to exactly `wanted`. */
-function filled(measure, wanted, zip) {
-  return (test) => {
-  const change = (length) => {
-    const data = Buffer.alloc(length);
-    return { files: { 'fill.bin': { data, zip: zip(data) } } };
-  };
+/** A file of that many zeros, which are small when they are compressed. */
+function zeros(name, length) {
+  return { [name]: { data: Buffer.alloc(length), zip: { method: 8, packed: deflateRun(0, length) } } };
+}
+
+/** A work whose last file brings `measure` to exactly `wanted`. */
+function filled(measure, wanted, files) {
   // What is around the file has the same length whenever its size has as many digits.
   const guess = wanted - 10000;
-  return change(guess + wanted - measure(build({ ...test, change: change(guess) }), guess));
-  };
+  return (test) => ({
+    files: files(guess + wanted - measure(build({ ...test, change: { files: files(guess) } }))),
+  });
 }
 
 /** A work whose file has exactly that many bytes. */
 function fileOf(bytes) {
-  return filled((file) => file.length, bytes, () => ({}));
+  return filled((file) => file.length, bytes, (length) => ({ 'fill.bin': Buffer.alloc(length) }));
 }
 
-/** A work whose entries have exactly that many bytes after unpacking. */
+/** A work whose entries have exactly that many bytes after unpacking, in files that are as large as they can be. */
 function unpackedTo(bytes) {
+  const full = Math.ceil(bytes / LIMITS.entry) - 1;
   const unpacked = (file) => {
     let sum = 0;
     for (let at = file.readUInt32LE(file.length - 6); file.readUInt32LE(at) === 0x02014b50; at += 46 + file.readUInt16LE(at + 28))
       sum += file.readUInt32LE(at + 24);
     return sum;
   };
-  return filled(unpacked, bytes, (data) => ({ method: 8, packed: deflateRun(0, data.length) }));
+  return filled(unpacked, bytes, (length) => ({
+    ...Object.assign({}, ...Array.from({ length: full }, (_, i) => zeros(`full-${i}.bin`, LIMITS.entry))),
+    ...zeros('rest.bin', length - full * LIMITS.entry),
+  }));
 }
 
 export { TEXT, SOUND, on, png };

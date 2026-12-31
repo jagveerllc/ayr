@@ -48,9 +48,9 @@ const FILE = {
 
 /** The names of names.json, as cases like the others. */
 const names = () =>
-  read('names.json').tests.map(({ names: all, ...test }) => ({
+  read('names.json').tests.map(({ names: all, later, ...test }) => ({
     ...test,
-    answer: [test.valid ? 'open' : 'refuse'],
+    answer: test.valid ? ['open'] : later ? ['refuse', 'open'] : ['refuse'],
     change: {
       entries: (entries) => [...entries, ...all.map((name) => ({ name, data: 'A file.' }))],
       listed: (files) => [...files, ...all.map((path) => ({ ...FILE, path }))],

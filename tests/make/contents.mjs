@@ -2,6 +2,7 @@
 import { right, wrong } from './container.mjs';
 import { GIF, hugePng, movingPng, png } from './picture.mjs';
 import { json, source, uuid } from './work.mjs';
+import { extra } from './zip.mjs';
 
 /** Changes the text of ayr.json. */
 const text = (change) => ({ text: (contents) => change(json(contents)) });
@@ -22,13 +23,9 @@ const cover = (name, data, type) => ({
   list: { cover: { file: name, alt: 'A cover' } },
 });
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><path d="M0 0h1200v800z"/></svg>';
-/** What only a program that looks into the files can see. A reader may open them. */
-const INSIDE = { answer: ['open', 'refuse'] };
+/** What a reader doesn't look for. A program that checks works says it. */
+const CHECKED = { answer: ['open'] };
 const OTHER = { 'main.txt': 'What was edited.', 'notes/plan.txt': 'What was planned.' };
-
-/** A file with a source part that has one fault. */
-const wrongSource = (id, rules, about, change, more) =>
-  wrong(id, rules, about, change, { answer: ['open', 'refuse', 'damaged'], ...more });
 
 const sourceWith = (change) => source(OTHER, change);
 const sourceWritten = (write) => source(OTHER, undefined, write);
@@ -189,14 +186,14 @@ export const contents = [
   // LIST-8 and LIST-12: what the pictures and texts are
   right('list-8-largest', ['LIST-8'], 'The cover has 4,096 by 4,096 pixels.', cover('media/cover.png', png(4096, 4096))),
   right('list-8-small', ['LIST-8'], 'The cover has 640 by 360 pixels, less than it should.', cover('media/cover.png', png(640, 360)), { advice: true }),
-  wrong('list-8-svg', ['LIST-8'], 'The cover is an SVG. Its type in files says so.', cover('media/cover.svg', SVG)),
-  wrong('list-8-gif', ['LIST-8'], 'The cover is a GIF. Its type in files says so.', cover('media/cover.gif', GIF)),
-  wrong('list-8-moves', ['LIST-8'], 'The cover is a PNG with two frames.', cover('media/cover.png', movingPng(1200, 632)), INSIDE),
-  wrong('list-8-wide', ['LIST-8'], 'The cover is 4,104 pixels wide.', cover('media/cover.png', png(4104, 8)), INSIDE),
-  wrong('sec-15-cover', ['LIST-8', 'SEC-15'], 'The cover says that it has 30,000 by 30,000 pixels. The file is small, and the picture would take up to 3.6 GB of memory.', cover('media/cover.png', hugePng(30000, 30000)), INSIDE),
-  wrong('list-12-type', ['LIST-8', 'LIST-12'], 'The type of the cover is image/jpeg, and it is a PNG.', cover('media/cover.jpg', png(1200, 632), 'image/jpeg'), INSIDE),
-  wrong('list-12-latin-1', ['LIST-12'], 'text.txt is in Latin-1, and its type is text/plain.', { files: { 'text.txt': Buffer.from('Größe', 'latin1') } }, INSIDE),
-  wrong('list-12-json', ['LIST-12'], 'data.json is in UTF-16.', { files: { 'data.json': Buffer.from('{"a": 1}', 'utf16le') } }, INSIDE),
+  wrong('list-8-svg', ['LIST-8'], 'The cover is an SVG. Its type in files says so.', cover('media/cover.svg', SVG), CHECKED),
+  wrong('list-8-gif', ['LIST-8'], 'The cover is a GIF. Its type in files says so.', cover('media/cover.gif', GIF), CHECKED),
+  wrong('list-8-moves', ['LIST-8'], 'The cover is a PNG with two frames.', cover('media/cover.png', movingPng(1200, 632)), CHECKED),
+  wrong('list-8-wide', ['LIST-8'], 'The cover is 4,104 pixels wide.', cover('media/cover.png', png(4104, 8)), CHECKED),
+  wrong('sec-15-cover', ['LIST-8', 'SEC-15'], 'The cover says that it has 30,000 by 30,000 pixels. The file is small, and the picture would take up to 3.6 GB of memory.', cover('media/cover.png', hugePng(30000, 30000)), CHECKED),
+  wrong('list-12-type', ['LIST-8', 'LIST-12'], 'The type of the cover is image/jpeg, and it is a PNG.', cover('media/cover.jpg', png(1200, 632), 'image/jpeg'), CHECKED),
+  wrong('list-12-latin-1', ['LIST-12'], 'text.txt is in Latin-1, and its type is text/plain.', { files: { 'text.txt': Buffer.from('Größe', 'latin1') } }, CHECKED),
+  wrong('list-12-json', ['LIST-12'], 'data.json is in UTF-16.', { files: { 'data.json': Buffer.from('{"a": 1}', 'utf16le') } }, CHECKED),
 
   // The source part
   right('right-source', ['SRC-1', 'SRC-2', 'LIST-3'], 'There is a source part with a list of its own.', sourceWith()),
@@ -205,19 +202,29 @@ export const contents = [
     entries: (entries) => entries.map((entry) => (entry.name === 'source/sound.wav' ? { ...entry, method: 8 } : entry)),
   }),
   right('src-3-left-out', ['SRC-3'], 'The contents list has the SHA-256 of a source part, and the source was left out.', { list: sourceWith().list }),
-  wrongSource('src-1-no-list', ['SRC-1'], 'There is a file in source/ and no source/source.json.', { files: { 'source/main.txt': 'A' } }, { answer: ['open', 'refuse'] }),
-  wrongSource('src-1-not-named', ['SRC-1'], 'There is a source part, and the contents list has no source.', { files: sourceWith().files }, { answer: ['open', 'refuse'] }),
-  wrongSource('src-1-other', ['SRC-1'], 'source.sha256 in the contents list is the SHA-256 of something else.', { ...sourceWith(), list: { source: { sha256: '0'.repeat(64) } } }),
-  wrongSource('src-1-twice', ['SRC-1', 'LIST-1'], 'source/source.json has the member kind twice.', sourceWritten((all) => all.replace('{', '{"kind": "web",'))),
-  wrongSource('src-1-mark', ['SRC-1', 'LIST-1'], 'source/source.json begins with a byte order mark.', sourceWritten((all) => '\ufeff' + all)),
-  wrongSource('src-2-not-listed', ['SRC-2'], 'A file in source/ isn’t in source/source.json.', sourceBut({ 'source/more.txt': 'A' })),
-  wrongSource('src-2-not-there', ['SRC-2'], 'source/source.json has a file that isn’t there.', sourceBut({ 'source/main.txt': null })),
-  wrongSource('src-2-changed', ['SRC-2'], 'A file in source/ has another content than its SHA-256 says.', sourceBut({ 'source/main.txt': 'What was exited.' })),
-  wrongSource('src-2-size', ['SRC-2'], 'A file in source/ has another size than source/source.json says.', sourceWith((all) => ({ ...all, files: all.files.map((file) => ({ ...file, size: file.size + 1 })) }))),
-  wrongSource('src-2-twice', ['SRC-2'], 'source/source.json has a file twice.', sourceWith((all) => ({ ...all, files: [...all.files, all.files[0]] }))),
-  wrongSource('src-2-itself', ['SRC-2'], 'source/source.json has itself in its list.', sourceWith((all) => ({ ...all, files: [...all.files, { path: 'source.json', size: 1, sha256: '0'.repeat(64) }] }))),
-  wrongSource('src-2-no-kind', ['SRC-2'], 'source/source.json has no kind.', sourceWith(({ files }) => ({ files }))),
-  wrongSource('src-2-no-files', ['SRC-2'], 'source/source.json has no files.', sourceWith(({ kind }) => ({ kind }))),
+  right('right-source-addition', ['SRC-1', 'VER-9'], 'source/source.json has a member of an addition, and a kind with a prefix.', sourceWith(({ files }) => ({ kind: 'example.com:paint', 'example.com:editor': { layers: 3 }, files }))),
+  wrong('src-1-no-list', ['SRC-1'], 'There is a file in source/ and no source/source.json.', { files: { 'source/main.txt': 'A' } }),
+  wrong('src-1-not-named', ['SRC-1'], 'There is a source part, and the contents list has no source.', { files: sourceWith().files }),
+  wrong('src-1-other', ['SRC-1'], 'source.sha256 in the contents list is the SHA-256 of something else.', { ...sourceWith(), list: { source: { sha256: '0'.repeat(64) } } }),
+  wrong('src-1-twice', ['SRC-1', 'LIST-1'], 'source/source.json has the member kind twice.', sourceWritten((all) => all.replace('{', '{"kind": "web",'))),
+  wrong('src-1-mark', ['SRC-1', 'LIST-1'], 'source/source.json begins with a byte order mark.', sourceWritten((all) => '\ufeff' + all)),
+  wrong('src-1-too-long', ['SRC-1', 'LIST-1'], 'source/source.json has 1 MiB and one byte.', sourceWritten((all) => all.replace('{', '{' + ' '.repeat(MIB + 1 - all.length)))),
+  wrong('src-1-no-kind', ['SRC-1'], 'source/source.json has no kind.', sourceWith(({ files }) => ({ files }))),
+  wrong('src-1-kind', ['SRC-1'], 'The kind in source/source.json has a space.', sourceWith((all) => ({ ...all, kind: 'my kind' }))),
+  wrong('src-1-tool', ['SRC-1'], 'The tool in source/source.json has no name.', sourceWith((all) => ({ ...all, tool: { version: '1.0' } }))),
+  wrong('src-1-no-files', ['SRC-1'], 'source/source.json has no files.', sourceWith(({ kind }) => ({ kind }))),
+  wrong('src-1-empty', ['SRC-1'], 'The source part has only source/source.json, and its list of files is empty.', source({})),
+  wrong('src-1-broken', ['SRC-1', 'ZIP-10'], 'The Deflate data of source/source.json begins with a kind of block that there isn’t.', {
+    ...sourceWith(),
+    entries: (entries) => entries.map((entry) => (entry.name === 'source/source.json' ? { ...entry, method: 8, packed: Buffer.from([7, 0, 0, 0]) } : entry)),
+  }, { answer: ['refuse', 'damaged'], entry: 'source/source.json' }),
+  wrong('src-2-not-listed', ['SRC-2'], 'A file in source/ isn’t in source/source.json.', sourceBut({ 'source/more.txt': 'A' })),
+  wrong('src-2-not-there', ['SRC-2'], 'source/source.json has a file that isn’t there.', sourceBut({ 'source/main.txt': null })),
+  wrong('src-2-changed', ['SRC-2', 'ZIP-20'], 'A file in source/ has another content than its SHA-256 says. Only a reader that unpacks it can see that.', sourceBut({ 'source/main.txt': 'What was exited.' }), { answer: ['open', 'damaged'], entry: 'source/main.txt' }),
+  wrong('src-2-size', ['SRC-2'], 'A file in source/ has another size than source/source.json says.', sourceWith((all) => ({ ...all, files: all.files.map((file) => ({ ...file, size: file.size + 1 })) }))),
+  wrong('src-2-twice', ['SRC-2'], 'source/source.json has a file twice.', sourceWith((all) => ({ ...all, files: [...all.files, all.files[0]] }))),
+  wrong('src-2-itself', ['SRC-2'], 'source/source.json has itself in its list.', sourceWith((all) => ({ ...all, files: [...all.files, { path: 'source.json', size: 1, sha256: '0'.repeat(64) }] }))),
+  wrong('src-2-folder', ['SRC-2'], 'The names in source/source.json begin with source/.', sourceWith((all) => ({ ...all, files: all.files.map((file) => ({ ...file, path: `source/${file.path}` })) }))),
 
   // Versions of the format
   ...[
@@ -229,6 +236,14 @@ export const contents = [
   ].map(([format, is]) => wrong(`ver-2-${format.replace('.', '-')}`, ['VER-2'], `The file follows ${is}: ${format}.`, { list: { format } }, { answer: ['version'], valid: null })),
   wrong('ver-2-other-form', ['VER-2'], 'The file follows version 3.0 of the format, and its contents list has another form than this version knows.', {
     text: (all) => json({ format: '3.0', id: all.id, work: { name: 'A work of the future' }, files: Object.fromEntries(all.files.map(({ path, ...rest }) => [path, rest])) }),
+  }, { answer: ['version'], valid: null }),
+
+  // The version comes first, whatever else is wrong
+  wrong('ver-2-no-source-list', ['VER-2', 'SRC-1'], 'The file follows version 2.0 of the format, and has a file in source/ without source/source.json.', { list: { format: '2.0' }, files: { 'source/main.txt': 'A' } }, { answer: ['version'], valid: null }),
+  wrong('ver-2-not-listed', ['VER-2', 'LIST-3'], 'The file follows version 2.0 of the format, and has a file that isn’t in files.', { list: { format: '2.0' }, files: { 'text.txt': 'A' }, listed: (files) => files.filter(({ path }) => path !== 'text.txt') }, { answer: ['version'], valid: null }),
+  wrong('ver-2-extra', ['VER-2', 'ZIP-9'], 'The file follows version 2.0 of the format, and an entry has an extra field, which version 0.9 doesn’t allow.', {
+    list: { format: '2.0' },
+    entries: (entries) => entries.map((entry) => (entry.name === 'index.html' ? { ...entry, extra: extra(0x5455, Buffer.from([1, 0, 0, 0, 0])) } : entry)),
   }, { answer: ['version'], valid: null }),
 
   // Two versions of one work, and two files with the same version
