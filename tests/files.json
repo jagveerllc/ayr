@@ -200,6 +200,7 @@
     {"id":"list-12-json","rules":["LIST-12"],"about":"data.json is in UTF-16.","file":"files/list-12-json.ayr","valid":false,"answer":["open"]},
     {"id":"acc-4-picture","rules":["ACC-4"],"about":"media/moon.png has no description in files.","file":"files/acc-4-picture.ayr","valid":true,"answer":["open"],"advice":true},
     {"id":"acc-4-speech","rules":["ACC-4"],"about":"media/voice.mp3 has neither a description nor a transcript. The words are in media/voice.txt, and files doesn’t say so.","file":"files/acc-4-speech.ayr","valid":true,"answer":["open"],"advice":true},
+    {"id":"acc-4-film","rules":["ACC-4"],"about":"media/film.webm has a description, and nothing says that there are captions or a transcript.","file":"files/acc-4-film.ayr","valid":true,"answer":["open"],"advice":true},
     {"id":"run-18-avif","rules":["RUN-18"],"about":"A picture is there only as AVIF, which not every player shows.","file":"files/run-18-avif.ayr","valid":true,"answer":["open"],"advice":true},
     {"id":"right-source","rules":["SRC-1","SRC-2","LIST-3"],"about":"There is a source part with a list of its own.","file":"files/right-source.ayr","valid":true,"answer":["open"]},
     {"id":"right-source-godot","rules":["SRC-1","SRC-2"],"about":"The source part is a project of Godot, with the tool that built it and a sound that is compressed.","file":"files/right-source-godot.ayr","valid":true,"answer":["open"]},

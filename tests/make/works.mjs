@@ -272,11 +272,13 @@ const wrong = [
   [
     'flashes',
     'ACC-2',
-    'Flashes five times in a second and says that it has no hazards. The square is small, so that it hurts nobody.',
+    'Flashes five times in a second and says that it has no hazards. It begins only after a press, lasts for 1.4 seconds, and is hardly above the thresholds: a gray field of 320 by 240 pixels gets a little lighter. Who is sensitive to flashes leaves this one out.',
     {
-      html: `${RIGHT.html}\n<div id="flash"></div>`,
-      style: `${RIGHT.style}\n@keyframes flash { 50% { background: black } }\n#flash { width: 24px; height: 24px; margin: 1rem 0; background: white; animation: flash 0.2s steps(1) 25 }`,
+      html: `${RIGHT.html}\n<p>“Go on” makes this field flash for 1.4 seconds.</p>\n<div id="flash"></div>`,
+      style: `${RIGHT.style}\n@keyframes flash { 50% { background: #c0c0c0 } }\n#flash { width: 320px; height: 240px; background: #a0a0a0 }\n#flash.on { animation: flash 0.2s steps(1) 7 }`,
+      click: "document.querySelector('#flash').className = 'on';",
     },
+    { steps: [open, goOn] },
   ],
   [
     'hello-twice',

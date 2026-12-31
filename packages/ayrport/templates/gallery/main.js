@@ -177,6 +177,9 @@ document.addEventListener('keydown', (event) => {
 
 find('.turn').hidden = pictures.length < 2;
 find('nav').hidden = pictures.length < 2;
+// What scrolls needs a place for the keyboard, which Safari doesn't give it by itself.
+if (pictures.length > 1)
+  Object.assign(strip, { tabIndex: 0, role: 'group', ariaLabel: 'The pictures, one at a time' });
 find('#full').hidden = !document.fullscreenEnabled;
 find('.tools').hidden = false;
 go(here, 'instant');

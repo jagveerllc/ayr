@@ -50,6 +50,9 @@ tried it, write what is true. These words fit the templates as they are, so look
 
 For `hazards`, `noFlashingHazard` and `noMotionSimulationHazard` are promises. Make them when you have looked.
 
+`summary` says in a sentence or two what a person has to know before the start, and what is missing. The Godot templates have one already: a
+screen reader can't read such a game in a browser. The same goes for what you draw on a canvas yourself, as the web game does.
+
 **A preview** is a short part for a list of works or a post. Each template has one in `previews`.
 `ayrport dev` and `ayrport test --previews` play it. A preview never sees what a person saved.
 

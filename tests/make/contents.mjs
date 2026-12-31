@@ -21,6 +21,7 @@ const long = (bytes) =>
 
 const MP3 = readFileSync(new URL('players/media/sound.mp3', import.meta.url));
 const AVIF = readFileSync(new URL('players/media/picture.avif', import.meta.url));
+const FILM = readFileSync(new URL('players/media/film-vp9.webm', import.meta.url));
 const cover = (name, data, type) => ({
   files: { 'media/cover.png': null, [name]: type ? { data, type } : data },
   list: { cover: { file: name, alt: 'A cover' } },
@@ -516,6 +517,17 @@ export const contents = [
       files: {
         'media/voice.mp3': { data: MP3, type: 'audio/mpeg' },
         'media/voice.txt': 'Good evening.',
+      },
+    },
+    { advice: true }
+  ),
+  right(
+    'acc-4-film',
+    ['ACC-4'],
+    'media/film.webm has a description, and nothing says that there are captions or a transcript.',
+    {
+      files: {
+        'media/film.webm': { data: FILM, list: { description: 'Two people talk at a table.' } },
       },
     },
     { advice: true }

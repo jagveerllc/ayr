@@ -55,8 +55,8 @@
       {"see": "`features` is `[\"captions\"]`, and the other two are still `[\"unknown\"]`."}
     ]},
     {"id": "warnings", "rules": ["ACC-4", "RUN-18"], "for": "tool", "about": "What a program that checks files says beside the rules.", "advice": true, "steps": [
-      {"do": "Check `files/acc-4-picture.ayr`, `files/acc-4-speech.ayr` and `files/run-18-avif.ayr`."},
-      {"see": "All three are right. The program names `media/moon.png`, `media/voice.mp3` and `media/picture.avif` as what could be better."}
+      {"do": "Check `files/acc-4-picture.ayr`, `files/acc-4-speech.ayr`, `files/acc-4-film.ayr` and `files/run-18-avif.ayr`."},
+      {"see": "All four are right. The program names `media/moon.png`, `media/voice.mp3`, `media/film.webm` and `media/picture.avif` as what could be better."}
     ]},
     {"id": "source-put-in", "rules": ["SRC-6"], "for": "tool", "about": "A source part that somebody will read.", "steps": [
       {"do": "Put a source into a work with the tool."},

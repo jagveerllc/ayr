@@ -25,13 +25,23 @@ offers to, for a person who wants less motion.
 **ACC-1** (file) Each of the three lists MUST say what is known. `none` means that there is nothing, `unknown` that
 nobody has looked. Each of these two words MUST be alone in its list.
 
-**ACC-2** (file) A work that flashes more than three times in a second MUST have `flashing` in `hazards`.
+**ACC-2** (file) A work that flashes more than three times in a second MUST have `flashing` in `hazards`, unless the
+flashes are below the [general flash and red flash
+thresholds](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds) of WCAG 2.2.
+
+Below them is what is small or weak, such as a cursor that blinks. WCAG has the sizes, and how to measure them.
 
 **ACC-3** (tool) A tool MUST NOT fill in `noFlashingHazard`, `none` or any other word that the maker didn't choose. It
 fills in `unknown`.
 
 **ACC-4** (tool) A program that checks files SHOULD name pictures without a `description` and speech without a
 `transcript` or captions.
+
+A `description` says what is heard or seen, not what is said. So it isn't enough for a film in which somebody speaks. A
+program that can't hear that says it of each film with sound.
+
+A work that is drawn on a canvas, such as most games, is one picture to a screen reader, which reads nothing of it. That
+belongs in the `summary`, because a person wants to know it before the start.
 
 ## What a player offers
 
@@ -54,7 +64,8 @@ title where it shows it.
 any case:
 
 - have words for pictures that matter, and captions or a transcript for speech
-- work with each of its `inputs` alone, and never catch the keyboard for good
+- work with each of its `inputs` alone, and never catch the keyboard for good: when it needs the Tab key itself,
+  Shift+Tab leads out
 - hold still, or offer to, when `reducedMotion` is on
 - let a person pause what moves, sounds or runs against the clock
 - stay usable in a frame that is 320 pixels wide

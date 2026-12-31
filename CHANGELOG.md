@@ -24,6 +24,11 @@ changes for people who have files, and for people who have programs.
   serial number of a device, the path of a home folder. It tells, and takes out nothing unasked. 17 test files are for that.
 - A work gets the name of others in a list of scores only when each of them agreed to it for this work.
 - After a player has said that progress is deleted, the same file finds nothing again that it left in the browser.
+- `flashing` is for flashes above the thresholds of WCAG 2.2, so a cursor that blinks isn't one. A film in which somebody may speak needs more than
+  a description, and `ayrport check` says so. A work that keeps the Tab key lets a person out with Shift+Tab.
+- The guides and the Godot templates say that a screen reader can't read a Godot game in a browser, which belongs in `summary`.
+- In the templates, the buttons for the size of the text can be called by what is seen on them, and Safari's keyboard reaches the pictures of the
+  gallery.
 - The specification has a page about privacy that gathers these rules, and says how a Godot game tells that a model made parts of it.
 
 ## 0.9.0-rc.1

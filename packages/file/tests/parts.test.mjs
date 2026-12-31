@@ -405,6 +405,31 @@ test('knows the types of files and the sizes of pictures', () => {
     assert.equal(pictureOf(wrong), null);
 });
 
+test('asks for the words of a film until the list says where they are, or that nothing sounds', async () => {
+  const film = readFileSync(
+    new URL('../../../tests/make/players/media/film-vp9.webm', import.meta.url)
+  );
+  const access = (features) => ({
+    accessibility: { features, hazards: ['none'], controls: ['none'] },
+  });
+  const asks = async (list, more = {}) => {
+    const files = {
+      'film.webm': { data: film, list: { description: 'A talk', ...more } },
+      'a.txt': 'Hi.',
+    };
+    const { ok, problems } = await check(
+      build({ id: 'film', about: 'A film', change: { files, list } })
+    );
+    assert.ok(ok);
+    return problems.some(({ rule, entry }) => rule === 'ACC-4' && entry === 'film.webm');
+  };
+  assert.equal(await asks({}), true);
+  assert.equal(await asks(access(['alternativeText'])), true);
+  assert.equal(await asks(access(['captions'])), false);
+  assert.equal(await asks({ display: { sound: 'none' } }), false);
+  assert.equal(await asks({}, { transcript: 'a.txt' }), false);
+});
+
 test('says what a file is that is no .ayr file', async () => {
   for (const bytes of ['', 'x', 'x'.repeat(100)]) {
     const { ok, answer, problems, contents } = await check(Buffer.from(bytes));

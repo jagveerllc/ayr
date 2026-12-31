@@ -22,7 +22,7 @@
     {"id":"wasm-unnamed","rules":["LIST-11"],"about":"Uses WebAssembly and doesn’t say so in the contents list.","file":"works/wasm-unnamed.ayr","right":false,"steps":[{"open":true}]},
     {"id":"service-unnamed","rules":["LIST-11"],"about":"Uses the settings of the player and doesn’t say so in the contents list.","file":"works/service-unnamed.ayr","right":false,"steps":[{"open":true}]},
     {"id":"addition-in-uses","rules":["VER-8"],"about":"Can’t do without an addition, and has it in `uses`.","file":"works/addition-in-uses.ayr","right":false,"steps":[{"open":true}]},
-    {"id":"flashes","rules":["ACC-2"],"about":"Flashes five times in a second and says that it has no hazards. The square is small, so that it hurts nobody.","file":"works/flashes.ayr","right":false,"steps":[{"open":true}]},
+    {"id":"flashes","rules":["ACC-2"],"about":"Flashes five times in a second and says that it has no hazards. It begins only after a press, lasts for 1.4 seconds, and is hardly above the thresholds: a gray field of 320 by 240 pixels gets a little lighter. Who is sensitive to flashes leaves this one out.","file":"works/flashes.ayr","right":false,"steps":[{"open":true},{"click":"Go on"}]},
     {"id":"hello-twice","rules":["MSG-1"],"about":"Greets the player twice.","file":"works/hello-twice.ayr","right":false,"steps":[{"open":true}]},
     {"id":"hello-with-more","rules":["MSG-1"],"about":"Says more than the greeting before it knows who listens.","file":"works/hello-with-more.ayr","right":false,"steps":[{"open":true}]},
     {"id":"id-twice","rules":["MSG-7"],"about":"Uses the same `id` for two requests.","file":"works/id-twice.ayr","right":false,"steps":[{"open":true},{"click":"Go on"}]},

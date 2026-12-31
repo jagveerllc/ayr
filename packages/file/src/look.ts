@@ -158,6 +158,8 @@ export function lookAtContents(contents: unknown): Problem[] {
 export class Look {
   readonly problems: Problem[] = [];
   readonly #cover: unknown;
+  /** The list says that there are words for what is spoken, or that nothing sounds. */
+  readonly #saysWords: boolean;
   readonly #common = new Set<string>();
   readonly #uncommon: string[] = [];
   readonly #names: string[] = [];
@@ -167,6 +169,11 @@ export class Look {
 
   constructor(private readonly contents: unknown) {
     this.#cover = member(member(contents, 'cover'), 'file');
+    const features = texts(member(member(contents, 'accessibility'), 'features'));
+    this.#saysWords =
+      features.includes('captions') ||
+      features.includes('transcript') ||
+      member(member(contents, 'display'), 'sound') === 'none';
   }
 
   /** `listed` is the entry in `files`, or `null` for the source part and what else isn't in there. */
@@ -191,7 +198,15 @@ export class Look {
     if (path === this.#cover) this.#lookAtCover(path, type, bytes);
     else if (isPicture(type) && !listed.description)
       say(warning('ACC-4', "The picture has no description for people who don't see it.", path));
-    if (isStored(type) && !listed.description && !listed.transcript)
+    if (type.startsWith('video/') && !listed.transcript && !this.#saysWords)
+      say(
+        warning(
+          'ACC-4',
+          'If somebody speaks in this film, it needs a transcript, or captions. When it has them, write "captions" into the features of "accessibility".',
+          path
+        )
+      );
+    else if (isStored(type) && !listed.description && !listed.transcript)
       say(
         warning(
           'ACC-4',

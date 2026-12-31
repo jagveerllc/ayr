@@ -82,7 +82,8 @@ same in all versions, because players find the progress of a person by it. Then 
   "accessibility": {
     "features": ["none"],
     "hazards": ["none"],
-    "controls": ["fullKeyboardControl"]
+    "controls": ["fullKeyboardControl"],
+    "summary": "The game is drawn as a picture, so a screen reader can't read it. It needs no sound."
   },
   "display": { "layout": "any", "inputs": ["keyboard", "touch"] }
 }
@@ -90,6 +91,9 @@ same in all versions, because players find the progress of a person by it. Then 
 
 All members are in [the specification](../../spec/contents.md). The export takes the title, the description, the version and the language
 from the Project Settings when the list doesn't have them, and adds the files, the entry page and what the engine needs.
+
+In a browser, a screen reader finds nothing in a Godot game but its name. Nobody can change that in the game, so say it in `summary`, where
+a person reads it before the start. Say there too what else a person needs, such as quick reactions or good hearing.
 
 Files that the list names, such as the cover, are in the project under the same name. The empty file `.gdignore` in the folder `about`
 tells Godot that nothing there is a part of the game. A cover has 1,200 pixels or more on its longer side.

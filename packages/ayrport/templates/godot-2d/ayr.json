@@ -17,7 +17,8 @@
   "accessibility": {
     "features": ["unknown"],
     "hazards": ["unknown"],
-    "controls": ["unknown"]
+    "controls": ["unknown"],
+    "summary": "The game is drawn as a picture, so a screen reader can't read it."
   },
   "display": {
     "layout": "wide",

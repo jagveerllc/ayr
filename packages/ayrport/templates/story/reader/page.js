@@ -20,8 +20,8 @@ export const WORDS = {
   settings: 'Reading settings',
   close: 'Close',
   textSize: 'Text size',
-  smaller: 'Smaller text',
-  larger: 'Larger text',
+  smaller: 'smaller text',
+  larger: 'larger text',
   autoplay: 'Auto-advance',
   motion: 'Reduce motion',
   contrast: 'Solid text panel',
@@ -109,9 +109,9 @@ export const PAGE = `
     <h2 id="options-title">${WORDS.settings}</h2>
     ${closing}
     <div class="line"><span>${WORDS.textSize}</span>
-      <button id="smaller" aria-label="${WORDS.smaller}">A−</button>
+      <button id="smaller" aria-label="A−, ${WORDS.smaller}">A−</button>
       <output id="size"></output>
-      <button id="larger" aria-label="${WORDS.larger}">A+</button>
+      <button id="larger" aria-label="A+, ${WORDS.larger}">A+</button>
     </div>
     <label class="line">${WORDS.autoplay}<input id="autoplay" type="checkbox" role="switch"></label>
     <label class="line">${WORDS.motion}<input id="motion" type="checkbox" role="switch"></label>
