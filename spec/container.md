@@ -113,7 +113,7 @@ Safari opened files of 512 MiB. On phones it matters most how much a work loads 
 **ZIP-17** (reader) A reader MAY decline a larger file. It MUST then say that the size is the reason, and MUST NOT call
 the file damaged.
 
-A file can be too large and wrong. A reader then says what it finds first.
+A file can be too large and also wrong, or too large and of another version. A reader then says what it finds first.
 
 **ZIP-18** (reader) A reader MUST compare the number of entries and the sizes in the central directory with its limits
 before it unpacks anything, and MUST stop unpacking an entry that gives more than its size.
