@@ -6,8 +6,9 @@ const all = everyCase();
 export const small = all.filter(({ large }) => !large);
 export const large = all.filter(({ large }) => large);
 
-/** Words of vocabularies that grow without the format. A program only knows them as they were, so it warns (VER-10). */
-const canBeNew = ({ level, rule }) => level === 'warning' && ['LIST-9', 'VER-10'].includes(rule);
+/** What grows without this program: vocabularies, and later versions of the format. It knows them as they were, and warns. */
+const canBeNew = ({ level, rule }) =>
+  level === 'warning' && ['LIST-9', 'VER-3', 'VER-10'].includes(rule);
 
 /** Compares what `check` gave with the case. */
 export function compare({ rules, valid, answer, advice, hidden }, checked) {

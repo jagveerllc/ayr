@@ -11,14 +11,14 @@ own and needs nobody's permission.
 **VER-1** (file) `format` in the [contents list](contents.md) MUST be the version of the specification that the file
 follows, written as two whole numbers without a zero in front and with a dot between them, such as `1.0` or `1.12`.
 
-The first number changes only when old readers could misunderstand new files. Version 0 is a draft: `0.9` and `0.10`
-have nothing to do with each other.
+The first number changes only when old readers could misunderstand new files. The versions that begin with 0, such as
+`0.9`, were drafts.
 
-**VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and a draft (first number 0) that
-isn't exactly the one it was made for. It MUST say that the version is the reason, whatever else is wrong with the file,
-when the last 22 bytes are the end record of a ZIP, the central directory is where that says, `mimetype` and `ayr.json`
-are where the directory says and follow ZIP-1 and ZIP-2, `ayr.json` has the right CRC-32 and follows LIST-1, and
-`format` has the form of VER-1. When one of these is missing, the file is wrong, whatever its version.
+**VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and every draft (first number 0). It
+MUST say that the version is the reason, whatever else is wrong with the file, when the last 22 bytes are the end record
+of a ZIP, the central directory is where that says, `mimetype` and `ayr.json` are where the directory says and follow
+ZIP-1 and ZIP-2, `ayr.json` has the right CRC-32 and follows LIST-1, and `format` has the form of VER-1. When one of
+these is missing, the file is wrong, whatever its version.
 
 For that, it looks at `format` before it checks the rest of the contents list and the other entries. Every version of
 the format will keep the place of the end record and of the central directory, ZIP-1, ZIP-2, LIST-1 and the form of

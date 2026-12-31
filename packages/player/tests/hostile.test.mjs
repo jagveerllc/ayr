@@ -79,7 +79,7 @@ const WORKS = {
 const made = async (name, id = name) => {
   const text = {
     'ayr.json': JSON.stringify({
-      format: '0.9',
+      format: '1.0',
       id: `00000000-0000-4000-8000-${Buffer.from(id.padEnd(6)).toString('hex').slice(0, 12)}`,
       version: '1.0.0',
       title: id,

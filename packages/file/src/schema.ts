@@ -55,6 +55,7 @@ const FORMS: Record<string, string> = {
   $sha256: 'a SHA-256: 64 digits from 0 to f',
   $path: 'the name of a file, without \\ : * ? " < > | # %',
   $entry: 'the name of a page, such as "index.html" or "index.html?level=2"',
+  format: 'a version that begins with 1, such as "1.0"',
   id: 'a UUID in small letters',
   version: 'a version of three numbers, such as "1.0.0"',
   date: 'a day such as "2026-12-31"',

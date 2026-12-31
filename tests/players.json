@@ -1,5 +1,5 @@
 {
-  "format": "0.9",
+  "format": "1.0",
   "works": [
     {"id":"addresses","file":"players/addresses.ayr","about":"Asks for its files in every way, and for what isn’t a file.","valid":true},
     {"id":"visitor-1","file":"players/visitor-1.ayr","about":"Leaves its name wherever it can, and looks for the names of others.","valid":true},

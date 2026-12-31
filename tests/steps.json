@@ -1,5 +1,5 @@
 {
-  "format": "0.9",
+  "format": "1.0",
   "tests": [
     {"id": "new-id", "rules": ["ID-1"], "for": "tool", "about": "Two new works, and two versions of one.", "steps": [
       {"do": "Make two new works with the tool."},
@@ -74,10 +74,6 @@
     {"id": "source-stays-closed", "rules": ["SRC-4", "SEC-9"], "for": "player", "about": "A source part in a player.", "steps": [
       {"do": "Open `files/right-source.ayr` and `files/right-source-godot.ayr`."},
       {"see": "The work plays. Nothing of the source is run, built, opened or shown unasked. `players/addresses.ayr` checks that the work itself doesn’t get it."}
-    ]},
-    {"id": "later-versions", "rules": ["VER-3"], "for": "reader", "about": "A file of a later version with the same first number.", "steps": [
-      {"do": "This can be tried with a program for version 1.0 or later, and with files for that version. Take one that is right, change `format` in its `ayr.json` to `1.999`, and pack it again."},
-      {"see": "The program opens it."}
     ]},
     {"id": "hidden-achievement", "rules": ["MSG-20"], "for": "player", "about": "An achievement that nobody may know before.", "steps": [
       {"do": "Open `players/messages.ayr`, and look at the player’s list of the achievements of this work."},

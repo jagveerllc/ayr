@@ -3,6 +3,15 @@
 The specification, the tools, the SDK, the player and the Godot add-on have one version number. Each version says what
 changes for people who have files, and for people who have programs.
 
+## 1.0.0
+
+The format is settled: a file that is right today stays right.
+
+- **Change `"format": "0.9"` in your `ayr.json` to `"1.0"`**, or take the line out, and pack the work again. Files of the draft don't open any
+  more. Their fingerprint changes with that, so a player asks once whether to go on with what somebody had saved.
+- Everything that reads files opens every version 1.x. About a file of a later one, `ayrport check` says that it knows only what 1.0 has,
+  and takes what it doesn't know for something new rather than for a mistake.
+
 ## Unreleased
 
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large

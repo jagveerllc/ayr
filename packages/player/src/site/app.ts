@@ -129,7 +129,7 @@ async function why(error: OpenError, from: From): Promise<string> {
   if (answer === 'damaged') return `This file is damaged. ${AGAIN}`;
   if (answer === 'version')
     return format && compareVersions(format, FORMAT) < 0
-      ? 'This file follows an older draft of the format, and players don’t open those. Ask its maker for a new one.'
+      ? 'This file follows a draft of the format, and players don’t open those. Ask its maker for a new one.'
       : 'This file follows a later version of the format than this player knows. A newer player opens it.';
   if (answer === 'size') return said || 'This file is too large for this player.';
   if (message === 'gone')

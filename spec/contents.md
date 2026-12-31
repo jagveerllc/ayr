@@ -7,7 +7,7 @@ description: "ayr.json: what a work is, who made it, what it needs, and every fi
 
 ```json ayr.json
 {
-  "format": "0.9",
+  "format": "1.0",
   "id": "2f0c6e0e-6d0e-4b2a-9a57-3f1f3c1f7a10",
   "version": "0.8.0",
   "title": "Four Moons",

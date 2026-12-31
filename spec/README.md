@@ -22,9 +22,9 @@ four-moons.ayr
 
 ## Status
 
-**This is draft 0.9 of 31 December 2026.** Everything in it can still change. Files made with a draft say so (`"format":
-"0.9"`), and no later version promises to open them. Version 1.0 comes after the format has carried a large collection
-of works. From then on, a file that was right stays right.
+**This is version 1.0.** A file that is right stays right: later versions that begin with 1 only add what an older
+program may ignore ([versions](versions.md)). Before it was settled, the format carried a collection of more than 1,000
+works. Files made with its draft say `"format": "0.9"`, and players for version 1.0 don't open them.
 
 The text, the examples and the test files are under the [Apache License 2.0](../LICENSE). [Patents](PATENTS.md) has what
 its makers promise beyond that.

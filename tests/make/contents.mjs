@@ -715,12 +715,45 @@ export const contents = [
   ),
 
   // Versions of the format
+  ...['1.1', '1.10', '1.999'].map((format) =>
+    wrong(
+      `ver-3-${format.replace('.', '-')}`,
+      ['VER-3'],
+      `The file follows a later version with the same first number: ${format}.`,
+      { list: { format } },
+      { answer: ['open'], valid: null }
+    )
+  ),
+  wrong(
+    'ver-3-additions',
+    ['VER-3', 'VER-4'],
+    'The file follows version 1.7 of the format, and has members and words that version 1.0 doesn’t have.',
+    {
+      list: {
+        format: '1.7',
+        season: { number: 2 },
+        categories: ['game', 'hologram'],
+        uses: ['saves', 'holograms'],
+        cover: {
+          file: 'media/cover.png',
+          alt: 'A white circle on black',
+          depth: 'media/cover.png',
+        },
+      },
+    },
+    { answer: ['open'], valid: null }
+  ),
+  wrong(
+    'ver-3-wrong',
+    ['VER-3', 'LIST-2'],
+    'The file follows version 1.7 of the format, and has no title. No later version 1.x can leave it out.',
+    { list: { format: '1.7' }, text: ({ title, ...all }) => json(all) }
+  ),
   ...[
-    ['1.0', 'a newer version of the format'],
-    ['1.7', 'a newer version of the format'],
-    ['2.0', 'a newer version of the format, with another first number'],
-    ['0.8', 'an older draft'],
-    ['0.10', 'a newer draft'],
+    ['2.0', 'the version after 1.x'],
+    ['10.0', 'a version whose first number begins with 1 and is another one'],
+    ['0.9', 'the last draft'],
+    ['0.10', 'another draft'],
   ].map(([format, is]) =>
     wrong(
       `ver-2-${format.replace('.', '-')}`,
@@ -768,7 +801,7 @@ export const contents = [
   wrong(
     'ver-2-extra',
     ['VER-2', 'ZIP-9'],
-    'The file follows version 2.0 of the format, and an entry has an extra field, which version 0.9 doesn’t allow.',
+    'The file follows version 2.0 of the format, and an entry has an extra field, which version 1.0 doesn’t allow.',
     {
       list: { format: '2.0' },
       entries: (entries) =>

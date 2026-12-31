@@ -31,7 +31,7 @@ test('needs nothing that only Node or only a browser has', () => {
 });
 
 test('has the version, the limits and the words of the specification', () => {
-  assert.equal(FORMAT, schema.properties.format.const);
+  assert.equal(schema.$id, `https://ayrport.org/format/${FORMAT}/ayr.schema.json`);
   assert.deepEqual(LIMITS, limits());
   const [contents, playing, messages] = ['contents', 'playing', 'messages'].map((name) =>
     text(`spec/${name}.md`)
@@ -455,4 +455,27 @@ test('reads the media type and the version before everything else', async () => 
   // The first entry has a CRC-32 that is wrong in both of its headers.
   const damaged = await check(change([crc(14), 'abcd']));
   assert.deepEqual([damaged.answer, damaged.problems[0].rule], ['refuse', 'ZIP-10']);
+});
+
+test('takes what it does not know in a file of a later version for something new', async () => {
+  const list = {
+    season: 2,
+    categories: ['game', 'hologram'],
+    accessibility: { features: ['smell'], hazards: ['none'], controls: ['unknown'] },
+  };
+  const said = async (format) => {
+    const change = { list: { ...list, format } };
+    const { ok, answer, problems } = await check(build({ id: 'later', about: 'x', change }));
+    return { ok, answer, all: problems.map(({ level, rule }) => `${level} ${rule}`) };
+  };
+  assert.deepEqual(await said('1.0'), {
+    ok: false,
+    answer: 'open',
+    all: ['error VER-7', 'error VER-7', 'warning VER-10'],
+  });
+  assert.deepEqual(await said('1.7'), {
+    ok: true,
+    answer: 'open',
+    all: ['warning VER-3', 'warning VER-10', 'warning VER-10', 'warning VER-10'],
+  });
 });

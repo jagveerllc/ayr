@@ -54,7 +54,7 @@ test('fills in what a program knows, and leaves the rest as it was written', asy
   const files = [{ path: 'media/cover.png', description: 'A circle', 'example.com:by': 'hand' }];
   const { file } = await right({ files, 'example.com:mine': [1] }, { 'a.js': 'let a;' });
   const { contents } = file;
-  assert.equal(contents.format, '0.9');
+  assert.equal(contents.format, '1.0');
   assert.deepEqual(contents.content, { audience: 'unknown', notes: [] });
   assert.deepEqual(contents['example.com:mine'], [1]);
   assert.deepEqual(
@@ -345,7 +345,8 @@ test('says what is wrong with a draft, and writes nothing', async () => {
   };
   await wrong({}, { 'ayr.json': null }, ['ZIP-2']);
   await wrong({}, { 'ayr.json': '{' }, ['LIST-1 ayr.json']);
-  await wrong({ format: '0.8' }, {}, ['VER-1 ayr.json']);
+  await wrong({ format: '0.9' }, {}, ['VER-1 ayr.json']);
+  await wrong({ format: '1.7' }, {}, ['VER-1 ayr.json']);
   await wrong({ entry: undefined }, {}, ['LIST-2 ayr.json']);
   await wrong({ files: [{ path: 'gone.txt' }] }, {}, ['LIST-3 gone.txt']);
   await wrong({ titel: 'x' }, {}, ['VER-7 ayr.json']);

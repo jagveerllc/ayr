@@ -1,5 +1,5 @@
 // What a program that checks a work looks for beyond the rules of a reader: the other rules for files, and advice.
-import { type Contents, member, objects, texts } from './contents.js';
+import { type Contents, FORMAT, canRead, member, objects, texts } from './contents.js';
 import { hiddenIn, peopleIn, withoutDetails } from './details.js';
 import { licenseProblem } from './license.js';
 import {
@@ -23,6 +23,7 @@ import { type Problem, error, quote, warning } from './problem.js';
 import { SCHEMA } from './schema.data.js';
 import { Checker } from './schema.js';
 import { secretsIn } from './secrets.js';
+import { compareVersions } from './versions.js';
 import {
   ACCESS,
   ACTIONS,
@@ -41,6 +42,19 @@ const COVER = { most: 4096, least: 1200 };
 /** What can be said about a contents list by itself, whatever is wrong with its form. */
 export function lookAtContents(contents: unknown): Problem[] {
   const problems: Problem[] = [];
+  // What a later version has added is no mistake, and isn't known here (VER-3).
+  const format = member(contents, 'format');
+  const later =
+    typeof format === 'string' && canRead(format) && compareVersions(format, FORMAT) > 0;
+  if (later)
+    problems.push(
+      warning(
+        'VER-3',
+        `The file follows version ${quote(format)} of the format. This program knows ${FORMAT}, and checks only what that version has.`,
+        LIST
+      )
+    );
+  const [rule, unknown] = later ? (['VER-10', warning] as const) : (['VER-7', error] as const);
   const checker = new Checker(SCHEMA);
   checker.check(SCHEMA, contents);
   for (const { path, name, known } of checker.unknown) {
@@ -48,19 +62,19 @@ export function lookAtContents(contents: unknown): Problem[] {
     const hint = other
       ? `Did you mean "${other}"?`
       : 'An addition begins with the domain of its inventor.';
-    problems.push(error('VER-7', `"${path}" isn't a member that the format has. ${hint}`, LIST));
+    problems.push(unknown(rule, `"${path}" isn't a member that the format has. ${hint}`, LIST));
   }
 
   // The specification's own lists are closed until its next version. Others grow without it, so there a word can be new.
-  const words = (where: string, all: string[], known: readonly string[], say = error) => {
+  const words = (where: string, all: string[], known: readonly string[], ours = true) => {
     for (const word of all) {
       if (known.includes(word) || word.includes(':')) continue;
       const other = meant(word, known);
       const hint = other ? ` Did you mean "${other}"?` : '';
       problems.push(
-        say === error
-          ? error(
-              'VER-7',
+        ours
+          ? unknown(
+              rule,
               `"${where}" has ${quote(word)}, which isn't a word of the format.${hint}`,
               LIST
             )
@@ -84,7 +98,7 @@ export function lookAtContents(contents: unknown): Problem[] {
   words('requires', requires, [...FEATURES, ...SERVICES]);
   words('uses', uses, [...FEATURES, ...SERVICES]);
   for (const name of ['features', 'hazards', 'controls'] as const)
-    words(`accessibility.${name}`, texts(member(access, name)), ACCESS[name], warning);
+    words(`accessibility.${name}`, texts(member(access, name)), ACCESS[name], false);
   for (const { path, digitalSourceType } of objects(member(contents, 'files')))
     if (typeof digitalSourceType === 'string' && !SOURCE_TYPES.includes(digitalSourceType)) {
       const other = meant(digitalSourceType, SOURCE_TYPES);

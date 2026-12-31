@@ -4,7 +4,7 @@ import { COVER } from './picture.mjs';
 import { zip } from './zip.mjs';
 
 /** The version of the specification that the collection is for. */
-export const FORMAT = '0.9';
+export const FORMAT = '1.0';
 export const MEDIA_TYPE = 'application/vnd.ayrport.ayr+zip';
 
 export const sha256 = (data) => createHash('sha256').update(data).digest('hex');

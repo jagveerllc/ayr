@@ -4,6 +4,7 @@ import { PIECE, type Source, crc32, readAhead, sha256, sourceOf } from './bytes.
 import {
   type Contents,
   FORMAT,
+  canRead,
   type SourceList,
   contentsProblems,
   isUnlisted,
@@ -152,7 +153,7 @@ export async function examine(whole: Source, limits: Limits = LIMITS): Promise<E
     const format = member(value, 'format');
     if (typeof format === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(format)) {
       found.format = format;
-      if (format !== FORMAT && firstIsRight) {
+      if (!canRead(format) && firstIsRight) {
         const message = `The file follows version ${quote(format)} of the format, and this program knows ${FORMAT}.`;
         return { ...found, answer: 'version', problems: [error('VER-2', message)] };
       }

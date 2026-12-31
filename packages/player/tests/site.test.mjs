@@ -18,7 +18,7 @@ const example = (name) =>
 async function workOf(list, page, more = {}) {
   const files = {
     'ayr.json': JSON.stringify({
-      format: '0.9',
+      format: '1.0',
       id: '00000000-0000-4000-8000-5072657669aa',
       version: '1.0.0',
       title: 'A small work',
@@ -144,7 +144,7 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
       [made('notes.txt', 'Only a text'), /^This isn’t an .ayr file: it is too short.$/],
       [made('photo.jpg', 'x'.repeat(99)), /^This isn’t an .ayr file: it isn’t a ZIP.$/],
       [made('half.ayr', whole.subarray(0, -100)), /file is incomplete.* Get it again/],
-      [file('../files/ver-2-0-8'), /an older draft/],
+      [file('../files/ver-2-0-9'), /a draft of the format/],
       [file('../files/ver-2-2-0'), /A newer player opens it/],
     ]) {
       await player.choose(what);

@@ -6,7 +6,7 @@ import { pack } from '@jagveerllc/ayrport-file';
 import { COVER } from '../../../tests/make/picture.mjs';
 
 export const list = (more = {}) => ({
-  format: '0.9',
+  format: '1.0',
   title: 'A test',
   version: '1.0.0',
   language: 'en',

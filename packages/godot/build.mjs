@@ -17,7 +17,8 @@ const inGodot = ({ source, flags }) =>
 
 const schema = JSON.parse(readFileSync(at('../../spec/ayr.schema.json'), 'utf8'));
 const known = {
-  format: schema.properties.format.const,
+  // The address of the schema has the version that it is for.
+  format: /\/(\d+\.\d+)\//.exec(schema.$id)[1],
   schema,
   secrets: {
     names: NAMES.map(({ kind, name, sentence, byName }) => ({

@@ -114,6 +114,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
       refused(
         'form',
         list((one) => {
+          one.format = '0.9';
           one.previews[0].seconds = 'five';
           one.categories = ['musik'];
         })
@@ -141,6 +142,7 @@ describe('the export', { skip: GODOT ? false : 'GODOT is not set' }, () => {
         'project.godot': (text) => text.replace(/^run\/main_scene=.*$/m, ''),
       }),
     ]);
+    assert.match(form, /"format" is "0\.9", and this add-on writes version 1\.0/);
     assert.match(form, /In ayr\.json: "previews\[0\]\.seconds" has to be a whole number/);
     assert.match(form, /"categories" has "musik", .* Did you mean "music"\?/);
     assert.match(json, /Line 3 of ayr\.json/);

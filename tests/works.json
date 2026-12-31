@@ -1,5 +1,5 @@
 {
-  "format": "0.9",
+  "format": "1.0",
   "tests": [
     {"id":"right","rules":[],"about":"Breaks no rule. The others are this work with one thing changed.","file":"works/right.ayr","right":true,"steps":[{"open":true},{"click":"Go on"},{"click":"Go on"}]},
     {"id":"network-fetch","rules":["SEC-5"],"about":"Fetches something from another computer.","file":"works/network-fetch.ayr","right":false,"steps":[{"open":true}]},

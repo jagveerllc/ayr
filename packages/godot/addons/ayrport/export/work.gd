@@ -69,8 +69,12 @@ func begin() -> void:
 ## Adds what a program knows, and says what is wrong with the rest.
 func complete() -> void:
 	var wrote := contents
-	contents = { "format": _known().format }
+	var format: String = _known().format
+	contents = { "format": format }
 	contents.merge(_whole(wrote), true)
+	if str(contents.format) != format:
+		errors.append('In ayr.json: "format" is "%s", and this add-on writes version %s. It fills that in when it is missing.' % [contents.format, format])
+		contents.format = format
 	for pair in [
 		["title", _setting("application/config/name")],
 		["description", _setting("application/config/description")],

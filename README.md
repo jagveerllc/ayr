@@ -8,18 +8,18 @@ them. It has everything the work needs, so it plays without a network, without a
 Inside, it is a web page with its files in a strict ZIP, and a list that says what the work is, who made it and what it needs.
 Any program can open one. No permission is needed, and nothing in the format belongs to a single website.
 
-> **This is a draft.** The specification is at version 0.9 and can still change. Don't build an archive on it before 1.0.
+> **Version 1.0 of the format is settled.** A file that is right today stays right, and later versions 1.x only add to it.
 
 | Part | What it is | State |
 | --- | --- | --- |
-| [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | Draft 0.9 |
-| [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | Draft 0.9 |
-| [`ayrport`](packages/ayrport/README.md) | The command that starts, packs, checks, plays and publishes works | Draft 0.9 |
-| [Templates](packages/ayrport/templates/README.md) | Eight small works to start from: a poem, a gallery, a track, a story, two games in Godot, a game and an app for the web | Draft 0.9 |
-| [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | Draft 0.9 |
-| [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows draft 0.9 |
-| [Player](packages/player/README.md) | A page that opens, plays and keeps files in a browser, also offline, and the parts for a player of your own | Follows draft 0.9 |
-| [Godot add-on](packages/godot/README.md) | Exports a game straight to `.ayr`, in Godot's export window or with one command | Draft 0.9 |
+| [Specification](spec/README.md) | What a file has to be, what a player has to do, and what a work can count on | 1.0 |
+| [Test collection](tests/README.md) | Files, works and messages that are right, and others that are wrong in one way each, with the expected answer | 1.0 |
+| [`ayrport`](packages/ayrport/README.md) | The command that starts, packs, checks, plays and publishes works | 1.0 |
+| [Templates](packages/ayrport/templates/README.md) | Eight small works to start from: a poem, a gallery, a track, a story, two games in Godot, a game and an app for the web | 1.0 |
+| [`ayrport-file`](packages/file/README.md) | The library that reads, checks and packs files, for a web page or a program | 1.0 |
+| [SDK](packages/sdk/README.md) | What a work calls to save progress, keep scores or say that it is finished. It also works without a player | Follows 1.0 |
+| [Player](packages/player/README.md) | A page that opens, plays and keeps files in a browser, also offline, and the parts for a player of your own | Follows 1.0 |
+| [Godot add-on](packages/godot/README.md) | Exports a game straight to `.ayr`, in Godot's export window or with one command | 1.0 |
 
 ## Read on
 

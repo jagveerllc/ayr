@@ -21,6 +21,7 @@ const FORMS := {
 	"$address": 'an address that begins with "https://" or "http://"',
 	"$path": 'the name of a file, without \\ : * ? " < > | # %',
 	"$entry": "the name of a page",
+	"format": 'a version that begins with 1, such as "1.0"',
 	"id": "a UUID in small letters",
 	"version": 'a version of three numbers, such as "1.0.0"',
 	"date": 'a day such as "2026-12-31"',

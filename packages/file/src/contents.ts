@@ -3,8 +3,10 @@ import { type Problem, error, quote } from './problem.js';
 import { SCHEMA } from './schema.data.js';
 import { Checker } from './schema.js';
 
-/** The version of the format that this package reads and writes. */
-export const FORMAT = '0.9';
+/** The version of the format that this package writes. It reads all that begin with the same number (VER-3). */
+export const FORMAT = '1.0';
+
+export const canRead = (format: string): boolean => format.split('.')[0] === FORMAT.split('.')[0];
 
 export interface Creator {
   name: string;
