@@ -42,6 +42,8 @@ changes for people who have files, and for people who have programs.
 - A screen reader reads all texts that a file gives about a work in the work's language, and not only the title and the description.
 - A paused work that takes the keyboard again and again doesn't keep it from the player's buttons. When it does so without end, the player says how to
   close it without a mouse.
+- In Chrome, a work that draws while it loads starts sooner, and one that still draws while it is closed saves in time. Chrome gave it one picture in a
+  second below what the player laid over it.
 - The page of a work says which of its files an AI model made, wholly or in part, and names the makers and licenses of single files. It says
   only what the file says, and calls typefaces, the words in a JSON file and the pack of a Godot game by what they are.
 

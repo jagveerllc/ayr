@@ -327,7 +327,68 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
       await page.getByRole('alert').getByText('go to another tab and come back').waitFor();
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await page.locator('#start').waitFor();
+      await page.getByText('The work was closed because').waitFor();
     }
+    await context.close();
+  });
+
+  test('lets a work draw while it loads', async () => {
+    const [player, context] = await person();
+    // Chrome gives a frame that nobody can see one picture in a second, and some works need many until they are ready.
+    await player.choose(
+      await workOf(
+        {},
+        `<p></p><script type="module">
+          import { connect } from './ayrport.js';
+          const player = await connect();
+          const start = performance.now();
+          player.loading(0);
+          for (let n = 0; n < 20; n++) {
+            document.querySelector('p').textContent = n;
+            await new Promise(requestAnimationFrame);
+          }
+          document.querySelector('p').textContent = Math.round(performance.now() - start) + ' ms';
+          player.ready();
+        </script>`
+      )
+    );
+    await player.start();
+    const took = parseInt(await player.work.getByText(' ms').innerText({ timeout: 60_000 }));
+    assert.ok(took < 5000, `${took} ms for 20 pictures`);
+    await context.close();
+  });
+
+  test('lets a work draw while it closes', async () => {
+    const [player, context] = await person();
+    const { page } = player;
+    await player.choose(
+      await workOf(
+        { uses: ['saves'] },
+        `<p></p><b></b><script type="module">
+          import { connect } from './ayrport.js';
+          const player = await connect();
+          const before = await player.saves.load('main').catch(() => null);
+          document.querySelector('b').textContent = 'before: ' + JSON.stringify(before?.data ?? null);
+          let n = 0;
+          const draw = () => { document.querySelector('p').textContent = ++n; requestAnimationFrame(draw); };
+          draw();
+          player.on('closing', async () => {
+            const from = performance.now();
+            for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+            await player.saves.save('main', { took: performance.now() - from });
+          });
+          player.ready();
+        </script>`
+      )
+    );
+    await player.start();
+    await player.work.getByText('before: null').waitFor();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.waitForTimeout(1000);
+    await page.locator('.over').getByRole('button', { name: 'Close' }).click();
+    await page.locator('#start').click();
+    await player.work.getByText('before: ').waitFor();
+    assert.match(await player.work.locator('b').innerText(), /took/);
     await context.close();
   });
 

@@ -263,8 +263,11 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   document.addEventListener('visibilitychange', () => {
     if (!loading.hidden) return;
     // Nothing may stop a work that has sound for a locked screen (MSG-30).
-    if (stubborn && !over.hidden) void leave();
-    else if (document.hidden) goesOn || void cover();
+    if (stubborn && !over.hidden) {
+      // Not every screen reader says the alert.
+      leaveMessage('The work was closed because it didn’t let go of the keyboard.');
+      void leave();
+    } else if (document.hidden) goesOn || void cover();
     else if (over.hidden) pause.focus();
     else over.querySelector('button')?.focus();
   });
@@ -304,6 +307,7 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     lay('Closing', h('p', { role: 'status' }, 'One moment, the work saves…'));
     // Some works only save with their next picture.
+    over.classList.add('closing');
     if (running) running.frame.style.visibility = '';
     await running?.end();
     // To the entry of the work's page, which is before this one. Whoever went back twice is one too far.

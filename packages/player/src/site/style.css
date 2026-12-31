@@ -503,6 +503,11 @@ dialog::backdrop {
   text-align: center;
   pointer-events: none;
 }
+/* Chrome gives a frame that is wholly covered one picture in a second. A work would load for longer, or not save in time. */
+.loading,
+.closing {
+  opacity: 0.999;
+}
 .loading .picture {
   width: auto;
   max-width: min(100%, 24rem);
