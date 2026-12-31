@@ -12,7 +12,8 @@ needs no network after the first time. It has no sign-in and no cookies, and sen
 ## Use it
 
 `ayrport play moon.ayr`, from [the command](../ayrport/README.md#play), opens it on your computer. A person chooses a file or drops it on the
-page. A computer that has the player installed as an app, which Chrome and Edge offer, also opens files with a double click.
+page. A computer that has the player installed as an app, which Chrome and Edge offer, also opens files with a double click. On a phone, the page
+offers to put the player on the home screen, or says how that goes in this browser.
 
 Before anything of a work runs, the page shows its cover, its makers, its license and what the file says about its content, and asks where
 [the specification](../../spec/README.md) wants a question. While a work plays, the person can pause it, turn off its sound and fill the

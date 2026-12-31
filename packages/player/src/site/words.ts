@@ -10,6 +10,9 @@ const ACTION: Record<string, string> = {
   explore: 'Explore',
 };
 export const actionOf = ({ action }: Contents): string => ACTION[action ?? ''] ?? 'Start';
+/** The same for the whole of a work, after a preview. */
+export const wholeOf = (contents: Contents): string =>
+  `${actionOf(contents)}${contents.action === 'listen' ? ' to' : ''} the whole work`;
 
 /** `fullKeyboardControl` as “full keyboard control”. A word that a later version adds reads well in this way too. */
 const plain = (word: string) =>
@@ -95,7 +98,7 @@ export const momentOf = (time: string): string =>
 
 /** Said before a start and in a pause, because a work can keep keys for itself (ACC-7). */
 export const WAY_OUT =
-  'With the keyboard, Shift+Tab leads from the work back to the player. If the work keeps that key for itself, go to another tab or window and come back: then the work waits, and you can close it.';
+  'With the keyboard, Shift+Tab leads from the work back to the player. If the work keeps that key for itself, minimize this window and open it again, or go to another tab and come back: then the work waits, and you can close it.';
 
 export const lengthOf = ({ seconds }: Preview): string =>
   seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;

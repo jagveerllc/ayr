@@ -181,7 +181,8 @@ export async function details(app: App, work: Work, said?: string): Promise<void
 
   const previews = contents.previews ?? [];
   const chapters = contents.chapters ?? [];
-  const told = said ? h('p', { class: 'message', role: 'status', tabindex: '-1' }, said) : null;
+  // It gets the focus, and that is what a screen reader reads out: a status that is there from the start says nothing.
+  const told = said ? h('p', { class: 'message', tabindex: '-1' }, said) : null;
   const progress = progressPart(app, work, own, others, told, again);
   const motion = h('input', {
     type: 'checkbox',
@@ -370,7 +371,7 @@ function progressPart(
             button(
               'Take it over',
               async () => {
-                if ((await askAbout(app, work, other, own)) !== 'yes') return;
+                await askAbout(app, work, other, own);
                 await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
                 leaveMessage(
                   `This version has a copy of the progress of version ${other.version}.`
@@ -457,8 +458,17 @@ function question<Answer extends string>(
   });
 }
 
-/** Asks whether this file gets a copy of the progress of another one, of which nobody knows who made it (ID-8, ID-11). */
-function askAbout(app: App, work: Work, other: Kept, own?: Kept): Promise<'yes' | 'no'> {
+/**
+ * Asks whether this file gets a copy of the progress of another one, of which nobody knows who made it (ID-8, ID-11). Only when
+ * the work `starts` after it, there is a “no” besides the way back.
+ */
+function askAbout(
+  app: App,
+  work: Work,
+  other: Kept,
+  own?: Kept,
+  starts = false
+): Promise<'yes' | 'no'> {
   const about = (head: string, { title, language, creators, version }: Owner, more?: string) =>
     h(
       'div',
@@ -497,23 +507,24 @@ function askAbout(app: App, work: Work, other: Kept, own?: Kept): Promise<'yes' 
       ),
       own ? h('p', null, h('strong', null, 'What this file has of its own is gone then.')) : null,
     ],
-    own
-      ? ({ yes: 'Replace it with a copy' } as Record<'yes' | 'no', string>)
-      : { yes: 'Go on with a copy', no: 'Start fresh' }
+    {
+      yes: own ? 'Replace it with a copy' : 'Go on with a copy',
+      ...(starts && { no: 'Start fresh' }),
+    } as Record<'yes' | 'no', string>
   );
 }
 
 /** A start that the person has asked for already, on the page before this one. */
 const NEXT = 'next';
-export const startNext = (fingerprint: string, chapter: string | null) =>
-  sessionStorage.setItem(NEXT, JSON.stringify({ fingerprint, chapter }));
+export const startNext = (fingerprint: string, way: Partial<Way>) =>
+  sessionStorage.setItem(NEXT, JSON.stringify({ fingerprint, way }));
 
 /** Shows the page of a work that was opened just now, or starts it when that was the wish. */
 export async function goOn(app: App, work: Work, said?: string): Promise<void> {
   const next = JSON.parse(sessionStorage.getItem(NEXT) ?? 'null');
   sessionStorage.removeItem(NEXT);
   if (next?.fingerprint !== work.fingerprint) return details(app, work, said);
-  return begin(app, work, { ...WHOLE, chapter: next.chapter }, true);
+  return begin(app, work, { ...WHOLE, ...next.way }, true);
 }
 
 /** `agreed`: the person has said yes to what is in it a moment ago, before a preview. */
@@ -556,7 +567,7 @@ async function begin(app: App, work: Work, way: Way, agreed = false): Promise<vo
   if (!way.preview && shelves && !(await shelves.began(fingerprint))) {
     const [other] = (await progressOf(app, work)).others;
     if (other) {
-      if ((await askAbout(app, work, other)) === 'yes')
+      if ((await askAbout(app, work, other, undefined, true)) === 'yes')
         await shelves.copy(other.fingerprint, fingerprint, ownerOf(work));
       else await shelves.begin(fingerprint, ownerOf(work));
     }

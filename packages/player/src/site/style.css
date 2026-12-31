@@ -188,12 +188,53 @@ svg {
 .hero {
   padding-top: 1rem;
 }
+.hero .row {
+  margin-bottom: 1rem;
+}
 .mark {
   font-weight: 750;
 }
 .lead {
   color: var(--quiet);
   font-size: 1.15rem;
+}
+
+.install {
+  max-width: 44rem;
+  margin-top: 2rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--round);
+  background: var(--raised);
+}
+.install > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.install h2 {
+  font-size: 1.2rem;
+}
+.install :is(h2, [role='status']) {
+  margin: 0;
+}
+.install p {
+  margin-top: 0.75rem;
+}
+.install .quiet {
+  padding-inline: 0.75rem;
+}
+.steps {
+  margin: 0 0 1rem;
+  padding-inline-start: 1.5rem;
+}
+.steps li {
+  margin-bottom: 0.6rem;
+}
+.steps svg {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: -0.2em;
 }
 
 .cards {

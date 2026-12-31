@@ -3,6 +3,7 @@ import { FORMAT, compareVersions } from '@jagveerllc/ayrport-file';
 import { type Kept, type Owner, type Shelves, openShelves } from '../messages/index.js';
 import { type Called, callWorker } from './calls.js';
 import { details, goOn } from './details.js';
+import { install } from './install.js';
 import { type KeptWork, type Records, forgetFile, openRecords, tidy } from './kept.js';
 import { fromFile, looksLikeProgress, toFile } from './progress.js';
 import type { From, OpenError, Opened, ReaderJobs } from './reader.js';
@@ -370,6 +371,7 @@ async function home(message?: string) {
       ),
       h('p', { class: 'small' }, 'Progress that you saved as a file comes back in the same way.')
     ),
+    install('first', () => void home()),
     works.length > 0 &&
       h(
         'section',
@@ -419,6 +421,7 @@ async function home(message?: string) {
           )
         )
       ),
+    install('last', () => void home()),
     h(
       'section',
       { class: 'notes' },

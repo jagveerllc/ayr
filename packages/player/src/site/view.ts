@@ -46,6 +46,8 @@ const PATHS = {
   silent: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
   full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   file: 'M7 3h7l4 4v14H7zM14 3v4h4',
+  share: 'M12 15V3M8 6.5l4-4 4 4M8 10H5.5v11h13V10H16',
+  more: 'M12 4.5v1M12 11.5v1M12 18.5v1',
 };
 
 export function icon(name: keyof typeof PATHS): SVGSVGElement {
@@ -68,7 +70,7 @@ export const button = (
 
 /**
  * Asks in a dialog of the page. The answer is the name of the button, or `null` when the person closed it. When something can
- * be gone for good after it, `careful` begins at the button that changes nothing.
+ * be gone for good after it, `careful` begins at the button that changes nothing. Without answers, it only says something.
  */
 export function ask<Answer extends string>(
   title: string,
@@ -87,7 +89,9 @@ export function ask<Answer extends string>(
         (Object.entries(answers) as [Answer, string][]).map(([name, label]) =>
           button(label, () => dialog.close(name))
         ),
-        button('Cancel', () => dialog.close(''), 'quiet', { autofocus: careful })
+        Object.keys(answers).length
+          ? button('Cancel', () => dialog.close(''), 'quiet', { autofocus: careful })
+          : button('Close', () => dialog.close(''))
       )
     );
     dialog.addEventListener('close', () => {

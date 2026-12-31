@@ -1,13 +1,13 @@
 // The page while a work plays: a bar that the work can't cover, and the work below it.
 import type { Achievement } from '@jagveerllc/ayrport-file';
-import { deviceServices, memoryShelf } from '../messages/index.js';
+import { type Finished, deviceServices, memoryShelf } from '../messages/index.js';
 import { type App, leaveMessage, ownerOf, pictureOf, withoutFile } from './app.js';
 import { type Way, lessMotion, startNext } from './details.js';
 import type { Opened } from './reader.js';
 import { type Running, run } from './run.js';
 import { NoWorkers, NotEmpty } from './slots.js';
 import { button, h, icon, lines, theirs } from './view.js';
-import { WAY_OUT, actionOf, scoreOf } from './words.js';
+import { WAY_OUT, scoreOf, wholeOf } from './words.js';
 
 const SILENT = 'silent';
 
@@ -264,8 +264,8 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   /** Nothing is kept before the work has started. */
   let keeping: Promise<boolean> | null = null;
 
-  /** Ends the work and goes to a new page: one page of the player is for one work. `next` starts the whole work there. */
-  async function leave(next = false) {
+  /** Ends the work and goes to a new page: one page of the player is for one work. `next` says what starts there. */
+  async function leave(next?: Partial<Way>) {
     if (leaving) return;
     leaving = true;
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
@@ -282,15 +282,15 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
       ? await keeping
       : Boolean(await records?.work(fingerprint).catch(() => undefined));
     history.replaceState(null, '', kept ? `/#work=${fingerprint}` : '/');
-    if (kept && next) startNext(fingerprint, preview?.continueAt ?? null);
-    if (!kept && keeping && records)
-      leaveMessage(
-        await withoutFile(
-          app,
-          fingerprint,
-          'The browser had no room to keep this file. Open it again to go on.'
-        )
-      );
+    if (kept && next) startNext(fingerprint, next);
+    if (!kept) {
+      const reason = !records
+        ? 'This window keeps nothing.'
+        : keeping
+          ? 'The browser had no room to keep this file.'
+          : 'The player keeps a file only when its work has started.';
+      leaveMessage(await withoutFile(app, fingerprint, `${reason} Open it again to go on.`));
+    }
     location.reload();
   }
 
@@ -331,8 +331,8 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
           const found = contents.achievements?.find((one) => one.id === id);
           if (found) say('Unlocked: ', theirs(found.title, null, 80));
         },
-        finished() {
-          if (preview) end();
+        finished({ result }) {
+          if (preview) end(result);
         },
       },
     });
@@ -343,16 +343,30 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   }
   keeping = keep().catch(() => false);
 
-  function end() {
+  /** Without a `result`, the preview hasn't said that it is over. Only then there can be more of it to see. */
+  function end(result?: Finished['result']) {
+    const lost = result === 'lost';
+    const whole = button(
+      wholeOf(contents),
+      () => leave({ chapter: preview!.continueAt ?? null }),
+      lost ? 'plain' : 'main'
+    );
+    const more = result
+      ? button(
+          lost ? 'Try again' : 'Start the preview again',
+          () => leave({ preview: preview!.id }),
+          lost ? 'main' : 'plain'
+        )
+      : button('Go on with the preview', goOn);
     lay(
       'End of the preview',
-      h('h2', null, 'That was the preview'),
       h(
-        'div',
-        { class: 'row' },
-        button(`${actionOf(contents)} the whole work`, () => leave(true), 'main'),
-        button('Go on with the preview', goOn)
-      )
+        'h2',
+        null,
+        lost ? 'Not this time' : result === 'won' ? 'You made it' : 'That was the preview'
+      ),
+      lost && h('p', null, theirs(preview!.objective ?? '', language, 200)),
+      h('div', { class: 'row' }, lost ? [more, whole] : [whole, more])
     );
   }
   // A preview says how long it takes. One that takes much longer isn't one any more (PRE-7).

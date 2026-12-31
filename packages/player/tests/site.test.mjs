@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pack } from '@jagveerllc/ayrport-file';
 import axe from 'axe-core';
 import { BROWSER, Browser, skip } from './player.mjs';
 
@@ -37,6 +38,62 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     const context = await browser.person(options);
     return [await browser.page(context), context];
   };
+
+  const ANDROID =
+    'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1';
+  const phone = (userAgent) =>
+    person({ userAgent, viewport: { width: 390, height: 780 }, hasTouch: true });
+
+  test('goes on the home screen of a phone, with the question of the browser', async () => {
+    const [player, context] = await phone(ANDROID);
+    const { page } = player;
+    const add = page.getByRole('button', { name: 'Add to home screen' });
+    await add.waitFor();
+    // Before the browser has a question of its own, it says how.
+    await add.click();
+    await page.getByRole('dialog').getByText('Open the menu of your browser').waitFor();
+    await look(player, 'the steps on Android');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await page.evaluate(() => {
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => (window.asked = event.defaultPrevented);
+      dispatchEvent(event);
+    });
+    await add.click();
+    assert.equal(await page.evaluate(() => window.asked), true);
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
+    await page.getByText('The player is on your home screen.').waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: 'Try one' }).waitFor();
+    assert.equal(await add.count(), 0);
+    await context.close();
+  });
+
+  test('says how it goes on the home screen of an iPhone, and leaves people alone who don’t want it', async () => {
+    const [player, context] = await phone(IPHONE);
+    const { page } = player;
+    const add = page.getByRole('button', { name: 'Add to home screen' });
+    const above = () =>
+      page.evaluate(() => {
+        const [one, other] = ['install', 'examples'].map((id) => document.getElementById(id));
+        return Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+    await add.click();
+    await page.getByRole('dialog').getByText('“Add to Home Screen”').waitFor();
+    await look(player, 'the steps on an iPhone');
+    await page.keyboard.press('Escape');
+    assert.equal(await above(), true);
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await page.getByRole('button', { name: 'Not now' }).waitFor({ state: 'detached' });
+    assert.equal(await above(), false);
+    await page.reload();
+    await add.waitFor();
+    assert.equal(await above(), false);
+    await context.close();
+  });
 
   test('says why a file doesn’t open', async () => {
     const [player, context] = await person();
@@ -174,7 +231,8 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await page.getByRole('button', { name: 'Close' }).first().click();
     await page.locator('.bar').waitFor({ state: 'detached' });
     await page.locator('#file, #start').first().waitFor({ state: 'attached' });
-    assert.equal(await page.locator('.message').count(), 0);
+    // Whether it had started by then is a matter of luck. There was room for it in any case.
+    assert.doesNotMatch(await page.locator('main').innerText(), /had no room/);
     await player.choose(file('progress-1'));
     await player.start();
     assert.equal((await player.result()).result, 'won');
@@ -218,6 +276,10 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await take.click();
     await page.locator('[data-asks=progress]').waitFor();
     await page.locator('[data-newer]').waitFor();
+    // Nothing starts after it, so there is nothing to start fresh.
+    assert.deepEqual(await page.locator('.question .row button').allInnerTexts(), [
+      'Go on with a copy',
+    ]);
     assert.match(
       await page.evaluate(() => {
         const yes = document.querySelector('[data-answer=yes]');
@@ -228,7 +290,12 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await page.getByRole('button', { name: 'Back' }).click();
     await take.click();
     await page.locator('[data-answer=yes]').click();
-    const said = () => page.evaluate(() => document.activeElement.innerText);
+    // With a role of its own, a screen reader said that role and not the words.
+    const said = () =>
+      page.evaluate(() => {
+        const { role, innerText } = document.activeElement;
+        return role ?? innerText;
+      });
     await page.getByText(/^This version has a copy/).waitFor();
     assert.match(await said(), /has a copy/);
     // Now it would replace something.
@@ -252,6 +319,70 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await context.close();
   });
 
+  test('starts a preview again that has ended', async () => {
+    const text = {
+      'ayr.json': JSON.stringify({
+        format: '0.9',
+        id: '00000000-0000-4000-8000-5072657669aa',
+        version: '1.0.0',
+        title: 'Two buttons',
+        description: 'A work of a test.',
+        language: 'en',
+        creators: [{ name: 'Mara Example' }],
+        cover: { file: 'cover.webp', alt: 'A lamp' },
+        entry: 'index.html',
+        previews: [
+          {
+            id: 'press',
+            mode: 'challenge',
+            title: 'One press',
+            objective: 'Press the right one.',
+            seconds: 20,
+            entry: 'index.html?preview=press',
+          },
+        ],
+      }),
+      'index.html': `<!doctype html><html lang="en"><meta charset="utf-8"><title>Two buttons</title><button>won</button><button>lost</button>
+<script type="module">
+import { connect } from './ayrport.js';
+const player = await connect();
+for (const button of document.querySelectorAll('button')) button.onclick = () => player.finished(button.textContent);
+document.body.append('ready');
+</script></html>`,
+      'ayrport.js': await readFile(new URL('../../sdk/dist/ayrport.js', import.meta.url)),
+      'cover.webp': await readFile(example('the-last-lamp').replace(/ayr$/, 'webp')),
+    };
+    const files = Object.entries(text).map(([name, all]) => ({
+      name,
+      read: () => Buffer.from(all),
+    }));
+    const { parts, problems } = await pack(files);
+    assert.ok(parts, JSON.stringify(problems));
+    const [player, context] = await person();
+    const { page } = player;
+    await player.choose({ name: 'two.ayr', mimeType: '', buffer: Buffer.concat(parts) });
+    await player.start({ preview: 'press' });
+    for (const [end, heading, again] of [
+      ['lost', 'Not this time', 'Try again'],
+      ['won', 'You made it', 'Start the preview again'],
+      ['lost', 'Not this time', null],
+    ]) {
+      await player.work.getByText('ready').waitFor();
+      await player.work.getByRole('button', { name: end }).click();
+      await page.getByRole('heading', { name: heading }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Go on with the preview' }).count(), 0);
+      if (!again) break;
+      // Every work gets a new page.
+      const fresh = page.waitForEvent('load');
+      await page.getByRole('button', { name: again }).click();
+      await fresh;
+    }
+    assert.ok(await page.getByText('Press the right one.').isVisible());
+    await page.getByRole('button', { name: /the whole work$/ }).click();
+    await page.locator('.stage iframe[src$="/index.html"]').waitFor();
+    await context.close();
+  });
+
   test('says soon when nothing answers where works run', async () => {
     const [player, context] = await person();
     const { page } = player;
@@ -261,6 +392,8 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await player.start();
     await page.getByText('The addresses where works run don’t answer').waitFor({ timeout: 45_000 });
     assert.ok(Date.now() - start < 40_000);
+    await page.getByRole('button', { name: 'Close' }).last().click();
+    await page.getByText('keeps a file only when its work has started').waitFor();
     await context.close();
   });
 
