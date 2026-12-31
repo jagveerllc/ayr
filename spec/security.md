@@ -82,8 +82,9 @@ the person can choose a file for the work in the browser's own dialog, and in so
 The work can put something on the clipboard, and let a phone vibrate.
 
 In December 2026, Firefox and Safari let a frame go back in the history of the whole tab, so a work can leave the
-player's page there. No header stops that. When the player's page was the first one in its tab, there is nothing to go
-back to.
+player's page there. No header stops that. When the player's page is the first one in its tab, or only pages of the
+player come before it, a work can't get to a stranger's page in this way. One entry of the player's own isn't enough,
+because a work can skip it.
 
 **SEC-24** (work) A work MUST NOT go back in the browser's history beyond its own first page.
 
@@ -113,7 +114,8 @@ Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' '
 Connection-Allowlist: (response-origin)
 X-DNS-Prefetch-Control: off
 Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), midi=(), usb=(), serial=(), hid=(),
-  payment=(), publickey-credentials-get=(), publickey-credentials-create=(), clipboard-read=(), picture-in-picture=()
+  bluetooth=(), payment=(), publickey-credentials-get=(), publickey-credentials-create=(), clipboard-read=(),
+  picture-in-picture=()
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Origin-Agent-Cluster: ?1

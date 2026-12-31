@@ -75,6 +75,7 @@ const headers = (player: string) => ({
     'usb',
     'serial',
     'hid',
+    'bluetooth',
     'payment',
     'publickey-credentials-get',
     'publickey-credentials-create',
