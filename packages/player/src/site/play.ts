@@ -99,6 +99,30 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     if (!yes) timers.forEach(clearTimeout);
   };
 
+  // A work can take the focus while it waits, also from an inert frame. Its keys would go there, and nobody could answer.
+  let last: HTMLElement | null = null;
+  let since = 0;
+  let times = 0;
+  /** The work takes the focus as fast as the player does. */
+  let stubborn = false;
+  const takeBack = () => {
+    // When the page still has the focus, it is in a frame, and not in another window or in the browser's own bar.
+    if (over.hidden || leaving || stubborn || !running || !document.hasFocus()) return;
+    // Firefox gives a frame that nobody sees no focus at all. It isn't seen below this anyway.
+    running.frame.style.visibility = 'hidden';
+    (last?.isConnected ? last : over.querySelector('button'))?.focus();
+    // In others it goes on. More often than a screen draws, and half of the keys would be lost.
+    if (performance.now() - since > 1000) [since, times] = [performance.now(), 0];
+    if (++times < 300) return;
+    stubborn = true;
+    over.append(
+      h(
+        'p',
+        { role: 'alert' },
+        'This work doesn’t let go of the keyboard. To close it without a mouse, go to another tab and come back.'
+      )
+    );
+  };
   /** Something of the player's over the work, which stops as long as it is there. */
   const lay = (name: string, ...parts: (Node | string | null | undefined | false)[]) => {
     over.setAttribute('aria-label', name);
@@ -110,13 +134,17 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     running?.host.pause();
     // Keys and taps don't reach what is below.
     if (running) running.frame.inert = true;
+    last = null;
     over.querySelector('button')?.focus();
+    if (document.activeElement === running?.frame) takeBack();
   };
   const goOn = () => {
     over.hidden = true;
     pause.disabled = false;
     if (running) {
       running.frame.inert = false;
+      running.frame.style.visibility = '';
+      stubborn = false;
       running.host.resume();
       // Firefox only notices a moment later that the frame isn't inert any more.
       const { frame } = running;
@@ -235,13 +263,18 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
   document.addEventListener('visibilitychange', () => {
     if (!loading.hidden) return;
     // Nothing may stop a work that has sound for a locked screen (MSG-30).
-    if (document.hidden) goesOn || void cover();
+    if (stubborn && !over.hidden) void leave();
+    else if (document.hidden) goesOn || void cover();
     else if (over.hidden) pause.focus();
     else over.querySelector('button')?.focus();
   });
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && loading.hidden) void cover();
   });
+  document.addEventListener('focusin', ({ target }) => {
+    if (target !== running?.frame) last = target as HTMLElement;
+  });
+  addEventListener('blur', () => setTimeout(takeBack));
 
   /** Puts the file into the store, so that it is there the next time and without a network. */
   const keep = async (): Promise<boolean> => {
@@ -270,6 +303,8 @@ export async function play(app: App, work: Opened & { name: string }, way: Way):
     leaving = true;
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     lay('Closing', h('p', { role: 'status' }, 'One moment, the work saves…'));
+    // Some works only save with their next picture.
+    if (running) running.frame.style.visibility = '';
     await running?.end();
     // To the entry of the work's page, which is before this one. Whoever went back twice is one too far.
     const way = [-1, 0, 1][back];

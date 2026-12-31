@@ -263,6 +263,74 @@ describe(`the page of the player, in ${BROWSER}`, { concurrency: 4, skip }, () =
     await context.close();
   });
 
+  test('keeps the keyboard in a pause, also when the work takes it again and again', async () => {
+    const [player, context] = await person();
+    const { page } = player;
+    const taking = (when) =>
+      workOf(
+        {},
+        `<button>Mine</button><p></p><script>
+          const mine = document.querySelector('button');
+          let keys = 0;
+          addEventListener('keydown', (event) => {
+            event.preventDefault();
+            document.querySelector('p').textContent = ++keys + ' keys';
+          });
+          const take = () => { window.focus(); mine.blur(); mine.focus(); };
+          ${when}
+        </script>`
+      );
+    const paused = page.getByRole('heading', { name: 'Paused' });
+    const focused = () => page.evaluate(() => document.activeElement.textContent);
+    const start = async (work) => {
+      await player.choose(work);
+      await player.start();
+      // A browser lets a work do this once a person has used it.
+      await player.work.locator('button').click();
+      await page.keyboard.press('a');
+      await player.work.getByText('1 keys').waitFor();
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await paused.waitFor();
+    };
+
+    await start(await taking('setInterval(take, 200)'));
+    for (const [key, there] of [
+      ['Tab', 'Close'],
+      ['Shift+Tab', 'Go on'],
+    ]) {
+      await page.keyboard.press(key);
+      // Three times in this while, the work takes the focus and the player takes it back.
+      await page.waitForTimeout(700);
+      await page.waitForFunction((there) => document.activeElement.textContent === there, there);
+    }
+    await page.waitForFunction(() => {
+      if (document.activeElement.textContent !== 'Go on') return false;
+      document.activeElement.click();
+      return true;
+    });
+    await paused.waitFor({ state: 'hidden' });
+    assert.equal(await player.work.locator('p').innerText(), '1 keys');
+    assert.ok(await player.work.locator('p').isVisible());
+    await player.close();
+
+    // In the very moment that the player takes it.
+    await start(await taking(`addEventListener('blur', take)`));
+    await page.waitForTimeout(700);
+    assert.equal(await focused(), 'Go on');
+    await player.close();
+    // As fast as the player. Firefox gives it no focus at all then.
+    await start(await taking(`addEventListener('blur', () => setTimeout(take))`));
+    if (BROWSER === 'firefox') {
+      await page.waitForTimeout(700);
+      assert.equal(await focused(), 'Go on');
+    } else {
+      await page.getByRole('alert').getByText('go to another tab and come back').waitFor();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.locator('#start').waitFor();
+    }
+    await context.close();
+  });
+
   test('says what is so after a work was closed early or removed', async () => {
     const [player, context] = await person();
     const { page } = player;
