@@ -100,7 +100,8 @@ export async function servePlayer({ port = 0 }: { port?: number } = {}): Promise
     }
     const name = path === '/' ? '/index.html' : path;
     const body = page!.get(name);
-    if (!body) return send(404, headers);
+    // Not even an address whose file never changes: a newer player can have it.
+    if (!body) return send(404, { ...headers, 'Cache-Control': 'no-store' });
     return send(200, { ...headers, 'Content-Type': TYPES[extname(name)] ?? 'text/plain' }, body);
   }
 

@@ -101,22 +101,26 @@ const PLACES: Record<string, Place> = {
   },
 };
 
-const COOKIES: Place = {
-  names: () =>
-    document.cookie
-      .split('; ')
-      .filter(Boolean)
-      .map((text) => (text.includes('=') ? text.slice(0, text.indexOf('=')) : '')),
-  remove(name) {
-    // A cookie goes only when all that it was made with is named again.
-    const labels = location.hostname.split('.');
-    const domains = ['', ...labels.map((_, at) => `; domain=${labels.slice(at).join('.')}`)];
-    for (const domain of domains)
-      for (const path of ['/', '/__ayr', '/__ayr/', KEEPER])
-        for (const more of ['', '; secure; samesite=none', '; secure; samesite=none; partitioned'])
+/** The names of the cookies that this page can see. */
+const cookies = () =>
+  document.cookie
+    .split('; ')
+    .filter(Boolean)
+    .map((text) => (text.includes('=') ? text.slice(0, text.indexOf('=')) : ''));
+
+/** Takes away those that this page can see. A cookie goes only when all that it was made with is named again. */
+function takeCookies() {
+  const labels = location.hostname.split('.');
+  const domains = [...labels.map((_, at) => `; domain=${labels.slice(at).join('.')}`), ''];
+  for (const path of ['/', '/__ayr', '/__ayr/', KEEPER])
+    for (const more of ['; secure; samesite=none', '; secure; samesite=none; partitioned', ''])
+      for (const domain of domains) {
+        const names = cookies();
+        if (!names.length) return;
+        for (const name of names)
           document.cookie = `${name}=x; max-age=0; path=${path}${domain}${more}`;
-  },
-};
+      }
+}
 
 /** Removes everything that is in a place, and gives the names of what is still there. */
 async function empty({ names, remove }: Place): Promise<string[]> {
@@ -138,12 +142,19 @@ async function empty({ names, remove }: Place): Promise<string[]> {
 }
 
 async function noCookies(): Promise<string[]> {
-  // First those that can be seen, because a server refuses a request with too many.
-  await empty(COOKIES);
-  // The server's answer takes also those of other paths. Without a network, the ones that are seen have to do.
-  const all = fetch(CLEAR + crypto.randomUUID(), { cache: 'no-store' }).catch(() => null);
-  await Promise.race([all, wait(navigator.onLine ? 3000 : 0)]);
-  return empty(COOKIES);
+  // The server's answer takes all, also those of other paths. Without a network, the ones that are seen have to do.
+  const ask = () =>
+    Promise.race([
+      fetch(CLEAR + crypto.randomUUID(), { cache: 'no-store' }).catch(() => null),
+      wait(navigator.onLine ? 3000 : 0),
+    ]);
+  await ask();
+  if (cookies().length) {
+    // It refuses a request with too many of them.
+    takeCookies();
+    await ask();
+  }
+  return cookies();
 }
 
 const JOBS: Record<Job, (active: ServiceWorker) => Promise<string[]>> = {

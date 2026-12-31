@@ -282,7 +282,7 @@ const about = () =>
     h(
       'p',
       null,
-      'Tested in Chromium, Firefox and WebKit on a computer. Not tested yet: an iPhone or iPad, Safari without a network after it was closed, screen readers on phones, and real gamepads.'
+      'Tested on a computer in Chrome, Edge, Firefox and the engine of Safari. Not tested yet: Safari itself, phones and tablets, screen readers, and real gamepads.'
     ),
     h(
       'p',

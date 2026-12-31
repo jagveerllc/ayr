@@ -139,8 +139,8 @@ export async function takeSlot(
       return {
         origin: keeper.origin,
         async release() {
-          // Too many cookies for the domain would keep the next page of the player from loading.
-          await Promise.race([keeper.do('cookies'), wait(1500)]);
+          // Too many cookies for the domain would keep the next page of the player from loading. This takes long only with many.
+          await Promise.race([keeper.do('cookies'), wait(5000)]);
           keeper.remove();
           release();
         },

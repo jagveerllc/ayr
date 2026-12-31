@@ -41,6 +41,8 @@ for (const path of [KEEPER, WORKER, `${CLEAR}1`, '/anything-else']) console.log(
 
 - An address of a work answers 200 for `KEEPER` and `WORKER`, 204 for everything that begins with `CLEAR`, and 404 for the rest. The files of a
   work never come from the server.
+- Only an answer with the status 200 may be kept. For a file that isn't there, send `Cache-Control: no-store`, or a page that asks for a newer one
+  than this server has never gets it.
 - Nothing may change these answers on the way: no script that a network adds, no other error pages, and no cache at the addresses of works.
 - Give `.webmanifest` the type `application/manifest+json`, `.js` `text/javascript` and `.ayr` `application/vnd.ayrport.ayr+zip`.
 

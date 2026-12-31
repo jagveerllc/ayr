@@ -6,7 +6,7 @@ import * as playwright from 'playwright-core';
 import { servePlayer } from '../dist/serve.js';
 
 // With PLAYER, it is a player at another address, such as https://player.example/. ARGS are more for Chromium.
-const { CHROME, BROWSER = 'chromium', PLAYER, ARGS = '' } = process.env;
+const { CHROME, BROWSER = 'chromium', PLAYER, HTTPS_PROXY, ARGS = '' } = process.env;
 export { BROWSER };
 export const skip = CHROME || BROWSER !== 'chromium' ? false : 'CHROME is not set';
 
@@ -38,6 +38,7 @@ export class Browser {
     self.server = PLAYER ? { address: PLAYER, close() {} } : await servePlayer();
     self.browser = await playwright[BROWSER].launch({
       headless: !process.env.SHOW,
+      ...(PLAYER && HTTPS_PROXY && { proxy: { server: HTTPS_PROXY } }),
       ...(BROWSER === 'firefox' && { firefoxUserPrefs: { 'webgl.force-enabled': true } }),
       ...(BROWSER === 'chromium' && {
         executablePath: CHROME,
