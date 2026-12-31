@@ -3,13 +3,14 @@
 //   node tests/make.mjs               writes tests/files/, tests/players/, tests/works/ and their lists
 //   node tests/make.mjs --check       says what differs from what is there
 //   node tests/make.mjs --all <dir>   writes every case for readers as a file into an empty folder: also the large ones,
-//                                     and those of names.json and lists.json
+//                                     those of names.json and lists.json, and those that edges.mjs makes from the schema
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { container } from './make/container.mjs';
 import { contents } from './make/contents.mjs';
+import { edges } from './make/edges.mjs';
 import { tests, works } from './make/players.mjs';
 import { COVER } from './make/picture.mjs';
 import { FORMAT, build, page } from './make/work.mjs';
@@ -106,7 +107,7 @@ function main() {
     if (existsSync(values.all) && readdirSync(values.all).length)
       throw new Error(`${values.all} isn't empty`);
     mkdirSync(join(values.all, 'files'), { recursive: true });
-    const all = [...cases, ...names(), ...lists()];
+    const all = [...cases, ...names(), ...lists(), ...edges];
     for (const test of all) writeFileSync(join(values.all, entry(test).file), build(test));
     writeFileSync(join(values.all, 'files.json'), index(all));
     console.log(`${all.length} files in ${values.all}`);

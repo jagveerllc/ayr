@@ -98,6 +98,7 @@ function ranked(entries, order) {
 
 async function run(memory, step) {
   memory.id = undefined;
+  if ('wait' in step) return wait(step.wait);
   if ('inner' in step) {
     const frame = document.createElement('iframe');
     const answered = new Promise((done) => {

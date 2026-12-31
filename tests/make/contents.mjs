@@ -1,6 +1,6 @@
 // Files for the rules about ayr.json that need the bytes of a file. lists.json has the cases that a list alone can show.
 import { readFileSync } from 'node:fs';
-import { right, wrong } from './container.mjs';
+import { on, right, wrong } from './container.mjs';
 import { GIF, hugePng, movingPng, png } from './picture.mjs';
 import { json, source, uuid } from './work.mjs';
 import { extra } from './zip.mjs';
@@ -32,7 +32,7 @@ const CHECKED = { answer: ['open'] };
 const OTHER = { 'main.txt': 'What was edited.', 'notes/plan.txt': 'What was planned.' };
 
 const sourceWith = (change) => source(OTHER, change);
-const sourceWritten = (write) => source(OTHER, undefined, write);
+export const sourceWritten = (write) => source(OTHER, undefined, write);
 /** The source part, with other files than its list says. */
 const sourceBut = (files) => {
   const good = source(OTHER);
@@ -93,6 +93,7 @@ const EVERYTHING = {
       seconds: 30,
       entry: 'index.html?preview=try',
       continueAt: 'two',
+      files: ['index.html', 'media/cover.png'],
     },
     {
       id: 'part',
@@ -114,32 +115,35 @@ const EVERYTHING = {
   'example.com:editor': { template: 'gallery', revision: 12 },
 };
 
+/** The work that has every member. */
+export const everything = {
+  list: { ...EVERYTHING, ...sourceWith().list },
+  files: {
+    'texts/license.txt': 'You can do with it what you want.',
+    'texts/two page.html': '<!doctype html><title>Two</title><p id="top">The second page.',
+    'media/sound.txt': 'The words that are spoken.',
+    'media/picture.svg': {
+      data: SVG,
+      list: {
+        description: 'A black rectangle.\nNothing else.',
+        creators: [{ name: 'Olga Example' }],
+        copyright: '© 2025 Olga Example',
+        license: { spdx: 'CC0-1.0' },
+        origin: 'https://example.com/pictures/1',
+        digitalSourceType: 'digitalCreation',
+        transcript: 'media/sound.txt',
+      },
+    },
+    ...sourceWith().files,
+  },
+};
+
 export const contents = [
   right(
     'right-everything',
     ['LIST-2', 'LIST-3', 'LIST-4', 'LIST-5', 'LIST-6', 'VER-7'],
     'Every member of the contents list is there.',
-    {
-      list: { ...EVERYTHING, ...sourceWith().list },
-      files: {
-        'texts/license.txt': 'You can do with it what you want.',
-        'texts/two page.html': '<!doctype html><title>Two</title><p id="top">The second page.',
-        'media/sound.txt': 'The words that are spoken.',
-        'media/picture.svg': {
-          data: SVG,
-          list: {
-            description: 'A black rectangle.\nNothing else.',
-            creators: [{ name: 'Olga Example' }],
-            copyright: '© 2025 Olga Example',
-            license: { spdx: 'CC0-1.0' },
-            origin: 'https://example.com/pictures/1',
-            digitalSourceType: 'digitalCreation',
-            transcript: 'media/sound.txt',
-          },
-        },
-        ...sourceWith().files,
-      },
-    }
+    everything
   ),
 
   // LIST-1: the text itself
@@ -178,6 +182,12 @@ export const contents = [
           .replace('"decimals": 1', '"decimals": 1.0')
           .replace('"size": 791', '"size": 791.0'),
     }
+  ),
+  right(
+    'right-list-number-long',
+    ['LIST-1'],
+    'A size is written as 791.00000000000000000001. The double that this is has no fraction.',
+    { text: (all) => json(all).replace('"size": 791', '"size": 791.00000000000000000001') }
   ),
   right(
     'right-list-deep',
@@ -751,6 +761,32 @@ export const contents = [
         ),
     },
     { answer: ['version'], valid: null }
+  ),
+
+  // What has to be right before the version counts
+  wrong(
+    'ver-2-crc',
+    ['VER-2', 'ZIP-10'],
+    'The file says that it follows version 2.0 of the format, and the CRC-32 of its contents list is wrong.',
+    { list: { format: '2.0' }, entries: on('ayr.json', { crc: 1 }) }
+  ),
+  wrong(
+    'ver-2-third',
+    ['VER-2', 'ZIP-2'],
+    'The file says that it follows version 2.0 of the format, and its contents list is the third entry.',
+    { list: { format: '2.0' }, entries: ([a, b, c, ...rest]) => [a, c, b, ...rest] }
+  ),
+  wrong(
+    'ver-2-twice',
+    ['VER-2', 'LIST-1'],
+    'The file says that it follows version 2.0 of the format, and says so twice.',
+    { list: { format: '2.0' }, ...member('"format": "2.0"') }
+  ),
+  wrong(
+    'ver-2-cut',
+    ['VER-2', 'ZIP-6'],
+    'The file says that it follows version 2.0 of the format, and its last 100 bytes are missing.',
+    { list: { format: '2.0' }, bytes: (file) => file.subarray(0, -100) }
   ),
 
   // Two versions of one work, and two files with the same version

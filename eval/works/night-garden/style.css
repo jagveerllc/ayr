@@ -1,0 +1,69 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: #14201b;
+  color: #e9f2e4;
+  font:
+    18px/1.5 system-ui,
+    sans-serif;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 16px;
+}
+
+output {
+  font-weight: 700;
+}
+
+canvas {
+  display: block;
+  margin: 0 auto;
+  touch-action: none;
+}
+
+#card {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: #14201bee;
+  text-align: center;
+}
+
+#card[hidden] {
+  display: none;
+}
+
+#card p {
+  max-width: 32em;
+  margin: 0;
+}
+
+h1 {
+  margin: 0;
+  color: #ffe08a;
+}
+
+button {
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe08a;
+  color: #14201b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

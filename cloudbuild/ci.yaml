@@ -15,6 +15,10 @@ steps:
         . cloudbuild/lib.sh
         cb_lint
         cb_secrets
+  - id: works-in-browser
+    name: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+    entrypoint: bash
+    args: ["tools/verify.sh", "browser"]
   - id: ci-verified
     name: mirror.gcr.io/library/node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
     entrypoint: bash

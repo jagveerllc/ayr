@@ -55,4 +55,5 @@ any case:
 - hold still, or offer to, when `reducedMotion` is on
 - let a person pause what moves, sounds or runs against the clock
 - stay usable in a frame that is 320 pixels wide
-- use text that can be made larger, and not only colour to say something
+- use text that can be made larger
+- say nothing with colour alone or with sound alone, because many phones are silent

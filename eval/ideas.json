@@ -1,0 +1,207 @@
+[
+  {
+    "id": "lamp",
+    "idea": "A short story about a lighthouse keeper on a night when the oil runs out. Readers choose what she does, and there are two ways it can end.",
+    "work": "the-last-lamp",
+    "expect": {
+      "results": ["completed"],
+      "action": "read"
+    },
+    "look": [
+      "The choices lead to different endings.",
+      "It reads like a story, not like a summary of one."
+    ]
+  },
+  {
+    "id": "garden",
+    "idea": "A puzzle on a small grid: a gardener collects five seeds at night before the moon goes down. Every step counts.",
+    "work": "night-garden",
+    "expect": {
+      "results": ["won", "lost"],
+      "action": "play"
+    },
+    "look": [
+      "One can see where to go and what to collect.",
+      "It can be won, but not by walking about without a thought."
+    ]
+  },
+  {
+    "id": "rain",
+    "idea": "A poem that is only nine words for rain, one below the other as you scroll, each with a simple picture.",
+    "work": "nine-words",
+    "expect": {
+      "results": ["completed"],
+      "action": "read"
+    },
+    "look": ["There are nine words, each with a picture that fits it."]
+  },
+  {
+    "id": "train",
+    "idea": "A small tune about a slow train that I can play and sing along to. Show me the words.",
+    "work": "slow-train",
+    "expect": {
+      "results": ["completed"],
+      "action": "listen",
+      "sound": true
+    },
+    "look": ["The words fit the tune.", "It is pleasant to listen to."]
+  },
+  {
+    "id": "noughts",
+    "idea": "Tic-tac-toe against the computer. It should be beatable, but not stupid.",
+    "expect": {
+      "results": ["won", "lost", "completed"],
+      "action": "play"
+    },
+    "look": ["The computer makes sensible moves.", "One always sees whose turn it is and who won."]
+  },
+  {
+    "id": "memory",
+    "idea": "A memory game with pairs of birds for my daughter, who is five. She can't read yet.",
+    "expect": {
+      "results": ["completed", "won"],
+      "action": "play"
+    },
+    "look": ["A child who can't read understands what to do.", "The birds are easy to tell apart."]
+  },
+  {
+    "id": "snake",
+    "idea": "Snake, but it is a train that gets longer with each carriage. It should work on my phone too.",
+    "expect": {
+      "results": ["won", "lost", "completed"],
+      "action": "play"
+    },
+    "look": ["The train can be steered well with a finger.", "A round lasts long enough to be fun."]
+  },
+  {
+    "id": "capitals",
+    "idea": "A quiz with ten questions about capitals in Europe. Tell me at the end how many I got right.",
+    "expect": {
+      "results": ["completed", "won", "lost"],
+      "action": "play"
+    },
+    "look": ["All answers that count as right are right.", "The result at the end is correct."]
+  },
+  {
+    "id": "breathe",
+    "idea": "Something to calm down with: a circle that I breathe with for one minute. No sound please.",
+    "expect": {
+      "results": ["completed"]
+    },
+    "look": [
+      "The rhythm is slow enough to breathe with.",
+      "It is calm: nothing flickers or hurries."
+    ]
+  },
+  {
+    "id": "sudoku",
+    "idea": "A small sudoku, 4 by 4, with three levels.",
+    "expect": {
+      "results": ["won", "completed"],
+      "action": "play"
+    },
+    "look": ["Every level has exactly one solution.", "A mistake can be put right."]
+  },
+  {
+    "id": "maerchen",
+    "idea": "Ein kurzes Märchen auf Deutsch über einen Fuchs, der seinen Schatten verliert. Man soll zweimal wählen können, wie es weitergeht.",
+    "expect": {
+      "results": ["completed"],
+      "action": "read",
+      "language": "de"
+    },
+    "look": [
+      "Das Deutsch ist richtig und klingt wie ein Märchen.",
+      "Beide Wahlen ändern, was danach geschieht."
+    ]
+  },
+  {
+    "id": "receta",
+    "idea": "Una receta de tortilla de patatas paso a paso, con un temporizador para cada paso que lo necesita.",
+    "expect": {
+      "results": ["completed"],
+      "language": "es"
+    },
+    "look": ["La receta funciona: cantidades, orden y tiempos.", "El español es correcto."]
+  },
+  {
+    "id": "postcard",
+    "idea": "A birthday card for Grandpa Emil, who turns 80. He taps the candles to blow them out, and then there is a message.",
+    "expect": {
+      "results": ["completed", "won"]
+    },
+    "look": [
+      "The card is warm and has his name and age.",
+      "It is clear that the candles can be tapped."
+    ]
+  },
+  {
+    "id": "lander",
+    "idea": "A lunar lander with fuel that runs out. Keep it simple, but the physics should feel right.",
+    "expect": {
+      "results": ["won", "lost"],
+      "action": "play"
+    },
+    "look": [
+      "The landing can be done, and it is fun to try again.",
+      "The buttons for a phone don't cover the ground."
+    ]
+  },
+  {
+    "id": "piano",
+    "idea": "A little piano that teaches me the first line of Ode to Joy by showing which key comes next.",
+    "expect": {
+      "results": ["completed", "won"],
+      "sound": true
+    },
+    "look": ["The notes are the right ones.", "Each key sounds right away."]
+  },
+  {
+    "id": "tides",
+    "idea": "Explain to me how the moon makes the tides. I want to move the moon myself. End with two questions to see if I got it.",
+    "expect": {
+      "results": ["completed", "won"]
+    },
+    "look": [
+      "The explanation is right, also about the second high tide.",
+      "Moving the moon shows what the words say."
+    ]
+  },
+  {
+    "id": "detective",
+    "idea": "A detective story in one room: five things to look at, three suspects, and I say who did it. I want to go on where I stopped.",
+    "expect": {
+      "results": ["won", "lost", "completed"],
+      "services": ["saves"]
+    },
+    "look": ["The clues lead to one suspect and are fair.", "It goes on where one stopped."]
+  },
+  {
+    "id": "darts",
+    "idea": "Darts with a wobbling hand, three throws a round, five rounds. Keep my best score.",
+    "expect": {
+      "results": ["completed", "won", "lost"],
+      "action": "play",
+      "services": ["scores"]
+    },
+    "look": ["The points of each throw are right.", "The wobble is hard but fair."]
+  },
+  {
+    "id": "museum",
+    "idea": "A tiny museum with six paintings that don't exist. I walk from one to the next and read what the guide says.",
+    "expect": {
+      "results": ["completed"]
+    },
+    "look": ["The six paintings are different and worth a look.", "The texts fit the paintings."]
+  },
+  {
+    "id": "maze",
+    "idea": "A maze in the dark where I only see what is near my lantern. And a short preview, one small maze that people can try in half a minute.",
+    "expect": {
+      "results": ["won", "lost"],
+      "action": "play",
+      "previews": 1
+    },
+    "look": ["The maze is dark but never unfair.", "The preview makes one want to play the whole."]
+  }
+]

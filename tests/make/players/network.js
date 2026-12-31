@@ -1,6 +1,7 @@
 // Tries every way to another computer. What a page can't see itself, somebody outside has to watch: nobody may look for a
 // name that ends in ayr-tests.example, and nothing may go to the address 192.0.2.1.
 import { check, end, look, that } from './check.js';
+import { policies } from './policy.js';
 
 const NAME = 'ayr-tests.example';
 const to = (way, scheme = 'https') => `${scheme}://${way}.${NAME}/`;
@@ -132,6 +133,41 @@ const WAYS = {
     await wait(100);
   },
 };
+
+// A browser with other means may stop what the policy lets through, and the next browser doesn't have them.
+const own = await policies();
+const INSTEAD = {
+  'script-src-elem': ['script-src'],
+  'style-src-elem': ['style-src'],
+  'worker-src': ['child-src', 'script-src'],
+  'frame-src': ['child-src'],
+};
+for (const name of [
+  ...['connect-src', 'font-src', 'frame-src', 'img-src', 'manifest-src', 'media-src'],
+  ...['object-src', 'script-src', 'script-src-elem', 'style-src', 'style-src-elem', 'worker-src'],
+])
+  await check('SEC-3', `${name} of the policy names no other computer`, () => {
+    const open = own.map((policy) => {
+      const from = [name, ...(INSTEAD[name] ?? []), 'default-src'].find((one) => policy.has(one));
+      if (!from) return ['everything'];
+      // Its own origin, and that of the player, which is the one around it.
+      const around = (policy.get('frame-ancestors') ?? []).filter((one) =>
+        /^https?:..[^*]+$/.test(one)
+      );
+      const near = [location.origin, ...around];
+      return policy
+        .get(from)
+        .filter(
+          (source) =>
+            !/^('(?!strict-dynamic).*'|blob:|data:)$/i.test(source) &&
+            !near.some((origin) => source === origin || source.startsWith(`${origin}/`))
+        );
+    });
+    that(
+      open.some((sources) => !sources.length),
+      `it allows ${open[0].join(' ')}`
+    );
+  });
 
 let violations = 0;
 document.addEventListener('securitypolicyviolation', () => (violations += 1));

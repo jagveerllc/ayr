@@ -16,10 +16,12 @@ have nothing to do with each other.
 
 **VER-2** (reader) A reader MUST refuse a file whose first number it doesn't know, and a draft (first number 0) that
 isn't exactly the one it was made for. It MUST say that the version is the reason, whatever else is wrong with the file,
-as soon as it can read `format`.
+when it finds the entries of the file, these follow ZIP-1 and ZIP-2, `ayr.json` has the right CRC-32 and follows LIST-1,
+and `format` is a text of two numbers with a dot between them. When one of these is missing, the file is wrong, whatever
+its version.
 
 For that, it looks at `format` before it checks the rest of the contents list. Every version of the format will keep
-ZIP-1, ZIP-2 and `format`.
+ZIP-1, ZIP-2, LIST-1 and `format`.
 
 **VER-3** (reader) A reader of version 1.x MUST open a file of any other version that begins with 1 by the rules it
 knows, whether the second number is lower or higher.

@@ -17,7 +17,7 @@ made for the format.
 characters `application/vnd.ayrport.ayr+zip`, without a line break.
 
 A program can therefore recognize the format from the first 69 bytes: `PK`, 3, 4 at the start, `mimetype` at byte 30 and
-the media type at byte 38.
+the media type at byte 38. Its name says less, and the type that a system gives it can be empty, as on Android.
 
 **ZIP-2** (file) The second entry MUST be named `ayr.json` and be stored without compression. It is the [contents
 list](contents.md).
@@ -107,11 +107,13 @@ them after the case folding of ZIP-14, with or without a `/` behind it:
 **ZIP-16** (reader) A reader MUST open files of up to 256 MiB, with up to 2,000 entries, each of up to 256 MiB and all
 together of up to 512 MiB after unpacking.
 
-These numbers are provisional until they have been measured on phones. There it matters most how much a work loads at
-once.
+These numbers are provisional until they have been measured on an iPhone. An Android phone with Chrome and a Mac with
+Safari opened files of 512 MiB. On phones it matters most how much a work loads at once.
 
 **ZIP-17** (reader) A reader MAY decline a larger file. It MUST then say that the size is the reason, and MUST NOT call
 the file damaged.
+
+A file can be too large and wrong. A reader then says what it finds first.
 
 **ZIP-18** (reader) A reader MUST compare the number of entries and the sizes in the central directory with its limits
 before it unpacks anything, and MUST stop unpacking an entry that gives more than its size.
@@ -120,7 +122,8 @@ before it unpacks anything, and MUST stop unpacking an entry that gives more tha
 
 **ZIP-19** (reader) Before a reader uses anything of a file, it MUST check these rules, and refuse the file when it
 breaks one of them: ZIP-1 to ZIP-3, ZIP-5 to ZIP-9, ZIP-11 to ZIP-15, LIST-1 to LIST-6, LIST-14, SRC-1, SRC-2, PRE-1,
-PRE-9, ACC-1, and ZIP-10 for `mimetype` and `ayr.json`. It MUST NOT repair the file or guess what was meant.
+PRE-9, ACC-1, and ZIP-10 for `mimetype` and `ayr.json`. The SHA-256 of a content, which LIST-3 and SRC-2 also name,
+isn't part of this: ZIP-20 says when a reader compares it. It MUST NOT repair the file or guess what was meant.
 
 All of them can be seen in the records of the ZIP, `mimetype`, `ayr.json` and `source/source.json`, so a large file is
 checked as quickly as a small one. The [version of the format](versions.md#the-version-of-the-format) comes before the
@@ -133,7 +136,8 @@ damaged.
 A player can do this when the work first asks for the entry, so a large file starts quickly. It needn't do it again as
 long as nobody else can change what it has checked. To check a large film without holding all of it in memory, a player
 reads it piece by piece. A program that accepts files for others checks all entries at once. Entries of `source/` are
-compared with [their own list](source.md).
+compared with [their own list](source.md). What is in `META-INF/` is in no list, and a reader that doesn't use it
+needn't unpack it, or notice that it is damaged.
 
 ## Writing
 

@@ -15,6 +15,7 @@ test is a mistake that we want to [hear about](../CONTRIBUTING.md).
 | `players.json`, `players/` | Players | Works that check the player from inside, and the steps in which they are opened |
 | `messages.json` | Players and works | Conversations between a work and its player |
 | `works.json`, `works/` | Programs that check works | A work that is right, and works that break one rule while they run |
+| `tools.json` | Programs that make or change files | What to do with a file, and what the new one has to have |
 | `steps.json` | Players, readers and tools | What only a person can see, as steps to take by hand |
 | `limits.json` | Everybody | The sizes of [ZIP-16](../spec/container.md#limits), which are provisional |
 
@@ -32,6 +33,8 @@ Each test has `valid`, which says whether the file follows all rules, and `answe
 | `version` | It says that the version of the format is the reason |
 | `size` | It says that the size is the reason, and doesn't call the file damaged |
 
+A file whose size is beyond a reader's limits and that is wrong as well can get `refuse` or `size`.
+
 `valid` is `null` when another version of the format decides that. `"advice": true` means that the file is right and does
 something that it shouldn't. `"large": true` marks files that aren't in the repository, because they are large.
 
@@ -39,8 +42,9 @@ something that it shouldn't. `"large": true` marks files that aren't in the repo
   `"later": true`, a program whose Unicode tables are newer than those of the specification may also open it.
 - In `lists.json`, the contents list is `base` with the members in `with` instead of its own and without those in `without`.
 
-You can use both lists as they are, for a function that checks a name or a list. To have everything as files, also the large
-ones, write them into an empty folder:
+You can use both lists as they are, for a function that checks a name or a list. To have everything as files, write them into an
+empty folder. That has the large ones too, and one contents list for each side of every limit in
+[the schema](../spec/ayr.schema.json):
 
 ```sh
 node tests/make.mjs --all /tmp/ayr-tests
@@ -55,7 +59,7 @@ by step:
 
 | Step | Meaning |
 | --- | --- |
-| `open`, `preview`, `chapter` | Open this work, its preview or its chapter. What was open is closed before, except with `"beside": true` |
+| `open`, `preview`, `chapter` | Open this work, its preview or its chapter. What was open is closed before, except with `"beside": true`. A player that has only one work open at a time closes it there too, and is right |
 | `asks`, `say` | Before anything of the work runs, the player asks: about a work for adults (`mature`), one that flashes (`flashing`), or `progress` of the version in `from`, and says when that one is `newer`. `say` is the answer |
 | `refuses` | The player doesn't start the work, and names what is missing |
 | `result`, `details` | The work says [`finished`](../spec/messages.md#the-end) with this result and these details, among others. With `or`, the player may do this instead |
@@ -76,6 +80,13 @@ may ever hear of them. To see that for `reaches`, look at the browser's network 
 or name server of your own. A work can't know it. Don't watch at an address below `localhost`:
 Firefox sends nothing by WebRTC there, and does at any other name.
 
+`"advice": true` marks a test, and in `steps.json` also a single line, of what a player only SHOULD do. Who fails there is still
+compatible, and [says so](../spec/README.md#compatible-programs). In a work, such a check has a sign of its own and doesn't count
+for `won`.
+
+Open the works over HTTPS with a certificate that the browser trusts, or below `localhost`. With another one, a browser refuses a
+service worker for that reason alone, and a player that would let a work have one looks right.
+
 ## Test the messages
 
 `messages.json` has a `list` with the services, boards, achievements and preview that the conversations need, and `tests`.
@@ -95,6 +106,7 @@ need a player that keeps nothing of this work yet. A step sends something and sa
 | `old` | The same on the channel of the greeting before the last one |
 | `hello`, `welcome`, `port` | A greeting, and the welcome with or without a port |
 | `inner` | A greeting from a frame inside the work |
+| `wait` | Nothing is sent for so many milliseconds |
 
 Those with `"for": "work"` are for a work or its library. You play the player: `do` is what happens in the work, `work` what it
 sends, `player` what you send, `wait` a time in milliseconds, and `then` what is true after that.
@@ -114,6 +126,19 @@ run, or only a piece of advice (`"advice": true`), and differ from `right` in no
 | `page` | Open this address with an ordinary web server, as a page of its own |
 | `click` | Press the button with these words |
 | `event`, `with` | The player says this to the work |
+
+## Test a tool
+
+`tools.json` has what a program that makes or changes files does with the file in `open`. The new file follows all rules. What
+else is true of it:
+
+| `do` | What to do | What is true of the new file |
+| --- | --- | --- |
+| `change` | Give the members in `change` these values, as a version for others | `id` is the same, and `version` is higher ([ID-4](../spec/identity.md)). The members in `kept` are there with the same values. A new member that the specification doesn't know has a prefix |
+| `leave out the source` | Make a copy without its source | It has the `entries`, and those in `same` have the same bytes |
+| `pack twice` | Unpack it, and pack its files two times | It has the `entries` in this order, every time is 1980-01-01 00:00:00, and both files have the same bytes |
+
+`"advice": true` is as for players. A tool that drops a member and tells the person so also follows VER-6.
 
 ## Test by hand
 

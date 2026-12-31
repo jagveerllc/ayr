@@ -1,0 +1,22 @@
+{
+  "format": "0.9",
+  "id": "e4b7c1f8-6d29-4a53-b0e6-9f3a2c8d5b47",
+  "version": "1.0.0",
+  "title": "Nine Words for Rain",
+  "description": "A poem in nine words, each with a picture.",
+  "language": "en",
+  "creators": [{ "name": "Noor Example" }],
+  "license": { "spdx": "Apache-2.0" },
+  "cover": { "file": "cover.webp", "alt": "Blue lines of rain on a light ground" },
+  "color": "#dfeaf0",
+  "action": "read",
+  "categories": ["poem"],
+  "entry": "index.html",
+  "content": { "audience": "everyone", "notes": [] },
+  "accessibility": {
+    "features": ["unknown"],
+    "hazards": ["noFlashingHazard"],
+    "controls": ["fullKeyboardControl", "fullTouchControl"]
+  },
+  "display": { "layout": "any", "inputs": ["keyboard", "mouse", "touch"], "sound": "none" }
+}

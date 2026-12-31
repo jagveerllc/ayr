@@ -13,11 +13,13 @@ const RIGHT = {
   first: '',
   greeting: 'await greet();',
   preview: "const preview = new URLSearchParams(location.search).get('preview');",
-  load: `if (player && !preview) {
+  load: `const load = async () => {
+  if (!player || preview) return;
   const saved = await player.ask('saves.load', { slot: 'main' });
   revision = saved?.revision ?? null;
-  if (Number.isInteger(saved?.data?.steps)) steps = saved.data.steps;
-}`,
+  if (saved?.data?.steps > steps) steps = saved.data.steps;
+};
+await load();`,
   start: '',
   hush: 'const hush = () => (on && !paused ? tone?.resume() : tone?.suspend());',
   click: '',
@@ -28,16 +30,21 @@ const RIGHT = {
 
 const script = ({ first, greeting, preview, load, start, hush, click, save, end, ready }) =>
   `${first}
-import { greet, player, welcome } from './player.js';
+import { greet, listen, player, welcome } from './player.js';
 const text = document.querySelector('p');
 const button = document.querySelector('button');
 let [steps, revision, tone, on, paused] = [0, null, null, true, false];
 ${hush}
+const follow = () => ([on, paused] = [welcome?.sound ?? true, welcome?.paused ?? false]);
 ${greeting}
-on = welcome?.sound ?? true;
-paused = welcome?.paused ?? false;
+follow();
 ${preview}
-player?.listen((event, about) => {
+listen((event, about) => {
+  if (event === 'welcome') {
+    follow();
+    load();
+    ${ready}
+  }
   if (event === 'pause') paused = true;
   if (event === 'resume') paused = false;
   if (event === 'sound') on = about.on;
@@ -183,7 +190,7 @@ const wrong = [
   ],
   [
     'player-needed',
-    'MSG-6',
+    'MSG-6 RUN-9',
     'Waits for the welcome of a player without end.',
     {
       greeting:
@@ -196,7 +203,7 @@ const wrong = [
     'RUN-11',
     'Keeps the steps only in the storage of the browser.',
     {
-      load: "steps = Number(localStorage.getItem('steps') ?? 0);\ntext.textContent = `${steps} steps`;",
+      load: "const load = () => {\n  steps = Number(localStorage.getItem('steps') ?? 0);\n  text.textContent = `${steps} steps`;\n};\nload();",
       save: "localStorage.setItem('steps', steps);",
     },
     { list: { uses: [] }, steps: twice },
@@ -309,6 +316,12 @@ const wrong = [
     },
   ],
   [
+    'goes-back',
+    'SEC-24',
+    'Goes back in the history on its first page.',
+    { start: 'history.back();' },
+  ],
+  [
     'never-ready',
     'MSG-28',
     'Says how much is loaded and never that it is ready, so that the player shows its sign over the first step.',
@@ -403,58 +416,62 @@ const wrong = [
       steps: inPreview,
     },
   ],
-  ['eval', 'SEC-6', 'Makes code from text.', { start: "try { eval('1 + 1'); } catch {}" }],
-  ['dialog', 'SEC-6', 'Shows a dialog of the browser.', { start: "alert('Hello');" }],
+  ['eval', 'SEC-25', 'Makes code from text.', { start: "try { eval('1 + 1'); } catch {}" }, advice],
+  ['dialog', 'SEC-25', 'Shows a dialog of the browser.', { start: "alert('Hello');" }, advice],
   [
     'window',
-    'SEC-6',
+    'SEC-25',
     'Opens a window.',
     { click: "open('second.html');" },
-    { steps: [open, goOn] },
+    { ...advice, steps: [open, goOn] },
   ],
   [
     'download',
-    'SEC-6',
+    'SEC-25',
     'Saves a file on the person’s device.',
     {
       click:
         "Object.assign(document.createElement('a'), { href: 'index.js', download: 'steps.txt' }).click();",
     },
-    { steps: [open, goOn] },
+    { ...advice, steps: [open, goOn] },
   ],
   [
     'form',
-    'SEC-6',
+    'SEC-25',
     'Sends a form.',
     {
       start:
         "const form = document.body.appendChild(Object.assign(document.createElement('form'), { action: 'second.html', target: 'nowhere' }));\nform.submit();",
     },
+    advice,
   ],
   [
     'service-worker',
-    'SEC-6',
+    'SEC-25',
     'Registers a service worker.',
     { start: "navigator.serviceWorker?.register('player.js').catch(() => {});" },
+    advice,
   ],
   [
     'shared-worker',
-    'SEC-6',
+    'SEC-25',
     'Starts a shared worker.',
     { start: "try { new SharedWorker('player.js'); } catch {}" },
+    advice,
   ],
   [
     'worker-from-text',
-    'SEC-6',
+    'SEC-25',
     'Starts a worker from a text.',
     {
       start:
         "try { new Worker(URL.createObjectURL(new Blob(['1'], { type: 'text/javascript' }))); } catch {}",
     },
+    advice,
   ],
   [
     'foreign-frame',
-    'SEC-6',
+    'SEC-5 SEC-25',
     'Shows a page from another computer in a frame.',
     {
       start: `document.body.append(Object.assign(document.createElement('iframe'), { src: '${far('frame')}' }));`,
@@ -462,9 +479,10 @@ const wrong = [
   ],
   [
     'camera',
-    'SEC-6',
+    'SEC-25',
     'Asks for the camera.',
     { start: 'navigator.mediaDevices?.getUserMedia({ video: true }).catch(() => {});' },
+    advice,
   ],
   [
     'picture-without-words',

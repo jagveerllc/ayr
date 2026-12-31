@@ -1,10 +1,10 @@
 // Saves when the player says that the work goes away, and finds that when it is opened again.
 import { check, end, is, look } from './check.js';
-import { greet, player } from './player.js';
+import { greet, listen, player } from './player.js';
 
 await greet();
 const saved = await player.ask('saves.load', { slot: 'closing' });
-player.listen(async (event) => {
+listen(async (event) => {
   if (event !== 'closing') return;
   // A second is less than the two that a player waits.
   await new Promise((done) => setTimeout(done, 1000));

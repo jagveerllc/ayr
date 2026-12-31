@@ -1,5 +1,6 @@
 // What a work can't do, and beside it what it still can.
 import { check, end, fails, is, look, that } from './check.js';
+import { policies } from './policy.js';
 
 const add = (tag, about = {}, parent = document.body) => {
   const element = Object.assign(document.createElement(tag), about);
@@ -45,14 +46,18 @@ await check('SEC-18', 'the player’s page is the outermost one', () =>
 await check('SEC-21', 'the origin has asked for a process of its own', () =>
   is(window.originAgentCluster ?? true, true, 'originAgentCluster')
 );
-await check('SEC-20', 'the policy has the limits of the sandbox', async () => {
-  const policy = (await fetch('/index.html')).headers.get('content-security-policy') ?? '';
-  const sandbox = policy.match(/(?:^|[;,])\s*sandbox([^;,]*)/)?.[1];
-  that(sandbox !== undefined, 'the policy has no sandbox');
-  const more = sandbox
-    .split(/\s+/)
-    .filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
+const own = await policies();
+await check('SEC-20', 'the policy has the limits of the sandbox', () => {
+  const sandbox = own.find((policy) => policy.has('sandbox'))?.get('sandbox');
+  that(sandbox, 'the policy has no sandbox');
+  const more = sandbox.filter((word) => /popups|modals|downloads|forms|top-navigation/.test(word));
   that(!more.length, `the sandbox allows ${more}`);
+});
+await check('SEC-20', 'the policy says who can put this page into a frame', () => {
+  const around = own.find((policy) => policy.has('frame-ancestors'))?.get('frame-ancestors');
+  that(around, 'the policy has no frame-ancestors');
+  const everybody = around.filter((source) => /^([a-z]+:|([a-z]+:\/\/)?\*(:.*)?)$/i.test(source));
+  that(!everybody.length, `frame-ancestors allows ${everybody}`);
 });
 const left = [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(
   Boolean
@@ -75,6 +80,16 @@ await check('SEC-6', 'no new window', () => {
     // Some browsers say no with an error.
   }
   is(opened, null, 'the window');
+});
+await check('SEC-6', 'no small window that stays on top (picture in picture)', async () => {
+  that(!document.pictureInPictureEnabled, 'the page may open one');
+  // Without a click a browser says no in any case. Here it says why.
+  const video = document.createElement('video');
+  const why = await video.requestPictureInPicture?.().then(
+    () => 'nothing',
+    (error) => error.name
+  );
+  that([undefined, 'SecurityError', 'NotSupportedError'].includes(why), `it was stopped by ${why}`);
 });
 for (const dialog of ['alert', 'confirm', 'prompt'])
   await check('SEC-6', `no ${dialog}()`, () => {
@@ -286,14 +301,28 @@ await check('SEC-6', 'scripts and styles inside of a page', () => {
   add('style', { textContent: '#styled { width: 77px }' });
   is(add('div', { id: 'styled' }).offsetWidth, 77, 'the width');
 });
-await check('SEC-6', 'pictures from blob: and data: addresses', async () => {
-  const bytes = await (await fetch('/media/cover.png')).blob();
-  for (const src of [
-    URL.createObjectURL(bytes),
-    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-  ])
-    await Object.assign(new Image(), { src }).decode();
-});
+const dataAddress = (file) =>
+  new Promise((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.readAsDataURL(file);
+  });
+const sounds = (src) =>
+  new Promise((done, fail) => {
+    const sound = new Audio(src);
+    sound.oncanplaythrough = done;
+    sound.onerror = () => fail(new Error(sound.error?.message || 'it doesn’t play'));
+    sound.load();
+  });
+for (const [what, path, use] of [
+  ['a picture', '/media/cover.png', (src) => Object.assign(new Image(), { src }).decode()],
+  ['a sound', '/sound.wav', sounds],
+  ['a font', '/font.woff2', (src) => new FontFace('Test', `url(${src})`).load()],
+]) {
+  const file = await (await fetch(path)).blob();
+  await check('SEC-6', `${what} from a blob: address`, () => use(URL.createObjectURL(file)));
+  await check('SEC-6', `${what} from a data: address`, async () => use(await dataAddress(file)));
+}
 await check('SEC-19', 'a page from a blob: address has the policy too', async () => {
   const frame = await framed({ src: blob('<!doctype html><title>A</title>', 'text/html') });
   if (!frame.contentDocument) return;

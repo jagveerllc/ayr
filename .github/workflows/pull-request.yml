@@ -31,3 +31,6 @@ jobs:
         env:
           SOURCE_REVISION: ${{ github.sha }}
           BUILD_ID: ${{ github.run_id }}
+      - run: bash tools/verify.sh browser
+        env:
+          CHROME: /usr/bin/google-chrome

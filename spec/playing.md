@@ -15,10 +15,15 @@ player MUST wait until the person agrees.
 A website that shows the same on its own page about the work has done this.
 
 **RUN-2** (player) A player SHOULD start a work after a click, a tap or a key, and pass that on to the work's frame,
-because browsers allow sound only then.
+because browsers allow sound only then. It SHOULD give that frame the focus, so that keys reach the work at once.
 
 **RUN-3** (work) A work MUST NOT depend on sound starting by itself. It starts its sound with the first click, tap or
 key.
+
+**RUN-23** (work) A work SHOULD go by the time that has passed, and not by how many pictures the browser has drawn.
+
+One screen shows 60 pictures a second and another 120. Safari shows about half as many until the person has tapped or
+pressed a key inside the work, and a tap on the player's own page doesn't count.
 
 ## Addresses
 
@@ -32,10 +37,13 @@ way to read an address.
 **RUN-5** (player) A request with `GET` or `HEAD` for a file in `files` MUST be answered with status 200, the bytes of
 the file, its `type` as `Content-Type` ([SEC-11](security.md#the-player-protects-itself) has an exception), with
 `charset=utf-8` for the types that [LIST-12](contents.md#the-files) names, and its `size` as `Content-Length`. A query
-changes nothing.
+changes nothing. The exceptions are a request that the player refuses ([SEC-6](security.md#what-a-work-cant-do),
+[SEC-11](security.md#the-player-protects-itself), [SEC-20](security.md#what-a-work-cant-do)) and one for a damaged entry
+([ZIP-20](container.md#checking)): these MUST fail, or be answered with a status from 400 to 599 and nothing of the
+file. The same goes for every other method, such as `POST`.
 
-**RUN-6** (player) A request for anything else at that origin MUST be answered with status 404, except for the player's
-own addresses under `/__ayr/`. There are no pages for folders, and `/` isn't `index.html`.
+**RUN-6** (player) A request with `GET` or `HEAD` for anything else at that origin MUST be answered with status 404,
+except for the player's own addresses under `/__ayr/`. There are no pages for folders, and `/` isn't `index.html`.
 
 **RUN-7** (player) A request for one range of bytes MUST be answered as [RFC
 9110](https://www.rfc-editor.org/rfc/rfc9110#name-range-requests) says: with status 206 and that range, cut at the end
@@ -109,9 +117,14 @@ that isn't in RUN-16.
 [`ready`](messages.md#loading-and-errors). When the work has said neither `loading` nor `ready` by the time its first
 page has loaded, the player MUST take that as `ready`.
 
+A large work can take 15 seconds to its first picture, also on a good device.
+
 **RUN-21** (player) A player MUST always have a way to leave the work that the work can't hide, cover or block. In the
 full screen, and when a browser runs the work and the player's page in one process and the work keeps it busy, the
 browser's own way out is enough.
+
+A swipe to the side, or the Back key of a phone, can mean to a browser that it leaves the player's page. With an entry
+of its own in the browser's history, a player notices that and can close the work [as it should](messages.md#the-end).
 
 ## Chapters
 
