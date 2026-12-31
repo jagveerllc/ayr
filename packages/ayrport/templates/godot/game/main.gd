@@ -9,6 +9,11 @@ const LEVEL := "res://levels/level_%d.tscn"
 const PREVIEW := "res://previews/%s.tscn"
 const KEPT := "user://progress.cfg"
 
+## The letters of look.tres, how large they are at least for the eye, and the room that the menu needs. See [method fit].
+const LETTERS := 24.0
+const READABLE := 16.0
+const ROOM := Vector2(500, 360)
+
 enum { MENU, PLAYING, PAUSED }
 
 ## The next level, the seconds of this game until then, and the fewest seconds of a whole game. 0 is none.
@@ -33,6 +38,8 @@ var time := 0.0
 func _ready() -> void:
 	Ayrport.paused.connect(pause)
 	%Pause.pressed.connect(pause)
+	get_viewport().size_changed.connect(fit)
+	fit()
 	if Ayrport.preview:
 		open(PREVIEW % Ayrport.preview)
 		play()
@@ -60,6 +67,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause()
 	elif state == PAUSED:
 		play()
+
+
+## On a small screen, everything in the game gets smaller. Its words and buttons stay large enough to read, as far as they fit.
+func fit() -> void:
+	var room := get_viewport().get_visible_rect().size
+	var shrunk := get_window().size.x / room.x / DisplayServer.screen_get_scale()
+	var larger := maxf(1, minf(READABLE / LETTERS / shrunk, minf(room.x / ROOM.x, room.y / ROOM.y)))
+	for part: Control in [%Edge, menu]:
+		part.scale = Vector2.ONE * larger
+	%Edge.size.x = room.x / larger
+	menu.size = room / larger
 
 
 ## Puts a level on the screen. It stands still until [method play].

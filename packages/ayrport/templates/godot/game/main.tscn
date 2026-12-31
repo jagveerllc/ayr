@@ -36,9 +36,8 @@ anchor_bottom = 1.0
 script = ExtResource("touch")
 
 [node name="Edge" type="MarginContainer" parent="Hud"]
+unique_name_in_owner = true
 theme = ExtResource("look")
-anchors_preset = 10
-anchor_right = 1.0
 mouse_filter = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 12
@@ -70,9 +69,6 @@ text = "Pause"
 [node name="Menu" type="ColorRect" parent="Hud"]
 theme = ExtResource("look")
 unique_name_in_owner = true
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 color = Color(0.03, 0.05, 0.1, 0.7)
 
 [node name="Middle" type="CenterContainer" parent="Hud/Menu"]

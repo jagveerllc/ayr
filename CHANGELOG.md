@@ -30,7 +30,7 @@ changes for people who have files, and for people who have programs.
   a description, and `ayrport check` says so. A work that keeps the Tab key lets a person out with Shift+Tab.
 - The guides and the Godot templates say that a screen reader can't read a Godot game in a browser, which belongs in `summary`.
 - In the templates, the buttons for the size of the text can be called by what is seen on them, and Safari's keyboard reaches the pictures of the
-  gallery.
+  gallery. Words and buttons of the two Godot games stay large enough to read on a phone and in a small frame.
 - The specification has a page about privacy that gathers these rules, and says how a Godot game tells that a model made parts of it.
 - A screen reader reads all texts that a file gives about a work in the work's language, and not only the title and the description.
 
