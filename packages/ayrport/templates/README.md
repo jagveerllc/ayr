@@ -154,6 +154,10 @@ reader's:
 `onReveal()` and `onInspect(id)` to call. `globalThis.StoryAudio = { mount({ onEnded, onError }) { … } }` takes the place of
 [`reader/narration.js`](story/reader/narration.js), which shows what it has to give back.
 
+A script can follow the reader in the page. `#reader` has the scene's ID in `data-scene`, and `data-paused` says whether the story stands still.
+`#next` has in `data-label` what it does now, such as "Choose" while a decision is open and "Replay" after the last scene. These are the
+words of `reader/page.js`.
+
 The reader's two fonts have the SIL Open Font License, which is beside them. Leave their entries in `files`.
 
 ## Web game

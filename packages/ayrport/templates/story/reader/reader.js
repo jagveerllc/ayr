@@ -442,7 +442,11 @@ function updateNext() {
   else if (preview && index === scenes.length - 1) words = WORDS.finish;
   else if (!preview && current?.choices) words = WORDS.choose;
   page.dataset.more = more;
-  fill(get('next'), `${words} ${icon(words === WORDS.replay ? 'replay' : 'right')}`);
+  const button = get('next');
+  // A script of the story can read here what the button is for, as the guide says.
+  if (button.dataset.label === words) return;
+  button.dataset.label = words;
+  button.innerHTML = `${words} ${icon(words === WORDS.replay ? 'replay' : 'right')}`;
 }
 
 /** Goes on: `manual` when the person did it, and not the clock. */

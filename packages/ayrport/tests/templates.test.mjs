@@ -230,6 +230,12 @@ const problemsOf = (runs) =>
     .flatMap((run) => run.problems.map(({ kind, text }) => `${kind}: ${text}`))
     .filter((text) => !/^end: The preview took \d+ seconds/.test(text));
 
+const launch = async () =>
+  (await import('playwright-core')).chromium.launch({
+    executablePath: browser,
+    args: noSandbox ? ['--no-sandbox'] : [],
+  });
+
 describe('in a browser', { concurrency: 2, skip: browser ? false : 'CHROME is not set' }, () => {
   let tester;
   before(async () => {
@@ -277,14 +283,51 @@ describe('in a browser', { concurrency: 2, skip: browser ? false : 'CHROME is no
       }
     );
 
+  test('a script of the story reads in the page what the reader waits for', async () => {
+    const { at } = await made('story');
+    const html = await readFile(at('index.html'), 'utf8');
+    const reader = '<script type="module" src="reader/reader.js">';
+    assert.ok(html.includes(reader));
+    await writeFile(
+      at('index.html'),
+      html.replace(reader, `<script src="own.js"></script>${reader}`)
+    );
+    // It turns the pages, decides, and says where that ends.
+    await writeFile(
+      at('own.js'),
+      `const seen = [];
+      const turning = setInterval(() => {
+        const next = document.querySelector('#next');
+        const { scene, paused } = document.querySelector('#reader').dataset;
+        if (paused !== 'false') return;
+        const { label } = next.dataset;
+        if (seen.at(-1) !== label) seen.push(label);
+        if (label === 'Choose') return document.querySelector('#choices button').click();
+        if (label !== 'Replay') return next.click();
+        clearInterval(turning);
+        document.body.dataset.turned = scene + ': ' + seen.join(', ');
+      }, 50);`
+    );
+    const chrome = await launch();
+    const { page: address, close } = await develop(at(''), 0);
+    try {
+      const page = await chrome.newPage();
+      await page.goto(address);
+      const turned = page.frameLocator('iframe').locator('[data-turned]');
+      assert.match(
+        await turned.getAttribute('data-turned'),
+        /^morning: .*Next, .*Choose, .*Replay$/
+      );
+    } finally {
+      await chrome.close();
+      await close();
+    }
+  });
+
   test('dev shows the work and what is wrong with it, and every change', async () => {
-    const { chromium } = await import('playwright-core');
     const { at } = await made('gallery', '--title', 'Before', '--by', MAKER);
     const { page: address, close } = await develop(at(''), 0);
-    const chrome = await chromium.launch({
-      executablePath: browser,
-      args: noSandbox ? ['--no-sandbox'] : [],
-    });
+    const chrome = await launch();
     try {
       const page = await chrome.newPage();
       await page.goto(address);
