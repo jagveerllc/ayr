@@ -90,11 +90,11 @@ asks the person or not:
 That is what `allow-forms` in the `sandbox` below is for. `form-action 'none'` keeps back what the work's script doesn't
 stop itself.
 
-Inline scripts and styles are allowed, and so are workers from the work's own files, `blob:` and `data:` addresses for
-pictures, sound and fonts, and frames with its own pages. Some things stay possible, each only after a click or a key:
-the person can choose a file for the work in the browser's own dialog, and in some browsers a colour from the screen.
-The work can put something on the clipboard, and let a phone vibrate. The policy below also lets scripts and styles come
-from `blob:` addresses. A work can't count on that.
+Inline scripts and styles are allowed, and so are workers from the work's own files, and `blob:` and `data:` addresses
+for pictures, sound and fonts. Some things stay possible, each only after a click or a key: the person can choose a file
+for the work in the browser's own dialog, and in some browsers a colour from the screen. The work can put something on
+the clipboard, and let a phone vibrate. The policy below also lets scripts and styles come from `blob:` addresses, and
+pages of the work stand in frames. A work can't count on either, because a player may be stricter there.
 
 In December 2026, Firefox and Safari let a frame go back in the history of the whole tab, so a work can leave the
 player's page there. No header stops that. When the player's page is the first one in its tab, or only pages of the

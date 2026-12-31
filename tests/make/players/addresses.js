@@ -9,6 +9,11 @@ const bytesOf = async (answer) => new Uint8Array(await answer.arrayBuffer());
 
 await check('RUN-4', 'the browser treats the origin as secure', () => is(isSecureContext, true));
 
+// Packed for the way, a file is shorter than it is.
+const long = ({ headers }, size) =>
+  headers.has('content-encoding') ||
+  is(headers.get('content-length'), String(size), 'Content-Length');
+
 for (const { path, type, size, sha256 } of truth.files) {
   await check('RUN-5', `${path} has its bytes, type and size`, async () => {
     const answer = await fetch(address(path));
@@ -21,7 +26,7 @@ for (const { path, type, size, sha256 } of truth.files) {
     );
     const bytes = await bytesOf(answer);
     is(bytes.length, size, 'the number of bytes');
-    is(answer.headers.get('content-length'), String(size), 'Content-Length');
+    long(answer, size);
     is(hex(await crypto.subtle.digest('SHA-256', bytes)), sha256, 'the SHA-256');
   });
 }
@@ -32,7 +37,7 @@ await check('RUN-5', 'a query changes nothing', () => there('/files/a%20b.txt?a=
 await check('RUN-5', 'HEAD has the same headers and no content', async () => {
   const answer = await fetch('/files/hundred.txt', { method: 'HEAD' });
   is(answer.status, 200, 'the status');
-  is(answer.headers.get('content-length'), '100', 'Content-Length');
+  long(answer, 100);
   is((await answer.arrayBuffer()).byteLength, 0, 'the content');
 });
 
