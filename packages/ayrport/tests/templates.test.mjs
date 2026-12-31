@@ -324,6 +324,49 @@ describe('in a browser', { concurrency: 2, skip: browser ? false : 'CHROME is no
     }
   });
 
+  for (const name of ['track', 'story'])
+    test(`the ${name} sounds when the first press is on a button of the player`, async () => {
+      const { at, list } = await made(name);
+      if (name === 'story') {
+        const story = JSON.parse(await readFile(at('story.json'), 'utf8'));
+        story.scenes[0].audio = 'audio/bell.mp3';
+        await writeFile(at('story.json'), JSON.stringify(story));
+        await writeFile(at('ayr.json'), JSON.stringify({ ...list, entry: 'index.html?listen' }));
+      }
+      const chrome = await launch();
+      const { page: address, close } = await develop(at(''), 0);
+      try {
+        for (const button of ['#pause', '#silent']) {
+          const page = await chrome.newPage();
+          // The page says it by itself: the browser takes a question of Playwright's as a press.
+          await page.addInitScript(() => {
+            const { play } = HTMLMediaElement.prototype;
+            HTMLMediaElement.prototype.play = function () {
+              const playing = play.call(this);
+              playing.then(
+                () => this.muted || console.log('It sounds'),
+                ({ name }) => console.log(name)
+              );
+              return playing;
+            };
+          });
+          const says = (words) =>
+            page.waitForEvent('console', { predicate: (message) => message.text() === words });
+          const refused = says('NotAllowedError');
+          await page.goto(address);
+          await refused;
+          const sounds = says('It sounds');
+          await page.locator(button).click();
+          await page.locator(button).click();
+          await sounds;
+          await page.close();
+        }
+      } finally {
+        await chrome.close();
+        await close();
+      }
+    });
+
   test('dev shows the work and what is wrong with it, and every change', async () => {
     const { at } = await made('gallery', '--title', 'Before', '--by', MAKER);
     const { page: address, close } = await develop(at(''), 0);
