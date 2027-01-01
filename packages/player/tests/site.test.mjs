@@ -745,7 +745,8 @@ document.body.append('ready');
       });
       const { page } = player;
       await page.locator('.card').first().waitFor();
-      await page.locator('summary').click();
+      // One more on a computer that gets the app with a warning. WebKit says that it is on a Mac.
+      for (const one of await page.locator('summary').all()) await one.click();
       await look(player, 'the first page');
       for (const [name, asks] of [
         ['progress-1'],
