@@ -9,9 +9,9 @@ The npm packages in `packages/` and the specification share one version. A publi
 3. The workflow [release](../.github/workflows/release.yml) runs every check again, packs the packages and writes
    `artifacts/manifest.json` with their hashes.
 4. When every check has passed, its second job publishes exactly those files, with npm's provenance. No key is stored anywhere: npm
-   accepts the workflow itself, with the environment `release`, which takes only tags `v*`. With a required reviewer that environment also
-   waits for an approval. The job can be run again: a package that is already there with the same content is left alone, and different
-   content stops it.
+   accepts the workflow itself, with the environment `release`. That environment can have a required reviewer, who then approves each
+   release, and a rule that only tags `v*` use it. The workflow asks for neither. The job can be run again: a package that is already
+   there with the same content is left alone, and different content stops it.
 5. The next job makes the page of the release on GitHub, with the add-on for Godot, `ayrport-godot-X.Y.Z.zip`, because it isn't on npm.
 6. Beside that, macOS, Windows and Linux each build [the app for the desktop](../apps/desktop/README.md). For macOS and Windows, a job of its
    own packs it, and [signs it](#signatures-of-the-app) after an approval in the environment `signing`. Then each system installs what came out and

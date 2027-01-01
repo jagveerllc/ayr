@@ -12,7 +12,9 @@ The format is settled: a file that is right today stays right.
 - Everything that reads files opens every version 1.x. About a file of a later one, `ayrport check` says that it knows only what 1.0 has,
   and takes what it doesn't know for something new rather than for a mistake.
 
-## 0.9.0-rc.2
+## 0.9.0-rc.3
+
+There is no 0.9.0-rc.2 to get: its release stopped before anything was published.
 
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large
   files in parts, and doesn't go back to an older version unasked.
