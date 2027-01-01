@@ -1,7 +1,7 @@
 {
   "name": "@jagveerllc/ayrport-desktop",
   "productName": "Ayrport Player",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "Opens .ayr files: games, stories, pictures and music, each in one file.",
   "license": "Apache-2.0",
   "author": {

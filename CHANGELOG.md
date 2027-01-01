@@ -3,7 +3,9 @@
 The specification, the tools, the SDK, the player and the Godot add-on have one version number. Each version says what
 changes for people who have files, and for people who have programs.
 
-## 0.9.0-rc.2
+## 0.9.0-rc.3
+
+There is no 0.9.0-rc.2 to get: its release stopped before anything was published.
 
 - `ayrport publish` sends files to an Ayrport and makes each the version that people get. It takes an API key, checks a file before anything is sent, sends large
   files in parts, and doesn't go back to an older version unasked.
