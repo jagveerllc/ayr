@@ -7,7 +7,7 @@ It sends nothing anywhere and makes no code from text, so it runs on a page with
 from `https:` or `localhost`, because only there SHA-256 is offered.
 
 ```sh
-npm install @jagveerllc/ayrport-file
+npm install @jagveerllc/ayrport-file@next
 ```
 
 ## Read a file

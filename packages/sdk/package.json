@@ -1,6 +1,6 @@
 {
   "name": "@jagveerllc/ayrport-sdk",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "description": "What a work in an .ayr file calls to talk to its player: progress, settings, scores, achievements, pause and sound.",
   "license": "Apache-2.0",
   "repository": {

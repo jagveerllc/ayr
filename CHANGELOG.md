@@ -3,9 +3,9 @@
 The specification, the tools, the SDK, the player and the Godot add-on have one version number. Each version says what
 changes for people who have files, and for people who have programs.
 
-## 1.0.0
+## 1.0.0-rc.1
 
-The format is settled: a file that is right today stays right.
+A release candidate of version 1.0 of the format. Nothing is planned to change before 1.0.0.
 
 - **Change `"format": "0.9"` in your `ayr.json` to `"1.0"`**, or take the line out, and pack the work again. Files of the draft don't open any
   more. Their fingerprint changes with that, so a player asks once whether to go on with what somebody had saved.

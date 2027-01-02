@@ -13,14 +13,14 @@ music in one file.
 | [`ayrport test`](#test) | plays a work on a computer's screen and on a phone's, and says what goes wrong |
 | [`ayrport publish`](#publish) | sends files to an Ayrport, and makes them the versions that people get |
 
-It needs Node 22.22.3+ or 24.15+:
+It needs Node 22.22.3+ or 24.15+. Version 1.0.0 isn't out yet, so ask npm for `next`:
 
 ```sh
-npm install --global ayrport
+npm install --global ayrport@next
 ayrport --help
 ```
 
-To try it once without installing it, write `npx ayrport` in place of `ayrport`.
+To try it once without installing it, write `npx ayrport@next` in place of `ayrport`.
 
 `ayrport <command> --help` lists the options. Each command ends with 0 when all is well, with 1 when a work has a problem and with 2
 when it can't run, and prints JSON with `--json`. Only `publish` sends anything anywhere.

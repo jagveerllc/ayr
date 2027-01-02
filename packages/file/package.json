@@ -1,6 +1,6 @@
 {
   "name": "@jagveerllc/ayrport-file",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "description": "Reads, checks and packs .ayr files of the Ayrport format, in the browser and in Node.",
   "license": "Apache-2.0",
   "repository": {

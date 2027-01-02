@@ -8,7 +8,8 @@ them. It has everything the work needs, so it plays without a network, without a
 Inside, it is a web page with its files in a strict ZIP, and a list that says what the work is, who made it and what it needs.
 Any program can open one. No permission is needed, and nothing in the format belongs to a single website.
 
-> **Version 1.0 of the format is settled.** A file that is right today stays right, and later versions 1.x only add to it.
+> **This is a release candidate of version 1.0.** Nothing is planned to change any more, but until 1.0.0 is out it still can. From then
+> on a file that is right stays right, and later versions 1.x only add to it.
 
 | Part | What it is | State |
 | --- | --- | --- |

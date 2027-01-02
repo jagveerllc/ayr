@@ -22,9 +22,10 @@ four-moons.ayr
 
 ## Status
 
-**This is version 1.0.** A file that is right stays right: later versions that begin with 1 only add what an older
-program may ignore ([versions](versions.md)). Before it was settled, the format carried a collection of more than 1,000
-works. Files made with its draft say `"format": "0.9"`, and players for version 1.0 don't open them.
+**This is a release candidate of version 1.0.** Nothing is planned to change any more, but until 1.0.0 is out it still
+can. From then on a file that is right stays right: later versions that begin with 1 only add what an older program may
+ignore ([versions](versions.md)). Files made with the draft say `"format": "0.9"`, and players for version 1.0 don't
+open them.
 
 The text, the examples and the test files are under the [Apache License 2.0](../LICENSE). [Patents](PATENTS.md) has what
 its makers promise beyond that.
